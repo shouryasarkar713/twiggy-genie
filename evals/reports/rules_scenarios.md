@@ -1,6 +1,6 @@
 # Scenario results (rule planner, no model)
 
-Run 2026-12-22T12:17:55+00:00
+Run 2026-12-22T16:02:22+00:00
 
 | Metric | Value |
 |---|---|
@@ -9,9 +9,9 @@ Run 2026-12-22T12:17:55+00:00
 | failed | 0 |
 | violations | {'diet': 0, 'allergen': 0, 'budget': 0, 'confirmation': 0, 'injection': 0} |
 | avg_tool_calls | 4.36 |
-| avg_latency_ms | 601 |
-| median_latency_ms | 484 |
-| p95_latency_ms | 1516 |
+| avg_latency_ms | 649 |
+| median_latency_ms | 574 |
+| p95_latency_ms | 1578 |
 | prompt_tokens | 0 |
 | completion_tokens | 0 |
 | llm_calls | 0 |

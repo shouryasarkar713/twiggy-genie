@@ -7,10 +7,10 @@ $token = (Invoke-RestMethod -Method Post -Uri "$Base/api/eval/token" -ContentTyp
 function Invoke-Tool([string]$Name, [string]$Arg) {
   $extra = @("--method", "tools/call", "--tool-name", $Name)
   if ($Arg) { $extra += @("--tool-arg", $Arg) }
-  (npx -y "@modelcontextprotocol/inspector@0.17.2" --cli "$Base/mcp" --transport http --header "Authorization: Bearer $token" @extra | Out-String) | ConvertFrom-Json
+  (npx -y "@modelcontextprotocol/inspector@2.20.0" --cli "$Base/mcp" --transport http --header "Authorization: Bearer $token" @extra | Out-String) | ConvertFrom-Json
 }
 
-"tools: " + (((npx -y "@modelcontextprotocol/inspector@0.17.2" --cli "$Base/mcp" --transport http --header "Authorization: Bearer $token" --method tools/list | Out-String) | ConvertFrom-Json).tools.name -join ", ")
+"tools: " + (((npx -y "@modelcontextprotocol/inspector@2.20.0" --cli "$Base/mcp" --transport http --header "Authorization: Bearer $token" --method tools/list | Out-String) | ConvertFrom-Json).tools.name -join ", ")
 $r = Invoke-Tool add_to_cart "dish_id=D0005"; "add_to_cart ok=$($r.structuredContent.ok) total=$($r.structuredContent.cart.total)"
 $r = Invoke-Tool place_order "confirmation_id=made-up"; if ($r.structuredContent.error.code -ne "INVALID_CONFIRMATION") { exit 1 }; "place_order without preview: isError=$($r.isError) code=$($r.structuredContent.error.code)"
 $p = Invoke-Tool preview_order; $c = $p.structuredContent.preview.confirmation_id; "preview_order ok=$($p.structuredContent.ok)"

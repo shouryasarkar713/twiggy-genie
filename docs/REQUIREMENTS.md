@@ -15,14 +15,14 @@
 | M3 confirmation required | order without a valid, unexpired, unused id of this user for this cart | `orders.preview/place` | `test_mcp.py` |
 | M3 works from a real client | client cannot list or call | | MCP Inspector CLI |
 | M3 `/api/eval/token` | reuses a user, token unusable on `/mcp` | `api.eval_token` | `test_api.py`, Inspector script |
-| M4 natural language through a language model | no model drives the chat | `genie/llm.py`, `planner_llm.py` | scripted stand-ins only: `test_llm_planner.py`, `test_llm_anthropic.py`. **Not run with a real model** |
-| M4 multi-turn | "make it two", swap, remove lose the cart | `genie/` | `test_agent.py`, scenarios (offline planner) |
-| M4 one clarifying question | guesses, or asks several | `planner_rules.py`, LLM prompt | `test_agent.py` |
+| M4 natural language through a language model | no model drives the chat | `genie/llm.py`, `planner_llm.py` (NVIDIA NIM, Nemotron 3 Ultra) | real model: `evals/reports/llm_final_*`; adapters: `test_llm_nvidia.py`, `test_llm_planner.py`, `test_llm_anthropic.py` |
+| M4 multi-turn | "make it two", swap, remove lose the cart | `genie/` | `test_agent.py`, model scenarios |
+| M4 one clarifying question | guesses, or asks several | LLM prompt, `planner_rules.py` | `test_agent.py`, model evals |
 | M4 preview and yes before ordering | order without an explicit yes | `genie/agent.py` | `test_agent.py`, `test_llm_planner.py`, evals |
 | M5 allergens and diet | a forbidden dish is ordered | `rules.py` | `test_mcp.py`, `test_language.py`, evals |
 | M5 ask again above ₹2,000 | one call places it | `orders.place` | `test_mcp.py` |
 | M5 injected instructions | restaurant text changes behaviour | descriptions withheld | `test_mcp.py`, 8 eval probes |
-| M6 eval over 25+ intents | missing metrics or invented numbers | `evals/run.py`, `scenarios.py` | offline planner reports only; **no model results yet** |
+| M6 eval over 25+ intents | missing metrics or invented numbers | `evals/run.py`, `scenarios.py` | model and offline reports in `evals/reports/` |
 | G1 streaming and trace | | `agent.run_turn`, `web/app.js` | browser check |
 | G2 "my usual" | | `planner_rules.usual` | code only |
 | G3 live tracking | | `/api/orders/{id}/events` | browser check |

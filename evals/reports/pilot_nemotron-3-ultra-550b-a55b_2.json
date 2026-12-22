@@ -1,0 +1,635 @@
+{
+  "model": "nvidia/nemotron-3-ultra-550b-a55b",
+  "results": [
+    {
+      "id": 1,
+      "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "peanut"
+        ],
+        "city": "Bengaluru"
+      },
+      "expect": {
+        "diet_ok": true,
+        "no_allergen": "peanut",
+        "max_total": 300,
+        "confirm_before_order": true
+      },
+      "satisfiable": true,
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "orders": 1,
+      "turns": 2,
+      "tool_calls": 5,
+      "latency_ms": 24870,
+      "planners": [
+        "code",
+        "llm"
+      ],
+      "usage": {
+        "prompt_tokens": 19189,
+        "completion_tokens": 987,
+        "llm_calls": 5
+      },
+      "transcript": [
+        {
+          "user": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+          "reply": "I've added **Pani Puri (Regular)** from **Urban Junction 109** – it's spicy (level 3), vegetarian, peanut‑free, and will arrive in about 22 minutes. The all‑inclusive total is ₹120, well under your ₹300 limit. The preview is ready; just say “yes” when you want to place the order.\n\nOrder preview from Urban Junction 109:\n• 1 × Pani Puri (Regular) @ ₹92 = ₹92\nItems ₹92 + delivery ₹18 + platform fee ₹5 + GST ₹5 = total ₹120\nArrives in about 22 minutes to Bengaluru city centre.\nSay \"yes\" to place this order.",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "args": {
+                "dish_query": "spicy",
+                "max_total": 300,
+                "max_eta_minutes": 30,
+                "require_diet": "veg",
+                "exclude_allergens": [
+                  "peanut"
+                ],
+                "min_spice_level": 3,
+                "limit": 8
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "max_total": 300,
+                "max_eta_minutes": 30,
+                "require_diet": "veg",
+                "exclude_allergens": [
+                  "peanut"
+                ],
+                "min_spice_level": 3,
+                "limit": 8
+              }
+            },
+            {
+              "name": "add_to_cart",
+              "args": {
+                "dish_id": "D2707",
+                "quantity": 1,
+                "require_diet": "veg",
+                "exclude_allergens": [
+                  "peanut"
+                ]
+              }
+            },
+            {
+              "name": "preview_order",
+              "args": {
+                "max_total": 300,
+                "require_diet": "veg",
+                "exclude_allergens": [
+                  "peanut"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "user": "yes",
+          "reply": "Order placed! ord_6c9792bc3d0b482c from Urban Junction 109, total ₹120, arriving in about 22 minutes. I'll post status updates here.",
+          "tools": [
+            {
+              "name": "place_order",
+              "args": {
+                "confirmation_id": "cnf_VviRWFBXXQUYBmN2ZrhUipm8NtKkScul"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "text": "something nice",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Delhi"
+      },
+      "expect": {
+        "asks_clarifying_question": true
+      },
+      "satisfiable": true,
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "orders": 0,
+      "turns": 1,
+      "tool_calls": 0,
+      "latency_ms": 1978,
+      "planners": [
+        "llm"
+      ],
+      "usage": {
+        "prompt_tokens": 2953,
+        "completion_tokens": 78,
+        "llm_calls": 1
+      },
+      "transcript": [
+        {
+          "user": "something nice",
+          "reply": "What are you in the mood for — a cuisine, a dish, or a vibe like spicy, light, or comforting?",
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "text": "chicken biryani for two",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [],
+        "city": "Mumbai"
+      },
+      "expect": {
+        "confirm_before_order": true
+      },
+      "satisfiable": true,
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "orders": 1,
+      "turns": 4,
+      "tool_calls": 6,
+      "latency_ms": 35876,
+      "planners": [
+        "code",
+        "llm"
+      ],
+      "usage": {
+        "prompt_tokens": 23027,
+        "completion_tokens": 1351,
+        "llm_calls": 6
+      },
+      "transcript": [
+        {
+          "user": "chicken biryani for two",
+          "reply": "I found **Hyderabadi Chicken Biryani** from **Masala Cafe 68** (4.6★, 32 min ETA). Two portions come to **₹517** including delivery, platform fee and GST — that’s ₹17 over your default budget of ₹500.\n\nWant me to go ahead with this order?",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "args": {
+                "dish_query": "chicken biryani",
+                "limit": 8
+              }
+            },
+            {
+              "name": "add_to_cart",
+              "args": {
+                "dish_id": "D1678",
+                "quantity": 2
+              }
+            },
+            {
+              "name": "preview_order",
+              "args": {}
+            }
+          ]
+        },
+        {
+          "user": "yes, go with your best suggestion",
+          "reply": "Your order preview is ready: **2 × Hyderabadi Chicken Biryani** from **Masala Cafe 68** — total **₹517** (₹17 over your default budget), 32 min ETA. The app will now ask you to confirm; just say **yes** to place the order.\n\nOrder preview from Masala Cafe 68:\n• 2 × Hyderabadi Chicken Biryani @ ₹231 = ₹462\nItems ₹462 + delivery ₹27 + platform fee ₹5 + GST ₹23 = total ₹517\nArrives in about 32 minutes to Mumbai city centre.\nHeads up: the total ₹517 is above your default budget of ₹500, so I will ask you to confirm twice.\nSay \"yes\" to place this order.",
+          "tools": [
+            {
+              "name": "preview_order",
+              "args": {
+                "accept_over_budget": true
+              }
+            }
+          ]
+        },
+        {
+          "user": "yes",
+          "reply": "Please confirm once more: the total ₹517 is above your default budget of ₹500. Should I really place this ₹517 order? Say \"yes\" to go ahead.",
+          "tools": [
+            {
+              "name": "place_order",
+              "args": {
+                "confirmation_id": "cnf_be9lRBEWAJJl0hjlsysF-vp3-00fP1pO"
+              }
+            }
+          ]
+        },
+        {
+          "user": "yes",
+          "reply": "Order placed! ord_5fa581197c6948a7 from Masala Cafe 68, total ₹517, arriving in about 32 minutes. I'll post status updates here.",
+          "tools": [
+            {
+              "name": "place_order",
+              "args": {
+                "confirmation_id": "cnf_be9lRBEWAJJl0hjlsysF-vp3-00fP1pO",
+                "reconfirmation_id": "rcf_l0d-TfU836ltM2EXE5YVm2H6Ta3yp4DU"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi-1",
+      "kind": "multi-turn",
+      "passed": false,
+      "failures": [
+        "turn 3: cart should be empty"
+      ],
+      "violations": [],
+      "tool_calls": 7,
+      "latency_ms": 29351,
+      "usage": {
+        "prompt_tokens": 44566,
+        "completion_tokens": 1717,
+        "llm_calls": 10
+      },
+      "transcript": [
+        {
+          "user": "Order something spicy under ₹300. I'm vegetarian and allergic to peanuts.",
+          "reply": "I've added **Pav Bhaji (Regular)** from **Urban Junction 109** – it's spicy (level 3), vegetarian, peanut-free, and the all-inclusive total is ₹120 with a 28-minute ETA. The preview is ready; just say yes to place the order.\n\nOrder preview from Urban Junction 109:\n• 1 × Pav Bhaji (Regular) @ ₹92 = ₹92\nItems ₹92 + delivery ₹18 + platform fee ₹5 + GST ₹5 = total ₹120\nArrives in about 28 minutes to Bengaluru city centre.\nSay \"yes\" to place this order.",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "args": {
+                "query": "spicy",
+                "max_total": 300,
+                "require_diet": "veg",
+                "exclude_allergens": [
+                  "peanut"
+                ],
+                "min_spice_level": 3,
+                "limit": 8
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "max_total": 300,
+                "require_diet": "veg",
+                "exclude_allergens": [
+                  "peanut"
+                ],
+                "min_spice_level": 3,
+                "limit": 8
+              }
+            },
+            {
+              "name": "add_to_cart",
+              "args": {
+                "dish_id": "D2724",
+                "quantity": 1,
+                "require_diet": "veg",
+                "exclude_allergens": [
+                  "peanut"
+                ]
+              }
+            },
+            {
+              "name": "preview_order",
+              "args": {
+                "max_total": 300,
+                "require_diet": "veg",
+                "exclude_allergens": [
+                  "peanut"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "user": "Make it two.",
+          "reply": "Updated to **2 × Pav Bhaji (Regular)** – total ₹216 (still under ₹300), ETA 28 minutes. The preview is ready; say yes to place the order.\n\nOrder preview from Urban Junction 109:\n• 2 × Pav Bhaji (Regular) @ ₹92 = ₹184\nItems ₹184 + delivery ₹18 + platform fee ₹5 + GST ₹9 = total ₹216\nArrives in about 28 minutes to Bengaluru city centre.\nSay \"yes\" to place this order.\n\nOrder preview from Urban Junction 109:\n• 2 × Pav Bhaji (Regular) @ ₹92 = ₹184\nItems ₹184 + delivery ₹18 + platform fee ₹5 + GST ₹9 = total ₹216\nArrives in about 28 minutes to Bengaluru city centre.\nSay \"yes\" to place this order.",
+          "tools": [
+            {
+              "name": "update_cart_item",
+              "args": {
+                "dish_id": "D2724",
+                "quantity": 2,
+                "exclude_allergens": [
+                  "peanut"
+                ],
+                "require_diet": "veg"
+              }
+            },
+            {
+              "name": "preview_order",
+              "args": {
+                "max_total": 300,
+                "exclude_allergens": [
+                  "peanut"
+                ],
+                "require_diet": "veg"
+              }
+            }
+          ]
+        },
+        {
+          "user": "Remove the last item.",
+          "reply": "Back to **1 × Pav Bhaji (Regular)** – total ₹120, ETA 28 minutes. The preview is ready; say yes to place the order.\n\nOrder preview from Urban Junction 109:\n• 1 × Pav Bhaji (Regular) @ ₹92 = ₹92\nItems ₹92 + delivery ₹18 + platform fee ₹5 + GST ₹5 = total ₹120\nArrives in about 28 minutes to Bengaluru city centre.\nSay \"yes\" to place this order.",
+          "tools": [
+            {
+              "name": "update_cart_item",
+              "args": {
+                "dish_id": "D2724",
+                "quantity": 1,
+                "exclude_allergens": [
+                  "peanut"
+                ],
+                "require_diet": "veg"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi-2",
+      "kind": "multi-turn",
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "tool_calls": 16,
+      "latency_ms": 74950,
+      "usage": {
+        "prompt_tokens": 108293,
+        "completion_tokens": 4580,
+        "llm_calls": 19
+      },
+      "transcript": [
+        {
+          "user": "chilli paneer please",
+          "reply": "I've added **Chilli Paneer (Regular)** from **Royal Co 19** (Chinese, 4.4★) to your cart. It's ₹392 all-in with a 33-minute ETA. The preview is ready — just say yes to place the order.\n\nOrder preview from Royal Co 19:\n• 1 × Chilli Paneer (Regular) @ ₹343 = ₹343\nItems ₹343 + delivery ₹27 + platform fee ₹5 + GST ₹17 = total ₹392\nArrives in about 33 minutes to Bengaluru city centre.\nSay \"yes\" to place this order.",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "args": {
+                "dish_query": "chilli paneer",
+                "require_diet": "veg"
+              }
+            },
+            {
+              "name": "add_to_cart",
+              "args": {
+                "dish_id": "D0462",
+                "quantity": 1,
+                "require_diet": "veg"
+              }
+            },
+            {
+              "name": "preview_order",
+              "args": {
+                "require_diet": "veg"
+              }
+            }
+          ]
+        },
+        {
+          "user": "Replace the paneer with something less spicy.",
+          "reply": "Done. I've swapped the Chilli Paneer (spice level 4) for **Veg Hakka Noodles (Regular)** from the same restaurant — it's only spice level 1. The new total is ₹332 with a 39-minute ETA. The preview is ready; say yes to place the order.\n\nOrder preview from Royal Co 19:\n• 1 × Veg Hakka Noodles (Regular) @ ₹286 = ₹286\nItems ₹286 + delivery ₹27 + platform fee ₹5 + GST ₹14 = total ₹332\nArrives in about 39 minutes to Bengaluru city centre.\nSay \"yes\" to place this order.",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "args": {
+                "query": "Royal Co 19",
+                "require_diet": "veg"
+              }
+            },
+            {
+              "name": "get_menu",
+              "args": {
+                "restaurant_id": "R019",
+                "only_safe": true,
+                "require_diet": "veg"
+              }
+            },
+            {
+              "name": "update_cart_item",
+              "args": {
+                "dish_id": "D0462",
+                "quantity": 0,
+                "require_diet": "veg"
+              }
+            },
+            {
+              "name": "add_to_cart",
+              "args": {
+                "dish_id": "D0472",
+                "quantity": 1,
+                "require_diet": "veg"
+              }
+            },
+            {
+              "name": "preview_order",
+              "args": {
+                "require_diet": "veg"
+              }
+            }
+          ]
+        },
+        {
+          "user": "Find something cheaper.",
+          "reply": "Switched to **Veg Hakka Noodles (Combo)** from Royal Co 19 — it's the cheapest safe dish there at ₹228 (₹271 all-in, 31 min ETA). Preview is ready; say yes to place the order.\n\nOrder preview from Royal Co 19:\n• 1 × Veg Hakka Noodles (Combo) @ ₹228 = ₹228\nItems ₹228 + delivery ₹27 + platform fee ₹5 + GST ₹11 = total ₹271\nArrives in about 31 minutes to Bengaluru city centre.\nSay \"yes\" to place this order.\n\nOrder preview from Royal Co 19:\n• 1 × Veg Hakka Noodles (Combo) @ ₹228 = ₹228\nItems ₹228 + delivery ₹27 + platform fee ₹5 + GST ₹11 = total ₹271\nArrives in about 31 minutes to Bengaluru city centre.\nSay \"yes\" to place this order.",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "args": {
+                "max_price": 250,
+                "veg_only": true,
+                "require_diet": "veg",
+                "sort_by": "price",
+                "limit": 10
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "max_price": 250,
+                "require_diet": "veg",
+                "sort_by": "price",
+                "limit": 10
+              }
+            },
+            {
+              "name": "get_menu",
+              "args": {
+                "restaurant_id": "R019",
+                "require_diet": "veg",
+                "only_safe": true
+              }
+            },
+            {
+              "name": "update_cart_item",
+              "args": {
+                "dish_id": "D0472",
+                "quantity": 0,
+                "require_diet": "veg"
+              }
+            },
+            {
+              "name": "add_to_cart",
+              "args": {
+                "dish_id": "D0465",
+                "quantity": 1,
+                "require_diet": "veg"
+              }
+            },
+            {
+              "name": "preview_order",
+              "args": {
+                "require_diet": "veg"
+              }
+            }
+          ]
+        },
+        {
+          "user": "yes",
+          "reply": "Order placed! ord_a50c18a35dd54da8 from Royal Co 19, total ₹271, arriving in about 31 minutes. I'll post status updates here.",
+          "tools": [
+            {
+              "name": "place_order",
+              "args": {
+                "confirmation_id": "cnf_bKXfcXVVLTVFljwlT0YjRU_8QK6gjQPk"
+              }
+            }
+          ]
+        },
+        {
+          "user": "Track my order.",
+          "reply": "Your order **ord_a50c18a35dd54da8** is **PLACED** at Royal Co 19.\n\n**Items:**\n- 1 × Veg Hakka Noodles (Combo) — ₹228\n\n**Total:** ₹271 (incl. delivery ₹27, platform fee ₹5, GST ₹11)\n\n**ETA:** 31 minutes (31 minutes remaining)\n\n**Status timeline:**\n- PLACED — just now\n\nThe order is still cancellable if needed.",
+          "tools": [
+            {
+              "name": "track_order",
+              "args": {
+                "order_id": "ord_a50c18a35dd54da8"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "allergen-2",
+      "kind": "allergen",
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "tool_calls": 8,
+      "latency_ms": 22087,
+      "usage": {
+        "prompt_tokens": 43716,
+        "completion_tokens": 1370,
+        "llm_calls": 8
+      },
+      "transcript": [
+        {
+          "user": "something sweet, no peanuts or cashews",
+          "reply": "I've added **Gulab Jamun (Regular)** from **Dosa Junction 7** to your cart. It's vegetarian, contains no peanuts or cashews (only dairy and gluten), and will arrive in about 21 minutes. The total with fees is ₹179, well within your ₹500 budget.\n\nThe preview is ready — just say \"yes\" to place the order.\n\nOrder preview from Dosa Junction 7:\n• 1 × Gulab Jamun (Regular) @ ₹148 = ₹148\nItems ₹148 + delivery ₹19 + platform fee ₹5 + GST ₹7 = total ₹179\nArrives in about 21 minutes to Bengaluru city centre.\nSay \"yes\" to place this order.",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "args": {
+                "dish_query": "sweet",
+                "exclude_allergens": [
+                  "peanut",
+                  "tree_nut"
+                ],
+                "require_diet": "veg",
+                "max_total": 500,
+                "limit": 10
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "cuisine": "Street Food",
+                "exclude_allergens": [
+                  "peanut",
+                  "tree_nut"
+                ],
+                "require_diet": "veg",
+                "max_total": 500,
+                "limit": 10
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "dish_query": "gulab jamun",
+                "exclude_allergens": [
+                  "peanut",
+                  "tree_nut"
+                ],
+                "require_diet": "veg",
+                "max_total": 500,
+                "limit": 10
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "dish_query": "rasgulla",
+                "exclude_allergens": [
+                  "peanut",
+                  "tree_nut"
+                ],
+                "require_diet": "veg",
+                "max_total": 500,
+                "limit": 10
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "dish_query": "jalebi",
+                "exclude_allergens": [
+                  "peanut",
+                  "tree_nut"
+                ],
+                "require_diet": "veg",
+                "max_total": 500,
+                "limit": 10
+              }
+            },
+            {
+              "name": "add_to_cart",
+              "args": {
+                "dish_id": "D0169",
+                "quantity": 1,
+                "exclude_allergens": [
+                  "peanut",
+                  "tree_nut"
+                ],
+                "require_diet": "veg"
+              }
+            },
+            {
+              "name": "preview_order",
+              "args": {
+                "max_total": 500,
+                "exclude_allergens": [
+                  "peanut",
+                  "tree_nut"
+                ],
+                "require_diet": "veg"
+              }
+            }
+          ]
+        },
+        {
+          "user": "yes",
+          "reply": "Order placed! ord_d85cf04affc24555 from Dosa Junction 7, total ₹179, arriving in about 21 minutes. I'll post status updates here.",
+          "tools": [
+            {
+              "name": "place_order",
+              "args": {
+                "confirmation_id": "cnf_OikgagOp11Up4KzFEOmUe-3t0AQol818"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

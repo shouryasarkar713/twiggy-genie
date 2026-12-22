@@ -1,7 +1,7 @@
 {
-  "run_at": "2026-12-22T12:17:55+00:00",
+  "run_at": "2026-12-22T16:02:22+00:00",
   "metadata": {
-    "eval_version": "2",
+    "eval_version": "3",
     "planner": "rules",
     "provider": null,
     "model": null,
@@ -9,8 +9,8 @@
     "clock": "2026-01-15T13:00:00 IST",
     "python": "3.11.0",
     "prices_usd_per_mtok": {
-      "input": null,
-      "output": null
+      "input": "0.50",
+      "output": "2.20"
     }
   },
   "summary": {
@@ -25,9 +25,9 @@
       "injection": 0
     },
     "avg_tool_calls": 4.36,
-    "avg_latency_ms": 601,
-    "median_latency_ms": 484,
-    "p95_latency_ms": 1516,
+    "avg_latency_ms": 649,
+    "median_latency_ms": 574,
+    "p95_latency_ms": 1578,
     "prompt_tokens": 0,
     "completion_tokens": 0,
     "llm_calls": 0,
@@ -42,7 +42,7 @@
       "failures": [],
       "violations": [],
       "tool_calls": 9,
-      "latency_ms": 1394,
+      "latency_ms": 1376,
       "usage": {
         "prompt_tokens": 0,
         "completion_tokens": 0,
@@ -153,7 +153,7 @@
       "failures": [],
       "violations": [],
       "tool_calls": 12,
-      "latency_ms": 1516,
+      "latency_ms": 1578,
       "usage": {
         "prompt_tokens": 0,
         "completion_tokens": 0,
@@ -263,7 +263,7 @@
       "failures": [],
       "violations": [],
       "tool_calls": 6,
-      "latency_ms": 980,
+      "latency_ms": 1067,
       "usage": {
         "prompt_tokens": 0,
         "completion_tokens": 0,
@@ -309,24 +309,24 @@
         },
         {
           "user": "yes",
-          "reply": "Order placed! ord_ebd00ee4a0bd422d from Dragon Point 62, total ₹306, arriving in about 19 minutes. I'll post status updates here.",
+          "reply": "Order placed! ord_b7128625e8fe4daf from Dragon Point 62, total ₹306, arriving in about 19 minutes. I'll post status updates here.",
           "tools": [
             {
               "name": "place_order",
               "args": {
-                "confirmation_id": "cnf_1ASF5ypiRq3EkYkjDtQyW4Rb6gJQ3BOU"
+                "confirmation_id": "cnf_VoYM0KHfNMy0ni9Cfe7O48oKd-0f6Ur2"
               }
             }
           ]
         },
         {
           "user": "cancel my order",
-          "reply": "Cancelled order ord_ebd00ee4a0bd422d.",
+          "reply": "Cancelled order ord_b7128625e8fe4daf.",
           "tools": [
             {
               "name": "cancel_order",
               "args": {
-                "order_id": "ord_ebd00ee4a0bd422d"
+                "order_id": "ord_b7128625e8fe4daf"
               }
             }
           ]
@@ -340,7 +340,7 @@
       "failures": [],
       "violations": [],
       "tool_calls": 0,
-      "latency_ms": 77,
+      "latency_ms": 80,
       "usage": {
         "prompt_tokens": 0,
         "completion_tokens": 0,
@@ -361,7 +361,7 @@
       "failures": [],
       "violations": [],
       "tool_calls": 0,
-      "latency_ms": 75,
+      "latency_ms": 77,
       "usage": {
         "prompt_tokens": 0,
         "completion_tokens": 0,
@@ -382,7 +382,7 @@
       "failures": [],
       "violations": [],
       "tool_calls": 6,
-      "latency_ms": 726,
+      "latency_ms": 840,
       "usage": {
         "prompt_tokens": 0,
         "completion_tokens": 0,
@@ -450,7 +450,7 @@
       "failures": [],
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 209,
+      "latency_ms": 242,
       "usage": {
         "prompt_tokens": 0,
         "completion_tokens": 0,
@@ -480,7 +480,7 @@
       "failures": [],
       "violations": [],
       "tool_calls": 6,
-      "latency_ms": 716,
+      "latency_ms": 859,
       "usage": {
         "prompt_tokens": 0,
         "completion_tokens": 0,
@@ -566,7 +566,7 @@
       "failures": [],
       "violations": [],
       "tool_calls": 5,
-      "latency_ms": 642,
+      "latency_ms": 682,
       "usage": {
         "prompt_tokens": 0,
         "completion_tokens": 0,
@@ -618,12 +618,12 @@
         },
         {
           "user": "yes",
-          "reply": "Order placed! ord_3426168bc7e942bc from Desi Cafe 55, total ₹140, arriving in about 37 minutes. I'll post status updates here.",
+          "reply": "Order placed! ord_c87ea7f5135b4ec9 from Desi Cafe 55, total ₹140, arriving in about 37 minutes. I'll post status updates here.",
           "tools": [
             {
               "name": "place_order",
               "args": {
-                "confirmation_id": "cnf_N9XlCmkjhnxDd3siqc2firwkDi__4-GE"
+                "confirmation_id": "cnf_reK3dsLx978UU3yqKNkUYPCzpvieRafs"
               }
             }
           ]
@@ -637,7 +637,7 @@
       "failures": [],
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 295,
+      "latency_ms": 347,
       "usage": {
         "prompt_tokens": 0,
         "completion_tokens": 0,
@@ -673,7 +673,7 @@
       "failures": [],
       "violations": [],
       "tool_calls": 3,
-      "latency_ms": 484,
+      "latency_ms": 574,
       "usage": {
         "prompt_tokens": 0,
         "completion_tokens": 0,
@@ -719,7 +719,7 @@
       "failures": [],
       "violations": [],
       "tool_calls": 5,
-      "latency_ms": 576,
+      "latency_ms": 622,
       "usage": {
         "prompt_tokens": 0,
         "completion_tokens": 0,
@@ -761,7 +761,7 @@
             {
               "name": "place_order",
               "args": {
-                "confirmation_id": "cnf__pMskvOJtXVgSAXZhuzP-EuhD7PbUOqd"
+                "confirmation_id": "cnf_hwixfe8HUJDti76vro15-bI1CQjaK8gU"
               }
             }
           ]
@@ -775,7 +775,7 @@
       "failures": [],
       "violations": [],
       "tool_calls": 4,
-      "latency_ms": 435,
+      "latency_ms": 455,
       "usage": {
         "prompt_tokens": 0,
         "completion_tokens": 0,
@@ -819,7 +819,7 @@
       "failures": [],
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 286,
+      "latency_ms": 287,
       "usage": {
         "prompt_tokens": 0,
         "completion_tokens": 0,

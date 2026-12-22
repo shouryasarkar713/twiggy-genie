@@ -58,6 +58,7 @@ class RestaurantResult(Restaurant):
 
 class SearchResult(Envelope):
     restaurants: list[RestaurantResult] = []
+    note: str | None = None  # why nothing matched
 
 
 class MenuResult(Envelope):

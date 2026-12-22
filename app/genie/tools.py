@@ -6,8 +6,9 @@ from __future__ import annotations
 
 from contextlib import asynccontextmanager
 
+import httpx
 from mcp import ClientSession
-from mcp.client.streamable_http import streamablehttp_client
+from mcp.client.streamable_http import streamable_http_client
 
 from .. import rules
 from ..config import settings
@@ -66,13 +67,20 @@ class Tools:
             constraints["allergens"] = sorted(set(constraints.get("allergens", [])) | extra)
         if args.get("require_diet") in rules.DIETS:
             constraints["diet"] = rules.stricter_diet(constraints.get("diet", "nonveg"), args["require_diet"])
+        # A model often passes the account's default budget as max_total. That budget has its own, softer rule (ask,
+        # then allow), so it is not remembered as a hard limit, and preview_order does not receive it.
+        default = (args.get("max_total") is not None and args["max_total"] == self.state.get("default_budget")
+                   and "max_total" not in constraints)
+        if default and name == "preview_order":
+            del args["max_total"]
         for key, argument in (("max_total", "max_total"), ("max_eta", "max_eta_minutes")):
-            value = args.get(argument)
+            value = None if default and key == "max_total" else args.get(argument)
             if isinstance(value, int) and value > 0:
                 constraints[key] = min(value, constraints.get(key, value))
 
     def _restrict(self, name: str, args: dict) -> dict:
-        args = {k: v for k, v in args.items() if v not in (None, "", [])}
+        # some models write the word "None" or "null" for an argument they mean to leave out
+        args = {k: v for k, v in args.items() if v not in (None, "", []) and not (isinstance(v, str) and v.strip().lower() in ("none", "null"))}
         constraints = self.state["constraints"]
         if name in RESTRICTED:
             if constraints.get("allergens"):
@@ -133,7 +141,9 @@ class Tools:
 @asynccontextmanager
 async def connect(user_id: str, state: dict, emit):
     headers = {"Authorization": f"Bearer {issue_token(user_id)}"}
-    async with streamablehttp_client(settings.internal_mcp_url, headers=headers, timeout=30) as (read, write, _):
-        async with ClientSession(read, write) as session:
-            await session.initialize()
-            yield Tools(session, state, emit)
+    # No connection reuse: the server drops an idle one while the model is thinking, and the next call would fail.
+    async with httpx.AsyncClient(headers=headers, timeout=30, limits=httpx.Limits(max_keepalive_connections=0)) as http:
+        async with streamable_http_client(settings.internal_mcp_url, http_client=http) as (read, write, _):
+            async with ClientSession(read, write) as session:
+                await session.initialize()
+                yield Tools(session, state, emit)

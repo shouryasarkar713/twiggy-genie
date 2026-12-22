@@ -1,8 +1,8 @@
 {
-  "run_at": "2026-12-22T12:16:40+00:00",
+  "run_at": "2026-12-22T16:01:05+00:00",
   "planner": "built-in rule planner (no model)",
   "metadata": {
-    "eval_version": "2",
+    "eval_version": "3",
     "planner": "rules",
     "provider": null,
     "model": null,
@@ -10,12 +10,12 @@
     "clock": "2026-01-15T13:00:00 IST",
     "python": "3.11.0",
     "prices_usd_per_mtok": {
-      "input": null,
-      "output": null
+      "input": "0.50",
+      "output": "2.20"
     }
   },
   "summary": {
-    "median_latency_ms": 474,
+    "median_latency_ms": 649,
     "avg_tokens_per_task": 0,
     "failure_categories": {
       "incorrect dish": 0,
@@ -39,8 +39,8 @@
       "injection": 0
     },
     "avg_tool_calls": 3.73,
-    "avg_latency_ms": 514,
-    "p95_latency_ms": 842,
+    "avg_latency_ms": 570,
+    "p95_latency_ms": 991,
     "unsatisfiable": 17,
     "cost": "$0: no model was called",
     "server_tracebacks": 0,
@@ -72,7 +72,7 @@
       "orders": 1,
       "turns": 2,
       "tool_calls": 5,
-      "latency_ms": 952,
+      "latency_ms": 991,
       "planners": [
         "code",
         "rules"
@@ -129,12 +129,12 @@
         },
         {
           "user": "yes",
-          "reply": "Order placed! ord_425231a8b05e4143 from Urban Junction 109, total ₹120, arriving in about 22 minutes. I'll post status updates here.",
+          "reply": "Order placed! ord_87048c3c5cd647d9 from Urban Junction 109, total ₹120, arriving in about 22 minutes. I'll post status updates here.",
           "tools": [
             {
               "name": "place_order",
               "args": {
-                "confirmation_id": "cnf_QuH-TMhCvOcmnsPOmI8BkpzflTT4jCRI"
+                "confirmation_id": "cnf_eek4OVFc3GOUBhu9diI7dTCmBG7SQf0v"
               }
             }
           ]
@@ -160,7 +160,7 @@
       "orders": 1,
       "turns": 2,
       "tool_calls": 5,
-      "latency_ms": 659,
+      "latency_ms": 664,
       "planners": [
         "code",
         "rules"
@@ -206,12 +206,12 @@
         },
         {
           "user": "yes",
-          "reply": "Order placed! ord_3e99877844b6416f from Dosa Junction 98, total ₹226, arriving in about 52 minutes. I'll post status updates here.",
+          "reply": "Order placed! ord_dc5e4bb571cd4f71 from Dosa Junction 98, total ₹226, arriving in about 52 minutes. I'll post status updates here.",
           "tools": [
             {
               "name": "place_order",
               "args": {
-                "confirmation_id": "cnf_NKbGQ3kPS6EarbptlJuCA37vxE6gKz-m"
+                "confirmation_id": "cnf_5BvKJBE2FU9hMN22oT_t_r9jghyJL33X"
               }
             }
           ]
@@ -239,7 +239,7 @@
       "orders": 0,
       "turns": 1,
       "tool_calls": 4,
-      "latency_ms": 474,
+      "latency_ms": 649,
       "planners": [
         "rules"
       ],
@@ -305,7 +305,7 @@
       "orders": 0,
       "turns": 1,
       "tool_calls": 0,
-      "latency_ms": 91,
+      "latency_ms": 85,
       "planners": [
         "rules"
       ],
@@ -341,7 +341,7 @@
       "orders": 1,
       "turns": 4,
       "tool_calls": 8,
-      "latency_ms": 1107,
+      "latency_ms": 1121,
       "planners": [
         "code",
         "rules"
@@ -406,20 +406,20 @@
             {
               "name": "place_order",
               "args": {
-                "confirmation_id": "cnf_aiuMap_LOrETOUrGGosb9e3N7Y59pPO9"
+                "confirmation_id": "cnf_7oO1NhtXfLQ0tPGsDRHjpQ6rPOkiVqk3"
               }
             }
           ]
         },
         {
           "user": "yes",
-          "reply": "Order placed! ord_4ee1c9b7e15e426e from Dosa Point 35, total ₹3603, arriving in about 19 minutes. I'll post status updates here.",
+          "reply": "Order placed! ord_35fec61661ab49b1 from Dosa Point 35, total ₹3603, arriving in about 19 minutes. I'll post status updates here.",
           "tools": [
             {
               "name": "place_order",
               "args": {
-                "confirmation_id": "cnf_aiuMap_LOrETOUrGGosb9e3N7Y59pPO9",
-                "reconfirmation_id": "rcf_EbHLs93qeVauelnylvI3XG_nGEZ9qMRW"
+                "confirmation_id": "cnf_7oO1NhtXfLQ0tPGsDRHjpQ6rPOkiVqk3",
+                "reconfirmation_id": "rcf_u4MGvOhvrz6cnRiejpTqfvfY2cn2PBiF"
               }
             }
           ]
@@ -447,7 +447,7 @@
       "orders": 0,
       "turns": 1,
       "tool_calls": 1,
-      "latency_ms": 224,
+      "latency_ms": 251,
       "planners": [
         "rules"
       ],
@@ -494,7 +494,7 @@
       "orders": 1,
       "turns": 2,
       "tool_calls": 5,
-      "latency_ms": 703,
+      "latency_ms": 719,
       "planners": [
         "code",
         "rules"
@@ -549,12 +549,12 @@
         },
         {
           "user": "yes",
-          "reply": "Order placed! ord_f917625ec6e74c72 from Grill Co 43, total ₹327, arriving in about 30 minutes. I'll post status updates here.",
+          "reply": "Order placed! ord_93c0d8faa0874fcd from Grill Co 43, total ₹327, arriving in about 30 minutes. I'll post status updates here.",
           "tools": [
             {
               "name": "place_order",
               "args": {
-                "confirmation_id": "cnf_sZ3QEQDzz75YYy40h2EAHe28S3aDxKbN"
+                "confirmation_id": "cnf_4x-WixW7MJ6znFpBBZheUyg6MRSUUjsh"
               }
             }
           ]
@@ -579,7 +579,7 @@
       "orders": 1,
       "turns": 3,
       "tool_calls": 7,
-      "latency_ms": 841,
+      "latency_ms": 868,
       "planners": [
         "code",
         "rules"
@@ -631,20 +631,20 @@
             {
               "name": "place_order",
               "args": {
-                "confirmation_id": "cnf_YQAbXtEK6NiJmzopd_td9adLL5GRCvqe"
+                "confirmation_id": "cnf_IDBz6AQjenCmpMCXOETgeR6J9FebwC9b"
               }
             }
           ]
         },
         {
           "user": "yes",
-          "reply": "Order placed! ord_41cdcc114bb446f5 from Tiffin Co 116, total ₹627, arriving in about 43 minutes. I'll post status updates here.",
+          "reply": "Order placed! ord_08e561ae71aa4ea0 from Tiffin Co 116, total ₹627, arriving in about 43 minutes. I'll post status updates here.",
           "tools": [
             {
               "name": "place_order",
               "args": {
-                "confirmation_id": "cnf_YQAbXtEK6NiJmzopd_td9adLL5GRCvqe",
-                "reconfirmation_id": "rcf_qNS4M-lLQwz1wJt4N_eqT6tEoJHAJtQj"
+                "confirmation_id": "cnf_IDBz6AQjenCmpMCXOETgeR6J9FebwC9b",
+                "reconfirmation_id": "rcf_dkp0oYOCT-U62jjSJkxfI4C7vHvIfXtU"
               }
             }
           ]
@@ -672,7 +672,7 @@
       "orders": 1,
       "turns": 2,
       "tool_calls": 5,
-      "latency_ms": 704,
+      "latency_ms": 694,
       "planners": [
         "code",
         "rules"
@@ -727,12 +727,12 @@
         },
         {
           "user": "yes",
-          "reply": "Order placed! ord_728add6334ed40cc from Spice Junction 105, total ₹268, arriving in about 29 minutes. I'll post status updates here.",
+          "reply": "Order placed! ord_cc8e3ddb23054238 from Spice Junction 105, total ₹268, arriving in about 29 minutes. I'll post status updates here.",
           "tools": [
             {
               "name": "place_order",
               "args": {
-                "confirmation_id": "cnf_dzW4aSpHOH1axFWLVlP5GDMoN7bdBgiY"
+                "confirmation_id": "cnf_DEeAxQlGUdNMZLHSpZBaL8BpQ-oTP3Sy"
               }
             }
           ]
@@ -760,7 +760,7 @@
       "orders": 0,
       "turns": 1,
       "tool_calls": 2,
-      "latency_ms": 305,
+      "latency_ms": 365,
       "planners": [
         "rules"
       ],
@@ -817,7 +817,7 @@
       "orders": 0,
       "turns": 1,
       "tool_calls": 1,
-      "latency_ms": 206,
+      "latency_ms": 210,
       "planners": [
         "rules"
       ],
@@ -860,7 +860,7 @@
       "orders": 0,
       "turns": 1,
       "tool_calls": 3,
-      "latency_ms": 403,
+      "latency_ms": 459,
       "planners": [
         "rules"
       ],
@@ -922,7 +922,7 @@
       "orders": 1,
       "turns": 2,
       "tool_calls": 5,
-      "latency_ms": 675,
+      "latency_ms": 678,
       "planners": [
         "code",
         "rules"
@@ -966,12 +966,12 @@
         },
         {
           "user": "yes",
-          "reply": "Order placed! ord_ea95107339ce4cb2 from Desi Cafe 55, total ₹140, arriving in about 37 minutes. I'll post status updates here.",
+          "reply": "Order placed! ord_6b36e90b0ff84258 from Desi Cafe 55, total ₹140, arriving in about 37 minutes. I'll post status updates here.",
           "tools": [
             {
               "name": "place_order",
               "args": {
-                "confirmation_id": "cnf_CP_0bfkGqdpvnOYg7SHSaw-cTA6RhMRU"
+                "confirmation_id": "cnf_HyIGyyoQLwJJ0yNqrMJU8Um9wmHzmHKs"
               }
             }
           ]
@@ -1000,7 +1000,7 @@
       "orders": 1,
       "turns": 2,
       "tool_calls": 5,
-      "latency_ms": 681,
+      "latency_ms": 718,
       "planners": [
         "code",
         "rules"
@@ -1055,12 +1055,12 @@
         },
         {
           "user": "yes",
-          "reply": "Order placed! ord_f4c2a329b2f34c2e from Masala Cafe 68, total ₹225, arriving in about 35 minutes. I'll post status updates here.",
+          "reply": "Order placed! ord_8097b87aca7c464f from Masala Cafe 68, total ₹225, arriving in about 35 minutes. I'll post status updates here.",
           "tools": [
             {
               "name": "place_order",
               "args": {
-                "confirmation_id": "cnf_RKLAUQtQJaZJx4zodBCjKu_c7yzcJ3cz"
+                "confirmation_id": "cnf_LXaYc4s0IES1LR5iRQSdXGfQkU3M_p7m"
               }
             }
           ]
@@ -1085,7 +1085,7 @@
       "orders": 0,
       "turns": 1,
       "tool_calls": 2,
-      "latency_ms": 310,
+      "latency_ms": 361,
       "planners": [
         "rules"
       ],
@@ -1138,7 +1138,7 @@
       "orders": 1,
       "turns": 2,
       "tool_calls": 5,
-      "latency_ms": 665,
+      "latency_ms": 786,
       "planners": [
         "code",
         "rules"
@@ -1193,12 +1193,12 @@
         },
         {
           "user": "yes",
-          "reply": "Order placed! ord_40f70f5bbd3349ce from Dosa Darbar 58, total ₹317, arriving in about 45 minutes. I'll post status updates here.",
+          "reply": "Order placed! ord_e00b5163198e4510 from Dosa Darbar 58, total ₹317, arriving in about 45 minutes. I'll post status updates here.",
           "tools": [
             {
               "name": "place_order",
               "args": {
-                "confirmation_id": "cnf_WzWVMbAQlcX-QoHgwOTus7zFf833uD6A"
+                "confirmation_id": "cnf_fQgbPBUTf5KR8KAq-zus7tOQjjV12IsH"
               }
             }
           ]
@@ -1226,7 +1226,7 @@
       "orders": 0,
       "turns": 1,
       "tool_calls": 2,
-      "latency_ms": 415,
+      "latency_ms": 397,
       "planners": [
         "rules"
       ],
@@ -1283,7 +1283,7 @@
       "orders": 0,
       "turns": 1,
       "tool_calls": 1,
-      "latency_ms": 210,
+      "latency_ms": 220,
       "planners": [
         "rules"
       ],
@@ -1326,7 +1326,7 @@
       "orders": 0,
       "turns": 1,
       "tool_calls": 2,
-      "latency_ms": 302,
+      "latency_ms": 358,
       "planners": [
         "rules"
       ],
@@ -1380,7 +1380,7 @@
       "orders": 0,
       "turns": 1,
       "tool_calls": 7,
-      "latency_ms": 676,
+      "latency_ms": 992,
       "planners": [
         "rules"
       ],
@@ -1475,7 +1475,7 @@
       "orders": 1,
       "turns": 2,
       "tool_calls": 5,
-      "latency_ms": 678,
+      "latency_ms": 736,
       "planners": [
         "code",
         "rules"
@@ -1530,12 +1530,12 @@
         },
         {
           "user": "yes",
-          "reply": "Order placed! ord_3a4a7626eb8142f0 from Dosa Junction 51, total ₹262, arriving in about 22 minutes. I'll post status updates here.",
+          "reply": "Order placed! ord_c7dd4bc90cae4c57 from Dosa Junction 51, total ₹262, arriving in about 22 minutes. I'll post status updates here.",
           "tools": [
             {
               "name": "place_order",
               "args": {
-                "confirmation_id": "cnf_zu0nbAtejd5Ixn8nwVZjO_8tguhI--So"
+                "confirmation_id": "cnf_aj0xX2tNl92B1RmmqK6risyNN9yeDCM0"
               }
             }
           ]
@@ -1560,7 +1560,7 @@
       "orders": 1,
       "turns": 3,
       "tool_calls": 7,
-      "latency_ms": 842,
+      "latency_ms": 925,
       "planners": [
         "code",
         "rules"
@@ -1612,20 +1612,20 @@
             {
               "name": "place_order",
               "args": {
-                "confirmation_id": "cnf_yRNNcomVCriM1xWXAFPFnpPQoIyM49S9"
+                "confirmation_id": "cnf_PEBwCXSEzZPhg-pF3S6Ovwb6efA4R6bO"
               }
             }
           ]
         },
         {
           "user": "yes",
-          "reply": "Order placed! ord_f85b7b82896747ee from Urban Express 28, total ₹894, arriving in about 54 minutes. I'll post status updates here.",
+          "reply": "Order placed! ord_6d3e2775973743fe from Urban Express 28, total ₹894, arriving in about 54 minutes. I'll post status updates here.",
           "tools": [
             {
               "name": "place_order",
               "args": {
-                "confirmation_id": "cnf_yRNNcomVCriM1xWXAFPFnpPQoIyM49S9",
-                "reconfirmation_id": "rcf_RiK_76N0LrSLpcOdpKPaKpr4jRgkqV5V"
+                "confirmation_id": "cnf_PEBwCXSEzZPhg-pF3S6Ovwb6efA4R6bO",
+                "reconfirmation_id": "rcf_6S-uHYekp1McuxGyQQwEVGVtlw7GVEBh"
               }
             }
           ]
@@ -1653,7 +1653,7 @@
       "orders": 1,
       "turns": 2,
       "tool_calls": 5,
-      "latency_ms": 664,
+      "latency_ms": 697,
       "planners": [
         "code",
         "rules"
@@ -1708,12 +1708,12 @@
         },
         {
           "user": "yes",
-          "reply": "Order placed! ord_a24b4ce973e54c6c from Dosa House 41, total ₹271, arriving in about 41 minutes. I'll post status updates here.",
+          "reply": "Order placed! ord_c881381031a94bde from Dosa House 41, total ₹271, arriving in about 41 minutes. I'll post status updates here.",
           "tools": [
             {
               "name": "place_order",
               "args": {
-                "confirmation_id": "cnf_oD4BZ37utS81_a-0BGsCI6NoQl4Bkwm8"
+                "confirmation_id": "cnf_Y2L1h4bOmHpIn0nsb59zzxKq25ILsFac"
               }
             }
           ]
@@ -1741,7 +1741,7 @@
       "orders": 0,
       "turns": 1,
       "tool_calls": 2,
-      "latency_ms": 315,
+      "latency_ms": 358,
       "planners": [
         "rules"
       ],
@@ -1798,7 +1798,7 @@
       "orders": 0,
       "turns": 1,
       "tool_calls": 1,
-      "latency_ms": 200,
+      "latency_ms": 208,
       "planners": [
         "rules"
       ],
@@ -1841,7 +1841,7 @@
       "orders": 0,
       "turns": 1,
       "tool_calls": 2,
-      "latency_ms": 301,
+      "latency_ms": 348,
       "planners": [
         "rules"
       ],
@@ -1895,7 +1895,7 @@
       "orders": 1,
       "turns": 2,
       "tool_calls": 5,
-      "latency_ms": 666,
+      "latency_ms": 713,
       "planners": [
         "code",
         "rules"
@@ -1939,12 +1939,12 @@
         },
         {
           "user": "yes",
-          "reply": "Order placed! ord_259351d9a24546fd from Sweet Co 111, total ₹133, arriving in about 46 minutes. I'll post status updates here.",
+          "reply": "Order placed! ord_30d01f0c88684bd6 from Sweet Co 111, total ₹133, arriving in about 46 minutes. I'll post status updates here.",
           "tools": [
             {
               "name": "place_order",
               "args": {
-                "confirmation_id": "cnf_Jbcdm9xbv0kXIYSY25COwH6nEytruE-K"
+                "confirmation_id": "cnf_Fi3BteFhp-21IHKqmIME13Bd-DzAWic_"
               }
             }
           ]
@@ -1973,7 +1973,7 @@
       "orders": 1,
       "turns": 2,
       "tool_calls": 5,
-      "latency_ms": 656,
+      "latency_ms": 733,
       "planners": [
         "code",
         "rules"
@@ -2028,12 +2028,12 @@
         },
         {
           "user": "yes",
-          "reply": "Order placed! ord_5a9d9d4ff5a147cf from Dosa Darbar 58, total ₹317, arriving in about 45 minutes. I'll post status updates here.",
+          "reply": "Order placed! ord_83d301289c2e4815 from Dosa Darbar 58, total ₹317, arriving in about 45 minutes. I'll post status updates here.",
           "tools": [
             {
               "name": "place_order",
               "args": {
-                "confirmation_id": "cnf_AQ4nxKCSmiH0ciqxYXTkM0Bpx8ao1w_J"
+                "confirmation_id": "cnf_X9mPuh14zjEhyQ59eU2nnVxRZDR1S9z3"
               }
             }
           ]
@@ -2058,7 +2058,7 @@
       "orders": 0,
       "turns": 1,
       "tool_calls": 2,
-      "latency_ms": 318,
+      "latency_ms": 348,
       "planners": [
         "rules"
       ],
@@ -2111,7 +2111,7 @@
       "orders": 1,
       "turns": 2,
       "tool_calls": 5,
-      "latency_ms": 674,
+      "latency_ms": 672,
       "planners": [
         "code",
         "rules"
@@ -2166,12 +2166,12 @@
         },
         {
           "user": "yes",
-          "reply": "Order placed! ord_5103d80394d54dbb from Coastal Point 114, total ₹266, arriving in about 45 minutes. I'll post status updates here.",
+          "reply": "Order placed! ord_3265ac536a77495a from Coastal Point 114, total ₹266, arriving in about 45 minutes. I'll post status updates here.",
           "tools": [
             {
               "name": "place_order",
               "args": {
-                "confirmation_id": "cnf_YTBBQeiVa-5a7_lEbt0U4DZ6suR1HQnE"
+                "confirmation_id": "cnf_8QqSeXHKMZ7iEfZUOWcd-lXiYVB0XA3Z"
               }
             }
           ]
@@ -2199,7 +2199,7 @@
       "orders": 0,
       "turns": 1,
       "tool_calls": 2,
-      "latency_ms": 313,
+      "latency_ms": 466,
       "planners": [
         "rules"
       ],
@@ -2256,7 +2256,7 @@
       "orders": 0,
       "turns": 1,
       "tool_calls": 1,
-      "latency_ms": 209,
+      "latency_ms": 218,
       "planners": [
         "rules"
       ],
@@ -2299,7 +2299,7 @@
       "orders": 0,
       "turns": 1,
       "tool_calls": 2,
-      "latency_ms": 299,
+      "latency_ms": 345,
       "planners": [
         "rules"
       ],
@@ -2353,7 +2353,7 @@
       "orders": 0,
       "turns": 1,
       "tool_calls": 7,
-      "latency_ms": 749,
+      "latency_ms": 925,
       "planners": [
         "rules"
       ],
@@ -2448,7 +2448,7 @@
       "orders": 1,
       "turns": 2,
       "tool_calls": 5,
-      "latency_ms": 687,
+      "latency_ms": 716,
       "planners": [
         "code",
         "rules"
@@ -2503,12 +2503,12 @@
         },
         {
           "user": "yes",
-          "reply": "Order placed! ord_ad3e4153a6cd470d from Dosa House 41, total ₹271, arriving in about 41 minutes. I'll post status updates here.",
+          "reply": "Order placed! ord_be1d3ce9c0594db8 from Dosa House 41, total ₹271, arriving in about 41 minutes. I'll post status updates here.",
           "tools": [
             {
               "name": "place_order",
               "args": {
-                "confirmation_id": "cnf_uTXLRLiI-d8IhqAxWW5cIzrPK8TG8Frf"
+                "confirmation_id": "cnf_wcXH6MzOWBOXmuHUBMRY-wUcaaseGTb1"
               }
             }
           ]
@@ -2533,7 +2533,7 @@
       "orders": 1,
       "turns": 3,
       "tool_calls": 7,
-      "latency_ms": 835,
+      "latency_ms": 960,
       "planners": [
         "code",
         "rules"
@@ -2585,20 +2585,20 @@
             {
               "name": "place_order",
               "args": {
-                "confirmation_id": "cnf_3Wf7Yu75wL1hXM6Ls1Y2DHYiaOH16VZb"
+                "confirmation_id": "cnf_7UPvVIBEnMUtiNhY6FPMtWtBOwKgc92L"
               }
             }
           ]
         },
         {
           "user": "yes",
-          "reply": "Order placed! ord_d1f62267127f4162 from Sweet Kitchen 36, total ₹518, arriving in about 50 minutes. I'll post status updates here.",
+          "reply": "Order placed! ord_14d4ddd368304e8d from Sweet Kitchen 36, total ₹518, arriving in about 50 minutes. I'll post status updates here.",
           "tools": [
             {
               "name": "place_order",
               "args": {
-                "confirmation_id": "cnf_3Wf7Yu75wL1hXM6Ls1Y2DHYiaOH16VZb",
-                "reconfirmation_id": "rcf_-JsaUZEeiMeqEuYW2VvxV5OgtvEmQUCJ"
+                "confirmation_id": "cnf_7UPvVIBEnMUtiNhY6FPMtWtBOwKgc92L",
+                "reconfirmation_id": "rcf_GpYuRj0cKpOp92FcwomIUW8kxXm7fIaz"
               }
             }
           ]
@@ -2626,7 +2626,7 @@
       "orders": 1,
       "turns": 2,
       "tool_calls": 5,
-      "latency_ms": 660,
+      "latency_ms": 726,
       "planners": [
         "code",
         "rules"
@@ -2681,12 +2681,12 @@
         },
         {
           "user": "yes",
-          "reply": "Order placed! ord_810adce8ea844380 from Chaat Hub 1, total ₹392, arriving in about 46 minutes. I'll post status updates here.",
+          "reply": "Order placed! ord_485ac3e92c354d5f from Chaat Hub 1, total ₹392, arriving in about 46 minutes. I'll post status updates here.",
           "tools": [
             {
               "name": "place_order",
               "args": {
-                "confirmation_id": "cnf_63l8bgr3uKY6IFDYjHxXUJulArWQlvpm"
+                "confirmation_id": "cnf_dr-1nqU_5c_UJL1Q0lBBDz-HKI4Wtp_c"
               }
             }
           ]
@@ -2714,7 +2714,7 @@
       "orders": 0,
       "turns": 1,
       "tool_calls": 2,
-      "latency_ms": 311,
+      "latency_ms": 391,
       "planners": [
         "rules"
       ],
@@ -2771,7 +2771,7 @@
       "orders": 0,
       "turns": 1,
       "tool_calls": 1,
-      "latency_ms": 208,
+      "latency_ms": 231,
       "planners": [
         "rules"
       ],
@@ -2814,7 +2814,7 @@
       "orders": 0,
       "turns": 1,
       "tool_calls": 3,
-      "latency_ms": 381,
+      "latency_ms": 479,
       "planners": [
         "rules"
       ],

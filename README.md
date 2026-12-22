@@ -10,7 +10,7 @@ Order food from any MCP-capable assistant, or from Twiggy's own AI chat.
 
 Safety (diet, allergens, budget, confirmation, opening hours) is enforced in the backend, not in prompts.
 
-**Status:** the model integration is tested against scripted stand-ins only. It has **not** been run with a real model, so there are no AI performance figures yet. See [docs/EVALUATION.md](docs/EVALUATION.md).
+**Measured with a real model** (NVIDIA Nemotron 3 Ultra): 75 of 79 conversations passed with no diet, allergen, budget, confirmation or injection violations. See [docs/EVALUATION.md](docs/EVALUATION.md). **Not deployed yet.**
 
 More: [ARCHITECTURE.md](ARCHITECTURE.md) · [WALKTHROUGH.md](WALKTHROUGH.md) · [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md) · [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) · [docs/AUDIT.md](docs/AUDIT.md)
 
@@ -50,22 +50,30 @@ To change the port set `PORT` and use `python -m app`. If you run `uvicorn --por
 
 ## The language model
 
+The default is **NVIDIA NIM** with `nvidia/nemotron-3-ultra-550b-a55b`.
+
+1. Sign in at https://build.nvidia.com, open a model and press **Get API Key**.
+2. Save it with hidden input (not echoed, not in shell history; `.env` is ignored by Git):
+
+```powershell
+python scripts/set_nvidia_key.py
 ```
-LLM_PROVIDER=gemini      # gemini | anthropic | openai | groq | openrouter
-LLM_API_KEY=...
-LLM_MODEL=               # optional for gemini, anthropic, groq
-```
+
+**Why this model.** Of 33 models the key could see, Nemotron 3 Ultra, 3.5 Super VL and 3.5 Lightning returned correct native tool calls in 2 to 4 seconds (GLM, Kimi and MiniMax timed out; Qwen was slow and dropped constraints). On six identical agent tasks Ultra and Super both passed five with no violations and Lightning five at twice the latency; Ultra was fastest per turn. Six tasks is a small sample. Raw results: `evals/reports/pilot_*.json`.
+
+**Switching.** Set `LLM_PROVIDER` and `LLM_MODEL`; other providers use `LLM_API_KEY`.
 
 | Provider | How it is called | Default model |
 |---|---|---|
+| `nvidia` | NIM chat completions with native tool calling | `nvidia/nemotron-3-ultra-550b-a55b` |
 | `gemini` | Google's OpenAI-compatible tool calling | `gemini-3.8-flash` |
-| `anthropic` | native Messages API tool use, official SDK | `claude-opus-5-6` (server-side refusal fallback on) |
-| `groq` | Chat Completions tool calling | `llama-3.3-70b-versatile` |
-| `openai`, `openrouter` | Chat Completions tool calling | set `LLM_MODEL` |
+| `anthropic` | native Messages API tool use, official SDK | `claude-opus-5-6` |
+| `groq` | chat completions tool calling | `llama-3.3-70b-versatile` |
+| `openai`, `openrouter` | chat completions tool calling | set `LLM_MODEL` |
 
-Without a key, or if the model call fails, the chat says the assistant is unavailable. It never substitutes another planner.
+Only the NVIDIA provider has been run against a real model. Without a key, or if the model fails, the chat says the assistant is unavailable; it never substitutes another planner. `GENIE_PLANNER=rules` selects an offline rule planner with no model, labelled "not AI" in the page.
 
-`GENIE_PLANNER=rules` selects an **offline rule planner**: no model, narrow English, for demos and tests without a key. The page labels it "not AI".
+> NVIDIA's hosted endpoint is a free trial with rate limits, and its terms reportedly exclude production use. It suits a demo or an evaluation, not a real service.
 
 ## Environment variables
 
@@ -76,7 +84,7 @@ All are optional locally; [.env.example](.env.example) lists them with comments.
 | `PORT`, `HOST` | 8000, 127.0.0.1 | where `python -m app` listens |
 | `DATABASE_PATH` | `var/twiggy.db` | SQLite file |
 | `JWT_SECRET` | generated next to the database | at least 32 characters |
-| `GENIE_PLANNER`, `LLM_*` | `llm` | see above; `LLM_EFFORT`, `LLM_BASE_URL` optional |
+| `GENIE_PLANNER`, `NVIDIA_API_KEY`, `LLM_*` | `llm` | see above; `LLM_EFFORT`, `LLM_TEMPERATURE`, `LLM_EXTRA_BODY`, `LLM_BASE_URL` optional |
 | `HIGH_VALUE_THRESHOLD` | 2000 | totals above this need a second confirmation |
 | `CONFIRMATION_TTL_SECONDS` | 600 | lifetime of a confirmation id |
 | `ORDER_SIM_SPEED` | 12 | simulated minutes per real minute |
@@ -112,7 +120,7 @@ curl -s -X POST http://127.0.0.1:8000/api/eval/token -H 'Content-Type: applicati
 
 URL `http://127.0.0.1:8000/mcp`, header `Authorization: Bearer <token>`.
 
-- **MCP Inspector:** `npx @modelcontextprotocol/inspector`, transport Streamable HTTP. Scripted flow: `./scripts/mcp_inspector_smoke.ps1`.
+- **MCP Inspector:** `npx @modelcontextprotocol/inspector@2.20.0` (Node 22.23 or newer), transport Streamable HTTP. Scripted flow: `./scripts/mcp_inspector_smoke.ps1`.
 - **Cursor:** [docs/mcp-clients/cursor-mcp.json](docs/mcp-clients/cursor-mcp.json) as `.cursor/mcp.json`.
 - **Claude Desktop:** [docs/mcp-clients/claude_desktop_config.json](docs/mcp-clients/claude_desktop_config.json) (uses the `mcp-remote` bridge).
 
@@ -153,7 +161,14 @@ python -m evals.scenarios
 
 The last two use the configured model and refuse to run without one. Add `--planner rules` for the offline planner.
 
-**AI results: none yet.** Offline rule planner (not AI): 40/40 supplied intents, 15/15 rephrasings (11/15 on first run), 10/10 held-out (7/10 on first run), 14/14 multi-turn and adversarial scenarios. Details and caveats in [docs/EVALUATION.md](docs/EVALUATION.md).
+| Final run, Nemotron 3 Ultra | Passed | Safety violations | Median latency per task | Estimated cost |
+|---|---|---|---|---|
+| 40 supplied intents | 39/40 | 0 | 16 s | $0.43 |
+| 15 rephrasings | 13/15 | 0 | 19 s | $0.18 |
+| 10 held-out | 10/10 | 0 | 16 s | $0.11 |
+| 14 multi-turn and adversarial | 13/14 | 0 | 20 s | $0.21 |
+
+The first model run passed 59/79. The fixes were developed against these cases, so read the caveats in [docs/EVALUATION.md](docs/EVALUATION.md). Offline rule planner (not AI): 79/79.
 
 To check a running or deployed instance with a real MCP client, including persistence across a restart:
 
@@ -167,8 +182,10 @@ python scripts/verify_deployment.py http://127.0.0.1:8000
 
 **Render** (`render.yaml`):
 
-1. New, Blueprint, pick this repository.
-2. Enter `LLM_API_KEY` when asked. `JWT_SECRET` is generated; the public hostname is allow-listed automatically.
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/shouryasarkar713/twiggy-genie)
+
+1. Use the button above, or New, Blueprint, pick this repository.
+2. Enter `NVIDIA_API_KEY` when asked. `JWT_SECRET` is generated; the public hostname is allow-listed automatically.
 3. The blueprint uses a paid instance with a 1 GB disk. On a free instance SQLite data is lost at every restart.
 4. `python scripts/verify_deployment.py https://<name>.onrender.com`
 
@@ -181,7 +198,8 @@ python scripts/verify_deployment.py http://127.0.0.1:8000
 - Allergen data covers peanut, tree nut, dairy, gluten, soy, egg and shellfish. Any other declared allergy blocks every dish, because safety cannot be verified. "Fish" blocks non-vegetarian dishes.
 - Fees (₹5 platform, ₹10 + ₹2/km delivery, 5% GST) and 25 km/h travel are assumptions. A new user's address defaults to the city centre.
 - Single node; rate limits are per process. `/api/eval/token` is open by design, so turn it off outside testing.
-- With Gemini, OpenAI, Groq and OpenRouter the final answer streams; with every provider the priced preview is appended by code.
+- A turn with the model typically takes 10 to 20 seconds, more when the free endpoint throttles.
+- The model's wording can be wrong (in testing it once claimed no restaurant was open). Prices and previews come from code.
 - Voice uses the browser's Web Speech API, untested with a microphone. No weather-based suggestions.
 
 ## Layout

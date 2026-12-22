@@ -13,6 +13,7 @@ import httpx
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+os.environ["TWIGGY_SKIP_DOTENV"] = "1"
 
 
 def free_port() -> int:

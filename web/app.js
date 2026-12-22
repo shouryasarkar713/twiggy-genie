@@ -131,7 +131,7 @@ async function send(text) {
         last.append(el("span", { className: e.ok ? "" : "fail", textContent: ` ⇒ ${e.summary}` }));
       } else if (e.type === "text") {
         answer += e.delta;
-        reply.textContent = answer;
+        reply.textContent = answer.replaceAll("**", ""); // replies are shown as plain text; drop Markdown bold marks
       } else if (e.type === "cart") renderCart(e.cart);
       else if (e.type === "order") track(e.order.id);
       else if (["notice", "error", "restriction"].includes(e.type)) addMessage("note", e.message);

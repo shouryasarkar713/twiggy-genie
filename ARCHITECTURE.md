@@ -8,7 +8,7 @@ flowchart LR
   X[Claude / Cursor / Inspector] -- Streamable HTTP, bearer --> M[/mcp/]
   W -- chat SSE --> G[Genie agent]
   G -- MCP client, user's token --> M
-  G -- tool calling --> L[Model: Gemini, Claude, OpenAI-compatible]
+  G -- tool calling --> L[Model: NVIDIA NIM by default; Gemini, Claude, OpenAI-compatible]
   A --> S[Services: users, catalog, cart, orders, groups]
   M --> S
   S --> R[rules.py, pricing.py, clock.py]
@@ -94,9 +94,26 @@ One turn (`genie/agent.py`):
 4. The model gets the profile, stored restrictions, current cart, dishes offered earlier and the IST time, plus the server's own tool schemas. It loops over tool calls (at most 10 rounds).
 5. If it created a preview, code prints the priced summary from the server's data.
 
-Code gates on model actions: no `place_order`; `cancel_order` only for a plain instruction to cancel; replacing another restaurant's cart only if the user's message agrees; malformed arguments become tool errors; any failure in a turn withdraws the preview.
+Code gates on model actions:
+
+- no `place_order`;
+- `cancel_order` only for a plain instruction to cancel;
+- replacing another restaurant's cart only if the user's message agrees;
+- a dish or cuisine the user named is never swapped for another without their agreement;
+- at most six searches per turn, and an identical search is not repeated;
+- a cart the model changed is previewed by code if the model does not do it;
+- an over-budget preview is shown when the user named or picked the food (ordering still takes two yeses);
+- malformed arguments become tool errors, truncated responses run nothing, and a failed or undelivered turn withdraws the preview.
 
 A model that is missing, rate limited or failing produces an "unavailable" reply. There is no silent fallback. `GENIE_PLANNER=rules` is a separate, explicit offline mode.
+
+### NVIDIA NIM
+
+`LLM_PROVIDER=nvidia` uses `https://integrate.api.nvidia.com/v1/chat/completions` with native `tools` / `tool_calls`, a key from `NVIDIA_API_KEY` that is never sent elsewhere, `temperature` 0.1 and `max_tokens` 4096. Streaming chunks are assembled by call index; the last usage figure of a response counts; `429` and `5xx` are retried with `retry-after`; an error chunk, `length` or `content_filter` ends the turn without running anything. Reasoning text is ignored and never shown.
+
+Model selection: `scripts/nim_models.py` lists what a key can call, `scripts/nim_probe.py` sends one identical tool-calling request per model, and `scripts/pilot.py` runs six identical tasks through the real agent.
+
+If the model is unavailable the chat says so; it never switches provider or planner.
 
 Provider differences are confined to `llm.py`: Claude uses content blocks, with all tool results returned in one message, and stops the loop on truncated or refused responses; the others use `tool_calls` messages, keep Gemini's thought signatures and retry throttled requests.
 

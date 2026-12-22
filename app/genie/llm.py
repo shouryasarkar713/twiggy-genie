@@ -14,6 +14,7 @@ import httpx
 from ..config import OPENAI_COMPATIBLE, settings
 
 MAX_OUTPUT_TOKENS = 4096
+ATTEMPTS = 6
 # Models for which a declined request can be re-run server side on a fallback model.
 _FALLBACK_MODELS = ("claude-fable-5-2", "claude-fable-5-1", "claude-opus-5-6", "claude-opus-5-5", "claude-opus-5",
                     "claude-sonnet-5-6", "claude-sonnet-5-5")
@@ -86,7 +87,7 @@ class AnthropicConversation:
 
 
 class OpenAIConversation:
-    """Chat Completions with tool calls: OpenAI itself, and Gemini, Groq and OpenRouter."""
+    """Chat Completions with tool calls: NVIDIA NIM, OpenAI, Gemini, Groq and OpenRouter."""
 
     def __init__(self, system: str, history: list[dict], user: str, tools: list[dict], usage: dict):
         self.usage = usage
@@ -98,14 +99,19 @@ class OpenAIConversation:
     async def step(self, on_text) -> tuple[str, list[Call]]:
         payload = {"model": settings.llm_model, "messages": self.messages, "tools": self.tools,
                    "stream": True, "stream_options": {"include_usage": True}}
+        if settings.llm_provider == "nvidia":
+            payload.update(max_tokens=MAX_OUTPUT_TOKENS, temperature=0.1)  # NIM's own default can cut a tool call short
+        if settings.llm_temperature:
+            payload["temperature"] = float(settings.llm_temperature)
         if settings.llm_effort:
             payload["reasoning_effort"] = settings.llm_effort
+        payload.update(settings.llm_extra_body)
         url = f"{settings.llm_base_url or OPENAI_COMPATIBLE[settings.llm_provider]}/chat/completions"
         headers = {"Authorization": f"Bearer {settings.llm_api_key}"}
         try:
-            for attempt in range(4):
+            for attempt in range(ATTEMPTS):
                 async with self.client.stream("POST", url, json=payload, headers=headers) as response:
-                    if response.status_code in (429, 500, 502, 503, 529) and attempt < 3:  # free tiers throttle often
+                    if response.status_code in (429, 500, 502, 503, 504, 529) and attempt < ATTEMPTS - 1:  # free tiers throttle often
                         await asyncio.sleep(_retry_delay(response, attempt))
                         continue
                     if response.status_code != 200:
@@ -122,15 +128,16 @@ class OpenAIConversation:
         return text, [Call(c["id"], c["function"]["name"], _arguments(c["function"]["arguments"])) for c in calls]
 
     async def _read(self, response, on_text) -> tuple[str, list]:
-        text, calls = "", {}
+        text, calls, usage, finish = "", {}, None, None
         async for line in response.aiter_lines():
             if not line.startswith("data:") or line.strip() == "data: [DONE]":
                 continue
             chunk = json.loads(line[5:])
-            if chunk.get("usage"):
-                self.usage["prompt_tokens"] += chunk["usage"].get("prompt_tokens", 0)
-                self.usage["completion_tokens"] += chunk["usage"].get("completion_tokens", 0)
+            if chunk.get("error"):
+                raise LLMError("the model API reported an error while answering")
+            usage = chunk.get("usage") or usage  # some servers repeat a running total: the last one counts
             for choice in chunk.get("choices") or []:
+                finish = choice.get("finish_reason") or finish
                 delta = choice.get("delta") or {}
                 if delta.get("content"):
                     text += delta["content"]
@@ -140,10 +147,17 @@ class OpenAIConversation:
                     call = calls.setdefault(index, {"id": "", "type": "function", "function": {"name": "", "arguments": ""}})
                     call["id"] = part.get("id") or call["id"] or f"call_{index}"
                     function = part.get("function") or {}
-                    call["function"]["name"] += function.get("name") or ""
+                    name = function.get("name") or ""
+                    if name != call["function"]["name"]:  # a few servers resend the whole name with every piece
+                        call["function"]["name"] += name
                     call["function"]["arguments"] += function.get("arguments") or ""
                     if part.get("extra_content"):
                         call["extra_content"] = part["extra_content"]  # Gemini thought signatures must be sent back
+        if usage:
+            self.usage["prompt_tokens"] += usage.get("prompt_tokens") or 0
+            self.usage["completion_tokens"] += usage.get("completion_tokens") or 0
+        if finish in ("length", "content_filter"):
+            raise LLMError(f"the model stopped early ({finish})")  # never run a truncated tool call
         return text, [calls[k] for k in sorted(calls)]
 
     def add_results(self, results: list[tuple[Call, str, bool]]) -> None:

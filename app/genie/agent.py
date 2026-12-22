@@ -108,6 +108,7 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
     started = time.perf_counter()
     usage = {"prompt_tokens": 0, "completion_tokens": 0, "llm_calls": 0}
     done = object()
+    abandoned = False  # the client went away before the turn was delivered
 
     async def work():
         async with _locks[f"{user['id']}:{conversation_id}"]:
@@ -154,12 +155,17 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
                                 state["pending"] = None
                                 planner, streamed, reply = "llm-error", False, unavailable(str(error))
                     calls = tools.calls
+                if planner == "code":  # the model must know what happened while it was not asked
+                    state["history"] = [*state.get("history", []), {"role": "user", "content": message},
+                                        {"role": "assistant", "content": reply}][-16:]
                 if not streamed and reply:
                     await emit({"type": "text", "delta": reply})
             except Exception:
                 log.exception("chat turn failed")
                 state["pending"] = None  # the user may not have seen the preview, so a yes must not count
                 await queue.put({"type": "error", "message": "Something went wrong. No order was placed by this message unless shown above."})
+            if abandoned:
+                state["pending"] = None
             save_state(user["id"], conversation_id, state)
             await queue.put({"type": "done", "conversation_id": conversation_id, "planner": planner, "tool_calls": calls,
                              "awaiting_confirmation": bool(state["pending"]), "usage": usage,
@@ -168,6 +174,15 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
             await queue.put(done)
 
     task = asyncio.create_task(work())
-    while (event := await queue.get()) is not done:
-        yield event
+    delivered = False
+    try:
+        while (event := await queue.get()) is not done:
+            yield event
+        delivered = True
+    finally:
+        if not delivered:
+            abandoned = True
+            if task.done():  # already saved: withdraw the preview there
+                state = load_state(user["id"], conversation_id)
+                save_state(user["id"], conversation_id, {**state, "pending": None})
     await task

@@ -2,8 +2,9 @@ import asyncio
 import json
 from pathlib import Path
 
+import httpx
 from mcp import ClientSession
-from mcp.client.streamable_http import streamablehttp_client
+from mcp.client.streamable_http import streamable_http_client
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 RESTAURANTS = {r["id"]: r for r in json.loads((DATA / "restaurants.json").read_text(encoding="utf-8"))}
@@ -24,10 +25,11 @@ def dish(city="Bengaluru", is_open=True, **wanted) -> dict:
 def mcp(client, calls):
     """Run `calls(session)` with a real MCP client over Streamable HTTP."""
     async def main():
-        async with streamablehttp_client(f"{client.base}/mcp", headers={"Authorization": f"Bearer {client.token}"}) as (r, w, _):
-            async with ClientSession(r, w) as session:
-                await session.initialize()
-                return await calls(session)
+        async with httpx.AsyncClient(headers={"Authorization": f"Bearer {client.token}"}, timeout=60) as http:
+            async with streamable_http_client(f"{client.base}/mcp", http_client=http) as (r, w, _):
+                async with ClientSession(r, w) as session:
+                    await session.initialize()
+                    return await calls(session)
 
     return asyncio.run(main())
 

@@ -64,10 +64,13 @@ def build_mcp() -> FastMCP:
 
     @mcp.tool(annotations=read_only)
     def search_restaurants(
-        ctx: Context, query: str = "", cuisine: str | None = None, veg_only: bool = False,
+        ctx: Context,
+        query: Annotated[str, Field(description="Words in the restaurant name or cuisine only. Leave empty for tastes such as 'spicy' or 'light'")] = "",
+        cuisine: Annotated[str | None, Field(description="North Indian, South Indian, Chinese, Biryani, Street Food, Healthy or Seafood")] = None,
+        veg_only: Annotated[bool, Field(description="Only pure-vegetarian RESTAURANTS. Not needed for a vegetarian user: unsafe dishes are already removed")] = False,
         max_price: Annotated[int | None, Field(description="Highest dish price in rupees")] = None,
         min_rating: float | None = None, max_eta_minutes: int | None = None,
-        dish_query: Annotated[str, Field(description="Words that must appear in a dish name")] = "",
+        dish_query: Annotated[str, Field(description="Words that must appear in a dish NAME, such as 'paneer biryani'. Not tastes or meals")] = "",
         min_spice_level: Annotated[int | None, Field(ge=0, le=5)] = None,
         max_spice_level: Annotated[int | None, Field(ge=0, le=5)] = None,
         max_total: Annotated[int | None, Field(description="Highest all-inclusive price of one portion, fees and tax included")] = None,
@@ -77,10 +80,11 @@ def build_mcp() -> FastMCP:
     ) -> Annotated[CallToolResult, schemas.SearchResult]:
         """Find open restaurants in your city. Only dishes safe for your diet and allergens are returned.
         ETA = dish preparation time + travel time to your address."""
-        return reply(schemas.SearchResult, ctx, lambda user: {"restaurants": catalog.search(
-            user, restrictions(user, require_diet, exclude_allergens), query=query, cuisine=cuisine, veg_only=veg_only,
-            max_price=max_price, min_rating=min_rating, max_eta_minutes=max_eta_minutes, dish_query=dish_query,
-            min_spice_level=min_spice_level, max_spice_level=max_spice_level, max_total=max_total, sort_by=sort_by, limit=limit)})
+        filters = {"query": query, "cuisine": cuisine, "veg_only": veg_only, "max_price": max_price, "min_rating": min_rating,
+                   "max_eta_minutes": max_eta_minutes, "dish_query": dish_query, "min_spice_level": min_spice_level,
+                   "max_spice_level": max_spice_level, "max_total": max_total}
+        return reply(schemas.SearchResult, ctx, lambda user: catalog.search_with_note(
+            user, restrictions(user, require_diet, exclude_allergens), filters, sort_by=sort_by, limit=limit))
 
     @mcp.tool(annotations=read_only)
     def get_menu(ctx: Context, restaurant_id: str, only_safe: bool = False, query: str = "", max_price: int | None = None,

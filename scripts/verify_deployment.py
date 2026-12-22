@@ -16,7 +16,7 @@ from pathlib import Path
 
 import httpx
 from mcp import ClientSession
-from mcp.client.streamable_http import streamablehttp_client
+from mcp.client.streamable_http import streamable_http_client
 
 REQUIRED = {"search_restaurants", "get_menu", "add_to_cart", "view_cart", "preview_order", "place_order", "track_order", "cancel_order"}
 failed: list[str] = []
@@ -34,15 +34,16 @@ def token(base: str, **profile) -> str:
 
 
 async def with_session(base: str, bearer: str, work):
-    async with streamablehttp_client(f"{base}/mcp", headers={"Authorization": f"Bearer {bearer}"}, timeout=60) as (read, write, _):
-        async with ClientSession(read, write) as session:
-            await session.initialize()
+    async with httpx.AsyncClient(headers={"Authorization": f"Bearer {bearer}"}, timeout=60) as http:
+        async with streamable_http_client(f"{base}/mcp", http_client=http) as (read, write, _):
+            async with ClientSession(read, write) as session:
+                await session.initialize()
 
-            async def call(tool: str, **args) -> dict:
-                result = await session.call_tool(tool, args)
-                return result.structuredContent or {"ok": False, "error": {"code": "INVALID_ARGUMENTS"}}
+                async def call(tool: str, **args) -> dict:
+                    result = await session.call_tool(tool, args)
+                    return result.structuredContent or {"ok": False, "error": {"code": "INVALID_ARGUMENTS"}}
 
-            return await work(session, call)
+                return await work(session, call)
 
 
 def code(result: dict) -> str:

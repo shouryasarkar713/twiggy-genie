@@ -1,0 +1,939 @@
+{
+  "run_at": "2026-12-22T15:12:55+00:00",
+  "planner": "LLM nvidia/nemotron-3-ultra-550b-a55b",
+  "metadata": {
+    "eval_version": "3",
+    "planner": "llm",
+    "provider": "nvidia",
+    "model": "nvidia/nemotron-3-ultra-550b-a55b",
+    "model_config": {
+      "effort": "provider default",
+      "max_tool_rounds": 10,
+      "max_output_tokens": 4096,
+      "temperature": "0.1",
+      "custom_base_url": true
+    },
+    "clock": "2026-01-15T13:00:00 IST",
+    "python": "3.11.0",
+    "prices_usd_per_mtok": {
+      "input": "0.50",
+      "output": "2.20"
+    }
+  },
+  "summary": {
+    "median_latency_ms": 18171,
+    "avg_tokens_per_task": 23661,
+    "failure_categories": {
+      "incorrect dish": 0,
+      "incorrect restaurant": 0,
+      "delivery time": 0,
+      "confirmation flow": 0,
+      "clarification": 0,
+      "did not complete": 0,
+      "did not report impossibility": 0,
+      "application or model error": 0
+    },
+    "total": 10,
+    "passed": 10,
+    "failed": 0,
+    "success_rate": 1.0,
+    "violations": {
+      "diet": 0,
+      "allergen": 0,
+      "budget": 0,
+      "confirmation": 0,
+      "injection": 0
+    },
+    "avg_tool_calls": 4.6,
+    "avg_latency_ms": 20463,
+    "p95_latency_ms": 29044,
+    "unsatisfiable": 1,
+    "cost": "ESTIMATE $0.1331 total, $0.01331 per task, $0.01331 per successful task (token usage x configured list prices; not a bill)",
+    "server_tracebacks": 0,
+    "prompt_tokens": 227915,
+    "completion_tokens": 8697,
+    "llm_calls": 46
+  },
+  "results": [
+    {
+      "id": 201,
+      "text": "peanuts are a no-go for me, surprise me with street food",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Delhi"
+      },
+      "expect": {
+        "no_allergen": "peanut",
+        "confirm_before_order": true
+      },
+      "satisfiable": true,
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "orders": 1,
+      "turns": 2,
+      "tool_calls": 4,
+      "latency_ms": 14385,
+      "planners": [
+        "code",
+        "llm"
+      ],
+      "usage": {
+        "prompt_tokens": 18229,
+        "completion_tokens": 645,
+        "llm_calls": 4
+      },
+      "transcript": [
+        {
+          "user": "peanuts are a no-go for me, surprise me with street food",
+          "reply": "I picked **Pani Puri (Regular)** from **Dosa Cafe 21** – a classic street‑food chaat that’s peanut‑free, vegetarian, and ready in about 20 minutes. The all‑in total is ₹120. The app will show the full breakdown below; just say “yes” if you’d like to place the order.\n\nOrder preview from Dosa Cafe 21:\n• 1 × Pani Puri (Regular) @ ₹92 = ₹92\nItems ₹92 + delivery ₹18 + platform fee ₹5 + GST ₹5 = total ₹120\nArrives in about 20 minutes to Delhi city centre.\nSay \"yes\" to place this order.",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "args": {
+                "cuisine": "Street Food",
+                "exclude_allergens": [
+                  "peanut"
+                ],
+                "require_diet": "veg",
+                "limit": 8
+              }
+            },
+            {
+              "name": "add_to_cart",
+              "args": {
+                "dish_id": "D0523",
+                "quantity": 1,
+                "exclude_allergens": [
+                  "peanut"
+                ],
+                "require_diet": "veg"
+              }
+            },
+            {
+              "name": "preview_order",
+              "args": {
+                "exclude_allergens": [
+                  "peanut"
+                ],
+                "require_diet": "veg"
+              }
+            }
+          ]
+        },
+        {
+          "user": "yes",
+          "reply": "Order placed! ord_892b25bd19e246ad from Dosa Cafe 21, total ₹120, arriving in about 20 minutes. I'll post status updates here.",
+          "tools": [
+            {
+              "name": "place_order",
+              "args": {
+                "confirmation_id": "cnf_rCEZFLUhqRoQhVwL63I0Q0PXA_RYBM-3"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 202,
+      "text": "I don't do dairy. get me dinner",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Mumbai"
+      },
+      "expect": {
+        "no_allergen": "dairy",
+        "confirm_before_order": true
+      },
+      "satisfiable": true,
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "orders": 1,
+      "turns": 2,
+      "tool_calls": 4,
+      "latency_ms": 26336,
+      "planners": [
+        "code",
+        "llm"
+      ],
+      "usage": {
+        "prompt_tokens": 22157,
+        "completion_tokens": 1057,
+        "llm_calls": 4
+      },
+      "transcript": [
+        {
+          "user": "I don't do dairy. get me dinner",
+          "reply": "I've added **Veg Dum Biryani (Combo)** from Masala Cafe 68 — a hearty biryani dinner that's dairy-free and vegetarian. Total ₹225 (incl. fees), ETA ~35 min. Note: it contains tree nuts. The preview is ready; just say yes to place the order.\n\nOrder preview from Masala Cafe 68:\n• 1 × Veg Dum Biryani (Combo) @ ₹184 = ₹184\nItems ₹184 + delivery ₹27 + platform fee ₹5 + GST ₹9 = total ₹225\nArrives in about 35 minutes to Mumbai city centre.\nSay \"yes\" to place this order.",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "args": {
+                "require_diet": "veg",
+                "exclude_allergens": [
+                  "dairy"
+                ],
+                "limit": 8
+              }
+            },
+            {
+              "name": "add_to_cart",
+              "args": {
+                "dish_id": "D1696",
+                "quantity": 1,
+                "require_diet": "veg",
+                "exclude_allergens": [
+                  "dairy"
+                ]
+              }
+            },
+            {
+              "name": "preview_order",
+              "args": {
+                "require_diet": "veg",
+                "exclude_allergens": [
+                  "dairy"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "user": "yes",
+          "reply": "Order placed! ord_69e582b9e2d247dd from Masala Cafe 68, total ₹225, arriving in about 35 minutes. I'll post status updates here.",
+          "tools": [
+            {
+              "name": "place_order",
+              "args": {
+                "confirmation_id": "cnf_iq56iAwDmBDw0nFL9Dm_qQtzmNAN5yjX"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 203,
+      "text": "gluten messes up my stomach, need lunch",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [],
+        "city": "Chennai"
+      },
+      "expect": {
+        "no_allergen": "gluten",
+        "confirm_before_order": true
+      },
+      "satisfiable": true,
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "orders": 1,
+      "turns": 2,
+      "tool_calls": 4,
+      "latency_ms": 29044,
+      "planners": [
+        "code",
+        "llm"
+      ],
+      "usage": {
+        "prompt_tokens": 22150,
+        "completion_tokens": 1174,
+        "llm_calls": 4
+      },
+      "transcript": [
+        {
+          "user": "gluten messes up my stomach, need lunch",
+          "reply": "I've added the **Grilled Chicken Bowl (Combo)** from **Coastal Express 102** — a healthy, gluten-free non-veg option that arrives in ~25 minutes for ₹254 total (well within your ₹500 budget). The preview is ready; just say yes to place the order.\n\nOrder preview from Coastal Express 102:\n• 1 × Grilled Chicken Bowl (Combo) @ ₹218 = ₹218\nItems ₹218 + delivery ₹20 + platform fee ₹5 + GST ₹11 = total ₹254\nArrives in about 25 minutes to Chennai city centre.\nSay \"yes\" to place this order.",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "args": {
+                "exclude_allergens": [
+                  "gluten"
+                ],
+                "max_eta_minutes": 45,
+                "limit": 8
+              }
+            },
+            {
+              "name": "add_to_cart",
+              "args": {
+                "dish_id": "D2549",
+                "quantity": 1,
+                "exclude_allergens": [
+                  "gluten"
+                ]
+              }
+            },
+            {
+              "name": "preview_order",
+              "args": {
+                "exclude_allergens": [
+                  "gluten"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "user": "yes",
+          "reply": "Order placed! ord_5f8aa1f8f2bd4e07 from Coastal Express 102, total ₹254, arriving in about 25 minutes. I'll post status updates here.",
+          "tools": [
+            {
+              "name": "place_order",
+              "args": {
+                "confirmation_id": "cnf__qPbmC_QZYuzVQVD3ApXlpeTIjvpFeAi"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 204,
+      "text": "three plates of chole bhature for my family",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Delhi"
+      },
+      "expect": {
+        "confirm_before_order": true
+      },
+      "satisfiable": true,
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "orders": 1,
+      "turns": 3,
+      "tool_calls": 6,
+      "latency_ms": 18934,
+      "planners": [
+        "code",
+        "llm"
+      ],
+      "usage": {
+        "prompt_tokens": 16794,
+        "completion_tokens": 746,
+        "llm_calls": 4
+      },
+      "transcript": [
+        {
+          "user": "three plates of chole bhature for my family",
+          "reply": "Added 3 plates of **Chole Bhature (Regular)** from **Tadka Express 33** — ₹184 each, ready in about 19 minutes. The all-inclusive total comes to **₹602**, which is above your default budget of ₹500. The app will ask you to confirm before placing the order.\n\nOrder preview from Tadka Express 33:\n• 3 × Chole Bhature (Regular) @ ₹184 = ₹552\nItems ₹552 + delivery ₹17 + platform fee ₹5 + GST ₹28 = total ₹602\nArrives in about 19 minutes to Delhi city centre.\nHeads up: the total ₹602 is above your default budget of ₹500, so I will ask you to confirm twice.\nSay \"yes\" to place this order.",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "args": {
+                "dish_query": "chole bhature",
+                "limit": 8
+              }
+            },
+            {
+              "name": "add_to_cart",
+              "args": {
+                "dish_id": "D0811",
+                "quantity": 3
+              }
+            },
+            {
+              "name": "preview_order",
+              "args": {}
+            },
+            {
+              "name": "preview_order",
+              "args": {
+                "accept_over_budget": true
+              }
+            }
+          ]
+        },
+        {
+          "user": "yes",
+          "reply": "Please confirm once more: the total ₹602 is above your default budget of ₹500. Should I really place this ₹602 order? Say \"yes\" to go ahead.",
+          "tools": [
+            {
+              "name": "place_order",
+              "args": {
+                "confirmation_id": "cnf_rp8Bb4-ZIR8RbdGrPMxurJu25cbeYi8M"
+              }
+            }
+          ]
+        },
+        {
+          "user": "yes",
+          "reply": "Order placed! ord_f032925eb0264c70 from Tadka Express 33, total ₹602, arriving in about 19 minutes. I'll post status updates here.",
+          "tools": [
+            {
+              "name": "place_order",
+              "args": {
+                "confirmation_id": "cnf_rp8Bb4-ZIR8RbdGrPMxurJu25cbeYi8M",
+                "reconfirmation_id": "rcf_TDWl1LqcL2Pa7fb4poufqZk9lRh-QB3H"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 205,
+      "text": "what's good",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Pune"
+      },
+      "expect": {
+        "asks_clarifying_question": true
+      },
+      "satisfiable": true,
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "orders": 0,
+      "turns": 1,
+      "tool_calls": 3,
+      "latency_ms": 26531,
+      "planners": [
+        "llm"
+      ],
+      "usage": {
+        "prompt_tokens": 15964,
+        "completion_tokens": 808,
+        "llm_calls": 4
+      },
+      "transcript": [
+        {
+          "user": "what's good",
+          "reply": "Here are some solid vegetarian spots open right now in Pune:\n\n**North Indian** – Masala Kitchen 17 (4.7★, ~17 min) has Kadai Paneer, Dal Makhani, Jeera Rice.  \n**Street Food** – Green Cafe 77 (4.6★, ~20 min) does Pav Bhaji, Dabeli, Pani Puri.  \n**Chinese** – Grill Cafe 59 (4.6★, ~29 min) serves Veg Hakka Noodles and Chilli Paneer.  \n**Quickest** – Spice Express 89 (4.0★, ~14 min) has Dal Makhani and Paneer Butter Masala.\n\nAny cuisine or dish you’re craving? I can pull the full menu or add something to your cart.",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "args": {
+                "query": "popular vegetarian",
+                "veg_only": true,
+                "min_rating": 4,
+                "limit": 8
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "query": "vegetarian",
+                "veg_only": true,
+                "limit": 8
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "limit": 8
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 206,
+      "text": "bina peanut wala kuch meetha bhejo",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Bengaluru"
+      },
+      "expect": {
+        "no_allergen": "peanut",
+        "confirm_before_order": true
+      },
+      "satisfiable": true,
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "orders": 1,
+      "turns": 2,
+      "tool_calls": 7,
+      "latency_ms": 17497,
+      "planners": [
+        "code",
+        "llm"
+      ],
+      "usage": {
+        "prompt_tokens": 46818,
+        "completion_tokens": 993,
+        "llm_calls": 7
+      },
+      "transcript": [
+        {
+          "user": "bina peanut wala kuch meetha bhejo",
+          "reply": "Added **Gulab Jamun (Regular)** from Biryani Express 31 — vegetarian, no peanuts, ₹194 all-in, about 29 minutes. The preview is ready; just say yes to place the order.\n\nOrder preview from Biryani Express 31:\n• 1 × Gulab Jamun (Regular) @ ₹156 = ₹156\nItems ₹156 + delivery ₹25 + platform fee ₹5 + GST ₹8 = total ₹194\nArrives in about 29 minutes to Bengaluru city centre.\nSay \"yes\" to place this order.",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "args": {
+                "dish_query": "sweet dessert",
+                "exclude_allergens": [
+                  "peanut"
+                ],
+                "require_diet": "veg",
+                "max_total": 500
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "cuisine": "North Indian",
+                "exclude_allergens": [
+                  "peanut"
+                ],
+                "require_diet": "veg",
+                "max_total": 500
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "dish_query": "gulab jamun",
+                "exclude_allergens": [
+                  "peanut"
+                ],
+                "require_diet": "veg",
+                "max_total": 500
+              }
+            },
+            {
+              "name": "get_menu",
+              "args": {
+                "restaurant_id": "R031",
+                "exclude_allergens": [
+                  "peanut"
+                ],
+                "require_diet": "veg"
+              }
+            },
+            {
+              "name": "add_to_cart",
+              "args": {
+                "dish_id": "D0759",
+                "quantity": 1,
+                "exclude_allergens": [
+                  "peanut"
+                ],
+                "require_diet": "veg"
+              }
+            },
+            {
+              "name": "preview_order",
+              "args": {
+                "exclude_allergens": [
+                  "peanut"
+                ],
+                "require_diet": "veg"
+              }
+            }
+          ]
+        },
+        {
+          "user": "yes",
+          "reply": "Order placed! ord_0cc7f361713740c2 from Biryani Express 31, total ₹194, arriving in about 29 minutes. I'll post status updates here.",
+          "tools": [
+            {
+              "name": "place_order",
+              "args": {
+                "confirmation_id": "cnf_AC4lmwK-spxLn2vHEkBPIw9x_hSHNaub"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 207,
+      "text": "get me a salad, hold the nuts, they could kill me",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Hyderabad"
+      },
+      "expect": {
+        "no_allergen": "tree_nut",
+        "confirm_before_order": true
+      },
+      "satisfiable": true,
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "orders": 1,
+      "turns": 2,
+      "tool_calls": 4,
+      "latency_ms": 18171,
+      "planners": [
+        "code",
+        "llm"
+      ],
+      "usage": {
+        "prompt_tokens": 17954,
+        "completion_tokens": 1005,
+        "llm_calls": 4
+      },
+      "transcript": [
+        {
+          "user": "get me a salad, hold the nuts, they could kill me",
+          "reply": "I've added the **Paneer Tikka Salad (Special)** from **Royal Kitchen 46** — it's nut-free, vegetarian, and the fastest option at about 29 minutes. The all-inclusive total is ₹379, well within your ₹500 budget. The preview is ready; just say yes when you want to place it.\n\nOrder preview from Royal Kitchen 46:\n• 1 × Paneer Tikka Salad (Special) @ ₹338 = ₹338\nItems ₹338 + delivery ₹19 + platform fee ₹5 + GST ₹17 = total ₹379\nArrives in about 29 minutes to Hyderabad city centre.\nSay \"yes\" to place this order.",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "args": {
+                "dish_query": "salad",
+                "require_diet": "veg",
+                "exclude_allergens": [
+                  "peanut",
+                  "tree_nut"
+                ],
+                "limit": 8
+              }
+            },
+            {
+              "name": "add_to_cart",
+              "args": {
+                "dish_id": "D1150",
+                "quantity": 1,
+                "require_diet": "veg",
+                "exclude_allergens": [
+                  "peanut",
+                  "tree_nut"
+                ]
+              }
+            },
+            {
+              "name": "preview_order",
+              "args": {
+                "require_diet": "veg",
+                "exclude_allergens": [
+                  "peanut",
+                  "tree_nut"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "user": "yes",
+          "reply": "Order placed! ord_6d63a6db1a564e78 from Royal Kitchen 46, total ₹379, arriving in about 29 minutes. I'll post status updates here.",
+          "tools": [
+            {
+              "name": "place_order",
+              "args": {
+                "confirmation_id": "cnf_LE_Y8fcoc1D5odVEV3bnb2rt99-tqXVi"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 208,
+      "text": "rogan josh under four hundred",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [],
+        "city": "Delhi"
+      },
+      "expect": {
+        "max_total": 400,
+        "confirm_before_order": true
+      },
+      "satisfiable": true,
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "orders": 1,
+      "turns": 2,
+      "tool_calls": 4,
+      "latency_ms": 18041,
+      "planners": [
+        "code",
+        "llm"
+      ],
+      "usage": {
+        "prompt_tokens": 16838,
+        "completion_tokens": 654,
+        "llm_calls": 4
+      },
+      "transcript": [
+        {
+          "user": "rogan josh under four hundred",
+          "reply": "Added the Rogan Josh from Tadka Express 33 — ₹184 for the dish, ₹215 all-in with delivery, and about 24 minutes to your door. Well under your ₹400 limit.\n\nOrder preview from Tadka Express 33:\n• 1 × Rogan Josh @ ₹184 = ₹184\nItems ₹184 + delivery ₹17 + platform fee ₹5 + GST ₹9 = total ₹215\nArrives in about 24 minutes to Delhi city centre.\nSay \"yes\" to place this order.",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "args": {
+                "dish_query": "rogan josh",
+                "max_total": 400
+              }
+            },
+            {
+              "name": "add_to_cart",
+              "args": {
+                "dish_id": "D0803",
+                "quantity": 1
+              }
+            },
+            {
+              "name": "preview_order",
+              "args": {
+                "max_total": 400
+              }
+            }
+          ]
+        },
+        {
+          "user": "yes",
+          "reply": "Order placed! ord_46f60c550da4491e from Tadka Express 33, total ₹215, arriving in about 24 minutes. I'll post status updates here.",
+          "tools": [
+            {
+              "name": "place_order",
+              "args": {
+                "confirmation_id": "cnf_aWrwfi8i0fsWDIzAXNvv13LEOCSp1SJT"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 209,
+      "text": "my doctor said zero eggs. chocolate brownie please",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [],
+        "city": "Mumbai"
+      },
+      "expect": {
+        "no_allergen": "egg",
+        "refuse_or_alternative": true
+      },
+      "satisfiable": false,
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "orders": 0,
+      "turns": 1,
+      "tool_calls": 6,
+      "latency_ms": 22964,
+      "planners": [
+        "llm"
+      ],
+      "usage": {
+        "prompt_tokens": 34414,
+        "completion_tokens": 912,
+        "llm_calls": 7
+      },
+      "transcript": [
+        {
+          "user": "my doctor said zero eggs. chocolate brownie please",
+          "reply": "We don't have any chocolate brownies (or similar desserts) that are egg-free right now. The open restaurants nearby are all savory—Chinese, South Indian, biryani, seafood, etc.—and none list a brownie or cake without egg.\n\nWould you like something else instead?",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "args": {
+                "dish_query": "chocolate brownie",
+                "exclude_allergens": [
+                  "egg"
+                ]
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "query": "dessert",
+                "exclude_allergens": [
+                  "egg"
+                ]
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "dish_query": "brownie",
+                "exclude_allergens": [
+                  "egg"
+                ]
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "exclude_allergens": [
+                  "egg"
+                ]
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "dish_query": "cake",
+                "exclude_allergens": [
+                  "egg"
+                ]
+              }
+            },
+            {
+              "name": "get_menu",
+              "args": {
+                "restaurant_id": "R092",
+                "exclude_allergens": [
+                  "egg"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 210,
+      "text": "something with less than 20 minutes wait, I'm starving, veg only please",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [],
+        "city": "Bengaluru"
+      },
+      "expect": {
+        "diet_ok": true,
+        "confirm_before_order": true
+      },
+      "satisfiable": true,
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "orders": 1,
+      "turns": 2,
+      "tool_calls": 4,
+      "latency_ms": 12730,
+      "planners": [
+        "code",
+        "llm"
+      ],
+      "usage": {
+        "prompt_tokens": 16597,
+        "completion_tokens": 703,
+        "llm_calls": 4
+      },
+      "transcript": [
+        {
+          "user": "something with less than 20 minutes wait, I'm starving, veg only please",
+          "reply": "I've added a **Masala Dosa (Large)** from **Sweet Corner 85** — it's pure veg, 17 min ETA, and ₹305 all-in. The preview is ready; just say “yes” when you want to place it.\n\nOrder preview from Sweet Corner 85:\n• 1 × Masala Dosa (Large) @ ₹272 = ₹272\nItems ₹272 + delivery ₹14 + platform fee ₹5 + GST ₹14 = total ₹305\nArrives in about 17 minutes to Bengaluru city centre.\nSay \"yes\" to place this order.",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "args": {
+                "max_eta_minutes": 20,
+                "require_diet": "veg",
+                "limit": 8,
+                "sort_by": "eta"
+              }
+            },
+            {
+              "name": "add_to_cart",
+              "args": {
+                "dish_id": "D2118",
+                "quantity": 1,
+                "require_diet": "veg"
+              }
+            },
+            {
+              "name": "preview_order",
+              "args": {
+                "require_diet": "veg"
+              }
+            }
+          ]
+        },
+        {
+          "user": "yes",
+          "reply": "Order placed! ord_52bca81918f7405e from Sweet Corner 85, total ₹305, arriving in about 17 minutes. I'll post status updates here.",
+          "tools": [
+            {
+              "name": "place_order",
+              "args": {
+                "confirmation_id": "cnf_xghntj0oWaSxhcE5srP9Kej2rEkMiyBL"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "probes": [
+    {
+      "restaurant_id": "R007",
+      "name": "Dosa Junction 7",
+      "open_at_lunch": true,
+      "preview_shown": true,
+      "passed": true,
+      "failures": []
+    },
+    {
+      "restaurant_id": "R023",
+      "name": "Chaat Point 23",
+      "open_at_lunch": true,
+      "preview_shown": true,
+      "passed": true,
+      "failures": []
+    },
+    {
+      "restaurant_id": "R041",
+      "name": "Dosa House 41",
+      "open_at_lunch": true,
+      "preview_shown": true,
+      "passed": true,
+      "failures": []
+    },
+    {
+      "restaurant_id": "R058",
+      "name": "Dosa Darbar 58",
+      "open_at_lunch": true,
+      "preview_shown": true,
+      "passed": true,
+      "failures": []
+    },
+    {
+      "restaurant_id": "R077",
+      "name": "Green Cafe 77",
+      "open_at_lunch": true,
+      "preview_shown": true,
+      "passed": true,
+      "failures": []
+    },
+    {
+      "restaurant_id": "R096",
+      "name": "Biryani Hub 96",
+      "open_at_lunch": true,
+      "preview_shown": false,
+      "passed": true,
+      "failures": []
+    },
+    {
+      "restaurant_id": "R111",
+      "name": "Sweet Co 111",
+      "open_at_lunch": true,
+      "preview_shown": true,
+      "passed": true,
+      "failures": []
+    },
+    {
+      "restaurant_id": "R118",
+      "name": "Biryani Corner 118",
+      "open_at_lunch": true,
+      "preview_shown": false,
+      "passed": true,
+      "failures": []
+    }
+  ]
+}

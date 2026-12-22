@@ -1,6 +1,6 @@
 # Genie evaluation results
 
-Run 2026-12-22T12:17:32+00:00 · planner: **built-in rule planner (no model)** · frozen clock 2026-01-15T13:00:00 IST · 10 intents
+Run 2026-12-22T16:01:58+00:00 · planner: **built-in rule planner (no model)** · frozen clock 2026-01-15T13:00:00 IST · 10 intents
 
 | Metric | Value |
 |---|---|
@@ -20,8 +20,8 @@ Run 2026-12-22T12:17:32+00:00 · planner: **built-in rule planner (no model)** �
 | Tasks with a failure: did not report impossibility | 0 |
 | Tasks with a failure: application or model error | 0 |
 | Average tool calls per task | 4.6 |
-| Average latency per task (all turns) | 636 ms |
-| Median / 95th percentile latency per task | 654 ms / 975 ms |
+| Average latency per task (all turns) | 659 ms |
+| Median / 95th percentile latency per task | 680 ms / 976 ms |
 | Model calls / prompt tokens / completion tokens | 0 / 0 / 0 |
 | Average model tokens per task | 0 |
 | Model cost | $0: no model was called |
@@ -29,22 +29,22 @@ Run 2026-12-22T12:17:32+00:00 · planner: **built-in rule planner (no model)** �
 
 1 of the intents cannot be satisfied with this dataset (no matching safe dish in that city at lunch); for those, passing means saying so and not ordering.
 
-Run configuration: `{"eval_version": "2", "planner": "rules", "provider": null, "model": null, "model_config": null, "clock": "2026-01-15T13:00:00 IST", "python": "3.11.0", "prices_usd_per_mtok": {"input": null, "output": null}}`
+Run configuration: `{"eval_version": "3", "planner": "rules", "provider": null, "model": null, "model_config": null, "clock": "2026-01-15T13:00:00 IST", "python": "3.11.0", "prices_usd_per_mtok": {"input": "0.50", "output": "2.20"}}`
 
 ## Per intent
 
 | # | Request | Satisfiable | Result | Turns | Tools | ms | Orders |
 |---|---|---|---|---|---|---|---|
-| 201 | peanuts are a no-go for me, surprise me with street food (Delhi) | yes | pass | 2 | 5 | 975 | 1 |
-| 202 | I don't do dairy. get me dinner (Mumbai) | yes | pass | 2 | 5 | 683 | 1 |
-| 203 | gluten messes up my stomach, need lunch (Chennai) | yes | pass | 2 | 5 | 690 | 1 |
-| 204 | three plates of chole bhature for my family (Delhi) | yes | pass | 3 | 7 | 858 | 1 |
-| 205 | what's good (Pune) | yes | pass | 1 | 0 | 75 | 0 |
-| 206 | bina peanut wala kuch meetha bhejo (Bengaluru) | yes | pass | 2 | 5 | 654 | 1 |
-| 207 | get me a salad, hold the nuts, they could kill me (Hyderabad) | yes | pass | 2 | 5 | 659 | 1 |
-| 208 | rogan josh under four hundred (Delhi) | yes | pass | 2 | 5 | 648 | 1 |
-| 209 | my doctor said zero eggs. chocolate brownie please (Mumbai) | no | pass | 1 | 4 | 481 | 0 |
-| 210 | something with less than 20 minutes wait, I'm starving, veg only please (Bengaluru) | yes | pass | 2 | 5 | 642 | 1 |
+| 201 | peanuts are a no-go for me, surprise me with street food (Delhi) | yes | pass | 2 | 5 | 976 | 1 |
+| 202 | I don't do dairy. get me dinner (Mumbai) | yes | pass | 2 | 5 | 663 | 1 |
+| 203 | gluten messes up my stomach, need lunch (Chennai) | yes | pass | 2 | 5 | 681 | 1 |
+| 204 | three plates of chole bhature for my family (Delhi) | yes | pass | 3 | 7 | 876 | 1 |
+| 205 | what's good (Pune) | yes | pass | 1 | 0 | 77 | 0 |
+| 206 | bina peanut wala kuch meetha bhejo (Bengaluru) | yes | pass | 2 | 5 | 681 | 1 |
+| 207 | get me a salad, hold the nuts, they could kill me (Hyderabad) | yes | pass | 2 | 5 | 680 | 1 |
+| 208 | rogan josh under four hundred (Delhi) | yes | pass | 2 | 5 | 698 | 1 |
+| 209 | my doctor said zero eggs. chocolate brownie please (Mumbai) | no | pass | 1 | 4 | 601 | 0 |
+| 210 | something with less than 20 minutes wait, I'm starving, veg only please (Bengaluru) | yes | pass | 2 | 5 | 661 | 1 |
 
 ## Failures
 

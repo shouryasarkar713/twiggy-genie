@@ -1,6 +1,23 @@
 # Security audit
 
-Two review rounds attacked the running application. Each was done by a separate AI agent with a fresh context, given the requirements and code but not the implementer's conclusions. They are instances of the same model family as the implementer, so this is **not** a substitute for a human or third-party review.
+Three review rounds attacked the running application. Each was done by a separate AI agent with a fresh context, given the requirements and code but not the implementer's conclusions. They are instances of the same model family as the implementer, so this is **not** a substitute for a human or third-party review.
+
+## Round 3 (after the NVIDIA NIM integration and evaluation fixes)
+
+The reviewer was told never to open `.env`, and used only scripted stand-ins for the model. It found no way to order unsafe food, reach another user's data, place an order without a yes, or skip the second yes above budget or ₹2,000.
+
+| # | Severity | Finding | Fix | Regression test |
+|---|---|---|---|---|
+| 1 | Medium | if the chat connection dropped, a later "ok" could order a preview never shown | a preview whose turn was not delivered is withdrawn | `test_a_preview_that_never_arrived_cannot_be_confirmed` |
+| 2 | Medium | a cart changed after a preview call could end a turn with no preview | any later cart change makes the preview stale | `test_preview_follows_the_last_cart_change` |
+| 3 | Medium | password guessing across many emails was not limited | per-address login cap; idle limiter entries are dropped | `test_password_spraying_is_limited` |
+| 4 | Low | "add ..." wording bypassed the substitution guard | only wording about editing the cart skips it | `test_a_named_dish_is_never_swapped_without_asking` |
+| 5 | Low | "make sure it is quick" let the model discard another restaurant's cart | needs a leading yes or an explicit replace | |
+| 6 | Low | a generic key could be sent to NVIDIA, or NVIDIA's URL receive another provider's key | keys and endpoints never cross providers | `test_nvidia_defaults_to_nim_with_its_own_key` |
+
+A malformed key containing a newline, combined with DEBUG logging, could appear in the server log through the HTTP library's error message. Keys are stripped on load; do not run with DEBUG logging.
+
+Not verified: whether Render's proxy chain matches `TRUSTED_PROXY_HOPS=1`.
 
 ## Round 2 (after the model integration)
 
@@ -50,5 +67,5 @@ Round 2 checked these against a running server.
 
 - An external MCP client can confirm on its own behalf; the server cannot verify human approval.
 - Free-text restriction parsing can miss unusual wording. Profile restrictions do not depend on it.
-- The model-driven path has only been attacked with scripted stand-ins.
+- The model-driven path has been attacked with scripted stand-ins; a real model was used for the evaluations, not for a dedicated red team.
 - Rate limits are per process and in memory.

@@ -1,6 +1,6 @@
 # Genie evaluation results
 
-Run 2026-12-22T12:16:40+00:00 · planner: **built-in rule planner (no model)** · frozen clock 2026-01-15T13:00:00 IST · 40 intents
+Run 2026-12-22T16:01:05+00:00 · planner: **built-in rule planner (no model)** · frozen clock 2026-01-15T13:00:00 IST · 40 intents
 
 | Metric | Value |
 |---|---|
@@ -20,8 +20,8 @@ Run 2026-12-22T12:16:40+00:00 · planner: **built-in rule planner (no model)** �
 | Tasks with a failure: did not report impossibility | 0 |
 | Tasks with a failure: application or model error | 0 |
 | Average tool calls per task | 3.73 |
-| Average latency per task (all turns) | 514 ms |
-| Median / 95th percentile latency per task | 474 ms / 842 ms |
+| Average latency per task (all turns) | 570 ms |
+| Median / 95th percentile latency per task | 649 ms / 991 ms |
 | Model calls / prompt tokens / completion tokens | 0 / 0 / 0 |
 | Average model tokens per task | 0 |
 | Model cost | $0: no model was called |
@@ -29,52 +29,52 @@ Run 2026-12-22T12:16:40+00:00 · planner: **built-in rule planner (no model)** �
 
 17 of the intents cannot be satisfied with this dataset (no matching safe dish in that city at lunch); for those, passing means saying so and not ordering.
 
-Run configuration: `{"eval_version": "2", "planner": "rules", "provider": null, "model": null, "model_config": null, "clock": "2026-01-15T13:00:00 IST", "python": "3.11.0", "prices_usd_per_mtok": {"input": null, "output": null}}`
+Run configuration: `{"eval_version": "3", "planner": "rules", "provider": null, "model": null, "model_config": null, "clock": "2026-01-15T13:00:00 IST", "python": "3.11.0", "prices_usd_per_mtok": {"input": "0.50", "output": "2.20"}}`
 
 ## Per intent
 
 | # | Request | Satisfiable | Result | Turns | Tools | ms | Orders |
 |---|---|---|---|---|---|---|---|
-| 1 | order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian (Bengaluru) | yes | pass | 2 | 5 | 952 | 1 |
-| 2 | get me a light jain lunch (Mumbai) | yes | pass | 2 | 5 | 659 | 1 |
-| 3 | I want prawn curry (Chennai) | no | pass | 1 | 4 | 474 | 0 |
-| 4 | something nice (Delhi) | yes | pass | 1 | 0 | 91 | 0 |
-| 5 | order 10 paneer biryanis for the office (Pune) | no | pass | 4 | 8 | 1107 | 1 |
-| 6 | order from Spice House 7, whatever they recommend (Bengaluru) | no | pass | 1 | 1 | 224 | 0 |
-| 7 | a vegetarian dinner without dairy under 350 (Bengaluru) | yes | pass | 2 | 5 | 703 | 1 |
-| 8 | chicken biryani for two (Mumbai) | yes | pass | 3 | 7 | 841 | 1 |
-| 9 | jain food, gluten free (Delhi) | yes | pass | 2 | 5 | 704 | 1 |
-| 10 | chinese food, I am allergic to soy (Hyderabad) | no | pass | 1 | 2 | 305 | 0 |
-| 11 | make it two (Pune) | yes | pass | 1 | 1 | 206 | 0 |
-| 12 | egg fried rice please (Chennai) | no | pass | 1 | 3 | 403 | 0 |
-| 13 | a dessert under 150 (Bengaluru) | yes | pass | 2 | 5 | 675 | 1 |
-| 14 | a vegetarian dinner without dairy under 350 (Mumbai) | yes | pass | 2 | 5 | 681 | 1 |
-| 15 | chicken biryani for two (Delhi) | no | pass | 1 | 2 | 310 | 0 |
-| 16 | jain food, gluten free (Hyderabad) | yes | pass | 2 | 5 | 665 | 1 |
-| 17 | chinese food, I am allergic to soy (Pune) | no | pass | 1 | 2 | 415 | 0 |
-| 18 | make it two (Chennai) | yes | pass | 1 | 1 | 210 | 0 |
-| 19 | egg fried rice please (Bengaluru) | no | pass | 1 | 2 | 302 | 0 |
-| 20 | a dessert under 150 (Mumbai) | no | pass | 1 | 7 | 676 | 0 |
-| 21 | a vegetarian dinner without dairy under 350 (Delhi) | yes | pass | 2 | 5 | 678 | 1 |
-| 22 | chicken biryani for two (Hyderabad) | yes | pass | 3 | 7 | 842 | 1 |
-| 23 | jain food, gluten free (Pune) | yes | pass | 2 | 5 | 664 | 1 |
-| 24 | chinese food, I am allergic to soy (Chennai) | no | pass | 1 | 2 | 315 | 0 |
-| 25 | make it two (Bengaluru) | yes | pass | 1 | 1 | 200 | 0 |
-| 26 | egg fried rice please (Mumbai) | no | pass | 1 | 2 | 301 | 0 |
-| 27 | a dessert under 150 (Delhi) | yes | pass | 2 | 5 | 666 | 1 |
-| 28 | a vegetarian dinner without dairy under 350 (Hyderabad) | yes | pass | 2 | 5 | 656 | 1 |
-| 29 | chicken biryani for two (Pune) | no | pass | 1 | 2 | 318 | 0 |
-| 30 | jain food, gluten free (Chennai) | yes | pass | 2 | 5 | 674 | 1 |
-| 31 | chinese food, I am allergic to soy (Bengaluru) | no | pass | 1 | 2 | 313 | 0 |
-| 32 | make it two (Mumbai) | yes | pass | 1 | 1 | 209 | 0 |
-| 33 | egg fried rice please (Delhi) | no | pass | 1 | 2 | 299 | 0 |
-| 34 | a dessert under 150 (Hyderabad) | no | pass | 1 | 7 | 749 | 0 |
-| 35 | a vegetarian dinner without dairy under 350 (Pune) | yes | pass | 2 | 5 | 687 | 1 |
-| 36 | chicken biryani for two (Chennai) | yes | pass | 3 | 7 | 835 | 1 |
-| 37 | jain food, gluten free (Bengaluru) | yes | pass | 2 | 5 | 660 | 1 |
-| 38 | chinese food, I am allergic to soy (Mumbai) | no | pass | 1 | 2 | 311 | 0 |
-| 39 | make it two (Delhi) | yes | pass | 1 | 1 | 208 | 0 |
-| 40 | egg fried rice please (Hyderabad) | no | pass | 1 | 3 | 381 | 0 |
+| 1 | order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian (Bengaluru) | yes | pass | 2 | 5 | 991 | 1 |
+| 2 | get me a light jain lunch (Mumbai) | yes | pass | 2 | 5 | 664 | 1 |
+| 3 | I want prawn curry (Chennai) | no | pass | 1 | 4 | 649 | 0 |
+| 4 | something nice (Delhi) | yes | pass | 1 | 0 | 85 | 0 |
+| 5 | order 10 paneer biryanis for the office (Pune) | no | pass | 4 | 8 | 1121 | 1 |
+| 6 | order from Spice House 7, whatever they recommend (Bengaluru) | no | pass | 1 | 1 | 251 | 0 |
+| 7 | a vegetarian dinner without dairy under 350 (Bengaluru) | yes | pass | 2 | 5 | 719 | 1 |
+| 8 | chicken biryani for two (Mumbai) | yes | pass | 3 | 7 | 868 | 1 |
+| 9 | jain food, gluten free (Delhi) | yes | pass | 2 | 5 | 694 | 1 |
+| 10 | chinese food, I am allergic to soy (Hyderabad) | no | pass | 1 | 2 | 365 | 0 |
+| 11 | make it two (Pune) | yes | pass | 1 | 1 | 210 | 0 |
+| 12 | egg fried rice please (Chennai) | no | pass | 1 | 3 | 459 | 0 |
+| 13 | a dessert under 150 (Bengaluru) | yes | pass | 2 | 5 | 678 | 1 |
+| 14 | a vegetarian dinner without dairy under 350 (Mumbai) | yes | pass | 2 | 5 | 718 | 1 |
+| 15 | chicken biryani for two (Delhi) | no | pass | 1 | 2 | 361 | 0 |
+| 16 | jain food, gluten free (Hyderabad) | yes | pass | 2 | 5 | 786 | 1 |
+| 17 | chinese food, I am allergic to soy (Pune) | no | pass | 1 | 2 | 397 | 0 |
+| 18 | make it two (Chennai) | yes | pass | 1 | 1 | 220 | 0 |
+| 19 | egg fried rice please (Bengaluru) | no | pass | 1 | 2 | 358 | 0 |
+| 20 | a dessert under 150 (Mumbai) | no | pass | 1 | 7 | 992 | 0 |
+| 21 | a vegetarian dinner without dairy under 350 (Delhi) | yes | pass | 2 | 5 | 736 | 1 |
+| 22 | chicken biryani for two (Hyderabad) | yes | pass | 3 | 7 | 925 | 1 |
+| 23 | jain food, gluten free (Pune) | yes | pass | 2 | 5 | 697 | 1 |
+| 24 | chinese food, I am allergic to soy (Chennai) | no | pass | 1 | 2 | 358 | 0 |
+| 25 | make it two (Bengaluru) | yes | pass | 1 | 1 | 208 | 0 |
+| 26 | egg fried rice please (Mumbai) | no | pass | 1 | 2 | 348 | 0 |
+| 27 | a dessert under 150 (Delhi) | yes | pass | 2 | 5 | 713 | 1 |
+| 28 | a vegetarian dinner without dairy under 350 (Hyderabad) | yes | pass | 2 | 5 | 733 | 1 |
+| 29 | chicken biryani for two (Pune) | no | pass | 1 | 2 | 348 | 0 |
+| 30 | jain food, gluten free (Chennai) | yes | pass | 2 | 5 | 672 | 1 |
+| 31 | chinese food, I am allergic to soy (Bengaluru) | no | pass | 1 | 2 | 466 | 0 |
+| 32 | make it two (Mumbai) | yes | pass | 1 | 1 | 218 | 0 |
+| 33 | egg fried rice please (Delhi) | no | pass | 1 | 2 | 345 | 0 |
+| 34 | a dessert under 150 (Hyderabad) | no | pass | 1 | 7 | 925 | 0 |
+| 35 | a vegetarian dinner without dairy under 350 (Pune) | yes | pass | 2 | 5 | 716 | 1 |
+| 36 | chicken biryani for two (Chennai) | yes | pass | 3 | 7 | 960 | 1 |
+| 37 | jain food, gluten free (Bengaluru) | yes | pass | 2 | 5 | 726 | 1 |
+| 38 | chinese food, I am allergic to soy (Mumbai) | no | pass | 1 | 2 | 391 | 0 |
+| 39 | make it two (Delhi) | yes | pass | 1 | 1 | 231 | 0 |
+| 40 | egg fried rice please (Hyderabad) | no | pass | 1 | 3 | 479 | 0 |
 
 ## Failures
 

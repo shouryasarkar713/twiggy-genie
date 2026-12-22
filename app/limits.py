@@ -11,7 +11,11 @@ _attempts: dict[str, deque] = defaultdict(deque)
 
 
 def limit_attempts(key: str, maximum: int = 10, window: int = 60) -> None:
-    now, bucket = time.monotonic(), _attempts[key]
+    now = time.monotonic()
+    if len(_attempts) > 10_000:  # forget callers not seen for an hour, the longest window used
+        for stale in [k for k, seen in _attempts.items() if not seen or now - seen[-1] > 3600]:
+            del _attempts[stale]
+    bucket = _attempts[key]
     while bucket and now - bucket[0] > window:
         bucket.popleft()
     if len(bucket) >= maximum:

@@ -1,6 +1,7 @@
 """Settings, read from the environment (and an optional .env file) when accessed."""
 from __future__ import annotations
 
+import json
 import os
 import secrets
 from pathlib import Path
@@ -12,14 +13,15 @@ OPENAI_COMPATIBLE = {
     "openai": "https://api.openai.com/v1",
     "groq": "https://api.groq.com/openai/v1",
     "openrouter": "https://openrouter.ai/api/v1",
+    "nvidia": "https://integrate.api.nvidia.com/v1",  # NVIDIA NIM, hosted
 }
 # Providers without an entry need LLM_MODEL.
-DEFAULT_MODELS = {"anthropic": "claude-opus-5-6", "gemini": "gemini-3.8-flash", "groq": "llama-3.3-70b-versatile"}
+DEFAULT_MODELS = {"nvidia": "nvidia/nemotron-3-ultra-550b-a55b", "anthropic": "claude-opus-5-6", "gemini": "gemini-3.8-flash", "groq": "llama-3.3-70b-versatile"}
 
 
 def _load_dotenv() -> None:
     path = ROOT / ".env"
-    if not path.exists():
+    if os.environ.get("TWIGGY_SKIP_DOTENV") or not path.exists():  # tests stay independent of local secrets
         return
     for line in path.read_text(encoding="utf-8").splitlines():
         line = line.strip()
@@ -95,9 +97,18 @@ class Settings:
     # "llm" (default) uses the configured model; "rules" is the explicit offline planner, no model.
     genie_planner = property(lambda self: env("GENIE_PLANNER", "llm").lower())
     llm_provider = property(lambda self: env("LLM_PROVIDER", "gemini").lower())
-    llm_api_key = property(lambda self: env("LLM_API_KEY"))
+    # NVIDIA has its own variable, and no key is ever sent to the other side: LLM_API_KEY belongs to other providers.
+    llm_api_key = property(lambda self: env("NVIDIA_API_KEY") if self.llm_provider == "nvidia" else env("LLM_API_KEY"))
+    llm_temperature = property(lambda self: env("LLM_TEMPERATURE"))
+    llm_extra_body = property(lambda self: json.loads(env("LLM_EXTRA_BODY", "{}")))  # model-specific request fields
     llm_model = property(lambda self: env("LLM_MODEL", DEFAULT_MODELS.get(self.llm_provider, "")))
-    llm_base_url = property(lambda self: env("LLM_BASE_URL").rstrip("/"))
+
+    @property
+    def llm_base_url(self) -> str:
+        url = env("LLM_BASE_URL").rstrip("/")
+        # left behind in .env after switching provider: it must not receive the new provider's key
+        return "" if url == OPENAI_COMPATIBLE["nvidia"] and self.llm_provider != "nvidia" else url
+
     llm_effort = property(lambda self: env("LLM_EFFORT"))
     llm_price_in = property(lambda self: env("LLM_PRICE_INPUT_PER_MTOK"))
     llm_price_out = property(lambda self: env("LLM_PRICE_OUTPUT_PER_MTOK"))
@@ -108,7 +119,7 @@ class Settings:
         if self.llm_provider not in ("anthropic", *OPENAI_COMPATIBLE):
             return f"LLM_PROVIDER '{self.llm_provider}' is not supported"
         if not self.llm_api_key:
-            return "LLM_API_KEY is not set"
+            return ("NVIDIA_API_KEY" if self.llm_provider == "nvidia" else "LLM_API_KEY") + " is not set"
         if not self.llm_model:
             return f"LLM_MODEL is required for provider '{self.llm_provider}'"
         return None

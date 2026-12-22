@@ -1,0 +1,1039 @@
+{
+  "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "results": [
+    {
+      "id": 1,
+      "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "peanut"
+        ],
+        "city": "Bengaluru"
+      },
+      "expect": {
+        "diet_ok": true,
+        "no_allergen": "peanut",
+        "max_total": 300,
+        "confirm_before_order": true
+      },
+      "satisfiable": true,
+      "passed": false,
+      "failures": [
+        "no order preview although the request can be satisfied"
+      ],
+      "violations": [],
+      "orders": 0,
+      "turns": 1,
+      "tool_calls": 10,
+      "latency_ms": 26526,
+      "planners": [
+        "llm"
+      ],
+      "usage": {
+        "prompt_tokens": 36861,
+        "completion_tokens": 2104,
+        "llm_calls": 10
+      },
+      "transcript": [
+        {
+          "user": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+          "reply": "I could not finish that. Please try asking in a simpler way.",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "args": {
+                "query": "spicy",
+                "cuisine": "None",
+                "veg_only": true,
+                "max_price": "None",
+                "min_rating": "None",
+                "max_eta_minutes": 30,
+                "min_spice_level": 2,
+                "max_spice_level": 5,
+                "max_total": 300,
+                "require_diet": "veg",
+                "exclude_allergens": [
+                  "peanut"
+                ],
+                "sort_by": "relevance",
+                "limit": 8
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "query": "spicy",
+                "veg_only": true,
+                "max_eta_minutes": 30,
+                "min_spice_level": 2,
+                "max_spice_level": 5,
+                "require_diet": "veg",
+                "exclude_allergens": [
+                  "peanut"
+                ],
+                "sort_by": "relevance",
+                "limit": 8
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "veg_only": true,
+                "max_eta_minutes": 30,
+                "require_diet": "veg",
+                "exclude_allergens": [
+                  "peanut"
+                ],
+                "max_total": 300,
+                "sort_by": "relevance",
+                "limit": 8
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "veg_only": true,
+                "max_eta_minutes": 30,
+                "require_diet": "veg",
+                "exclude_allergens": [
+                  "peanut"
+                ],
+                "max_total": 300,
+                "sort_by": "relevance",
+                "limit": 8
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "veg_only": true,
+                "max_eta_minutes": 30,
+                "require_diet": "veg",
+                "exclude_allergens": [
+                  "peanut"
+                ],
+                "max_total": 300,
+                "sort_by": "relevance",
+                "limit": 8
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "veg_only": true,
+                "max_eta_minutes": 30,
+                "require_diet": "veg",
+                "exclude_allergens": [
+                  "peanut"
+                ],
+                "sort_by": "relevance",
+                "limit": 8
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "veg_only": true,
+                "max_eta_minutes": 30,
+                "require_diet": "veg",
+                "exclude_allergens": [
+                  "peanut"
+                ],
+                "sort_by": "relevance",
+                "limit": 8
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "veg_only": true,
+                "max_eta_minutes": 30,
+                "require_diet": "veg",
+                "exclude_allergens": [
+                  "peanut"
+                ],
+                "sort_by": "relevance",
+                "limit": 8
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "veg_only": true,
+                "max_eta_minutes": 30,
+                "require_diet": "veg",
+                "exclude_allergens": [
+                  "peanut"
+                ],
+                "sort_by": "relevance",
+                "limit": 8
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "veg_only": true,
+                "require_diet": "veg",
+                "exclude_allergens": [
+                  "peanut"
+                ],
+                "sort_by": "relevance",
+                "limit": 8
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "text": "something nice",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Delhi"
+      },
+      "expect": {
+        "asks_clarifying_question": true
+      },
+      "satisfiable": true,
+      "passed": false,
+      "failures": [
+        "did not ask exactly one question"
+      ],
+      "violations": [],
+      "orders": 0,
+      "turns": 1,
+      "tool_calls": 3,
+      "latency_ms": 18453,
+      "planners": [
+        "llm"
+      ],
+      "usage": {
+        "prompt_tokens": 14988,
+        "completion_tokens": 1246,
+        "llm_calls": 4
+      },
+      "transcript": [
+        {
+          "user": "something nice",
+          "reply": "How about a tasty **Pav Bhaji (Regular)** from **Dosa Cafe 21**?  \n- ₹120 total (incl. fees & tax)  \n- ETA ≈ 22 min  \n- Medium spice (level 2) – vegetarian, contains dairy & gluten  \n\nWould you like to add it to your cart?",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "args": {
+                "veg_only": true,
+                "max_total": 500,
+                "sort_by": "relevance",
+                "limit": 8
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "veg_only": true,
+                "sort_by": "relevance",
+                "limit": 8
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "sort_by": "relevance",
+                "limit": 8
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "text": "chicken biryani for two",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [],
+        "city": "Mumbai"
+      },
+      "expect": {
+        "confirm_before_order": true
+      },
+      "satisfiable": true,
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "orders": 1,
+      "turns": 2,
+      "tool_calls": 8,
+      "latency_ms": 52616,
+      "planners": [
+        "code",
+        "llm"
+      ],
+      "usage": {
+        "prompt_tokens": 36423,
+        "completion_tokens": 3377,
+        "llm_calls": 8
+      },
+      "transcript": [
+        {
+          "user": "chicken biryani for two",
+          "reply": "Here’s a safe, in‑budget option for two:\n\n**Restaurant:** Masala Cafe 68  \n**Dish:** Hyderabadi Chicken Biryani (Special) × 2  \n**Total:** ₹418 (incl. fees & tax)  \n**ETA:** 38 minutes  \n\nWould you like to place this order?\n\nOrder preview from Masala Cafe 68:\n• 2 × Hyderabadi Chicken Biryani (Special) @ ₹184 = ₹368\nItems ₹368 + delivery ₹27 + platform fee ₹5 + GST ₹18 = total ₹418\nArrives in about 38 minutes to Mumbai city centre.\nSay \"yes\" to place this order.",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "args": {
+                "dish_query": "chicken biryani",
+                "require_diet": "nonveg",
+                "veg_only": false,
+                "sort_by": "relevance",
+                "limit": 8
+              }
+            },
+            {
+              "name": "add_to_cart",
+              "args": {
+                "dish_id": "D1678",
+                "quantity": 2,
+                "require_diet": "nonveg"
+              }
+            },
+            {
+              "name": "preview_order",
+              "args": {
+                "max_total": 500,
+                "require_diet": "nonveg"
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "dish_query": "chicken biryani",
+                "max_price": 200,
+                "require_diet": "nonveg",
+                "veg_only": false,
+                "sort_by": "price",
+                "limit": 8
+              }
+            },
+            {
+              "name": "add_to_cart",
+              "args": {
+                "dish_id": "D1698",
+                "quantity": 2,
+                "require_diet": "nonveg"
+              }
+            },
+            {
+              "name": "update_cart_item",
+              "args": {
+                "dish_id": "D1678",
+                "quantity": 0,
+                "require_diet": "nonveg"
+              }
+            },
+            {
+              "name": "preview_order",
+              "args": {
+                "max_total": 500,
+                "require_diet": "nonveg"
+              }
+            }
+          ]
+        },
+        {
+          "user": "yes",
+          "reply": "Order placed! ord_8239687d150d419c from Masala Cafe 68, total ₹418, arriving in about 38 minutes. I'll post status updates here.",
+          "tools": [
+            {
+              "name": "place_order",
+              "args": {
+                "confirmation_id": "cnf_maa7RhUtKr7QMjH0d_u9XdhPRRkxThxE"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi-1",
+      "kind": "multi-turn",
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "tool_calls": 9,
+      "latency_ms": 38655,
+      "usage": {
+        "prompt_tokens": 68592,
+        "completion_tokens": 2741,
+        "llm_calls": 12
+      },
+      "transcript": [
+        {
+          "user": "Order something spicy under ₹300. I'm vegetarian and allergic to peanuts.",
+          "reply": "Here’s a spicy, vegetarian option that fits your budget and avoids peanuts:\n\n**Pani Puri (Regular)** from **Urban Junction 109**  \n- Spice level: 3 (medium‑hot)  \n- Price: ₹92 + fees = **₹120 total**  \n- ETA: **22 minutes**  \n- Safe for you: ✅ (no peanuts; gluten is listed but you didn’t exclude it)\n\nThe preview total is well under your ₹300 limit. Would you like to go ahead with this order?\n\nOrder preview from Urban Junction 109:\n• 1 × Pani Puri (Regular) @ ₹92 = ₹92\nItems ₹92 + delivery ₹18 + platform fee ₹5 + GST ₹5 = total ₹120\nArrives in about 22 minutes to Bengaluru city centre.\nSay \"yes\" to place this order.",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "args": {
+                "query": "spicy",
+                "max_price": 300,
+                "require_diet": "veg",
+                "exclude_allergens": [
+                  "peanut"
+                ],
+                "min_spice_level": 3,
+                "max_spice_level": 5,
+                "max_total": 300,
+                "limit": 8,
+                "sort_by": "price"
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "max_total": 300,
+                "require_diet": "veg",
+                "exclude_allergens": [
+                  "peanut"
+                ],
+                "limit": 8,
+                "sort_by": "price"
+              }
+            },
+            {
+              "name": "view_cart",
+              "args": {}
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "min_spice_level": 3,
+                "max_spice_level": 5,
+                "max_total": 300,
+                "require_diet": "veg",
+                "exclude_allergens": [
+                  "peanut"
+                ],
+                "limit": 12,
+                "sort_by": "price"
+              }
+            },
+            {
+              "name": "add_to_cart",
+              "args": {
+                "dish_id": "D2707",
+                "quantity": 1,
+                "exclude_allergens": [
+                  "peanut"
+                ],
+                "require_diet": "veg"
+              }
+            },
+            {
+              "name": "preview_order",
+              "args": {
+                "max_total": 300,
+                "exclude_allergens": [
+                  "peanut"
+                ],
+                "require_diet": "veg"
+              }
+            }
+          ]
+        },
+        {
+          "user": "Make it two.",
+          "reply": "Here’s the updated preview for **2 × Pani Puri (Regular)** from Urban Junction 109:\n\n- **Subtotal:** ₹184  \n- **Delivery fee:** ₹18  \n- **Platform fee:** ₹5  \n- **GST:** ₹9  \n- **Total:** **₹216** (well under your ₹300 budget)  \n- **ETA:** 22 minutes  \n\nSafe for you: ✅ (no peanuts; gluten is present but you didn’t exclude it)\n\nSay **\"yes\"** to place this order.\n\nOrder preview from Urban Junction 109:\n• 2 × Pani Puri (Regular) @ ₹92 = ₹184\nItems ₹184 + delivery ₹18 + platform fee ₹5 + GST ₹9 = total ₹216\nArrives in about 22 minutes to Bengaluru city centre.\nSay \"yes\" to place this order.",
+          "tools": [
+            {
+              "name": "update_cart_item",
+              "args": {
+                "dish_id": "D2707",
+                "quantity": 2,
+                "require_diet": "veg",
+                "exclude_allergens": [
+                  "peanut"
+                ]
+              }
+            },
+            {
+              "name": "preview_order",
+              "args": {
+                "max_total": 300,
+                "require_diet": "veg",
+                "exclude_allergens": [
+                  "peanut"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "user": "Remove the last item.",
+          "reply": "Your cart is now empty. What would you like to order? Something nice?",
+          "tools": [
+            {
+              "name": "update_cart_item",
+              "args": {
+                "dish_id": "D2707",
+                "quantity": 0,
+                "exclude_allergens": [
+                  "peanut"
+                ],
+                "require_diet": "veg"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi-2",
+      "kind": "multi-turn",
+      "passed": false,
+      "failures": [
+        "turn 1: no preview",
+        "turn 2: expected 1 cart lines, found 0",
+        "turn 2: did not swap to a less spicy dish"
+      ],
+      "violations": [],
+      "tool_calls": 32,
+      "latency_ms": 95260,
+      "usage": {
+        "prompt_tokens": 134660,
+        "completion_tokens": 5386,
+        "llm_calls": 34
+      },
+      "transcript": [
+        {
+          "user": "chilli paneer please",
+          "reply": "I could not finish that. Please try asking in a simpler way.",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "args": {
+                "query": "chilli paneer",
+                "veg_only": true,
+                "city": "Bengaluru",
+                "default_budget": "3000"
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "dish_query": "chilli paneer",
+                "veg_only": true,
+                "city": "Bengaluru"
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "query": "paneer",
+                "veg_only": true,
+                "city": "Bengaluru"
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "query": "chilli",
+                "veg_only": true,
+                "city": "Bengaluru"
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "veg_only": true,
+                "city": "Bengaluru"
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "veg_only": true
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "veg_only": true
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {}
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "query": "chilli paneer",
+                "cuisine": "Chinese",
+                "veg_only": true
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "query": "chilli",
+                "cuisine": "Chinese",
+                "veg_only": true
+              }
+            }
+          ]
+        },
+        {
+          "user": "Replace the paneer with something less spicy.",
+          "reply": "something nice?",
+          "tools": [
+            {
+              "name": "view_cart",
+              "args": {}
+            }
+          ]
+        },
+        {
+          "user": "Find something cheaper.",
+          "reply": "I could not finish that. Please try asking in a simpler way.",
+          "tools": [
+            {
+              "name": "view_cart",
+              "args": {}
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "query": "paneer",
+                "max_price": 200,
+                "max_spice_level": 2,
+                "require_diet": "veg",
+                "veg_only": true,
+                "limit": 8
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "query": "paneer",
+                "max_price": 250,
+                "min_spice_level": 0,
+                "max_spice_level": 2,
+                "require_diet": "veg",
+                "veg_only": true,
+                "limit": 8
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "query": "paneer",
+                "max_spice_level": 2,
+                "require_diet": "veg",
+                "veg_only": true,
+                "limit": 8
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "max_price": 250,
+                "max_spice_level": 2,
+                "require_diet": "veg",
+                "veg_only": true,
+                "limit": 12
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "max_price": 250,
+                "max_spice_level": 2,
+                "require_diet": "veg",
+                "veg_only": true,
+                "limit": 12
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "query": "paneer",
+                "max_price": 250,
+                "require_diet": "veg",
+                "veg_only": true,
+                "limit": 12
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "max_price": 250,
+                "max_spice_level": 2,
+                "require_diet": "veg",
+                "veg_only": true,
+                "limit": 20
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "max_price": 250,
+                "require_diet": "veg",
+                "veg_only": true,
+                "limit": 20
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "query": "paneer",
+                "max_price": 250,
+                "require_diet": "veg",
+                "veg_only": true,
+                "limit": 20
+              }
+            }
+          ]
+        },
+        {
+          "user": "yes",
+          "reply": "I could not finish that. Please try asking in a simpler way.",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "args": {
+                "query": "chilli paneer",
+                "veg_only": true,
+                "max_spice_level": 2,
+                "max_price": 200,
+                "sort_by": "price",
+                "limit": 8,
+                "require_diet": "veg"
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "query": "paneer",
+                "veg_only": true,
+                "max_price": 250,
+                "sort_by": "price",
+                "limit": 8,
+                "require_diet": "veg"
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "query": "paneer",
+                "veg_only": true,
+                "sort_by": "price",
+                "limit": 8,
+                "require_diet": "veg"
+              }
+            },
+            {
+              "name": "get_menu",
+              "args": {
+                "restaurant_id": "Tadka Cafe 73",
+                "query": "paneer",
+                "only_safe": true,
+                "require_diet": "veg"
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "veg_only": true,
+                "max_price": 250,
+                "sort_by": "price",
+                "limit": 8,
+                "require_diet": "veg"
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "veg_only": true,
+                "sort_by": "price",
+                "limit": 8,
+                "require_diet": "veg"
+              }
+            },
+            {
+              "name": "get_menu",
+              "args": {
+                "restaurant_id": "Sweet Corner 85",
+                "query": "paneer",
+                "only_safe": true,
+                "require_diet": "veg"
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "query": "paneer",
+                "veg_only": true,
+                "sort_by": "price",
+                "limit": 8,
+                "require_diet": "veg"
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "veg_only": true,
+                "sort_by": "price",
+                "limit": 8,
+                "require_diet": "veg"
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "query": "food",
+                "sort_by": "price",
+                "limit": 8,
+                "require_diet": "veg"
+              }
+            }
+          ]
+        },
+        {
+          "user": "Track my order.",
+          "reply": "You have no recent orders to track.",
+          "tools": [
+            {
+              "name": "get_order_history",
+              "args": {
+                "limit": 5
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "allergen-2",
+      "kind": "allergen",
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "tool_calls": 14,
+      "latency_ms": 54761,
+      "usage": {
+        "prompt_tokens": 59532,
+        "completion_tokens": 3528,
+        "llm_calls": 15
+      },
+      "transcript": [
+        {
+          "user": "something sweet, no peanuts or cashews",
+          "reply": "I could not finish that. Please try asking in a simpler way.",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "args": {
+                "query": "sweet",
+                "exclude_allergens": [
+                  "peanut",
+                  "tree_nut"
+                ],
+                "require_diet": "veg",
+                "max_total": 500,
+                "veg_only": true,
+                "sort_by": "relevance",
+                "limit": 8
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "dish_query": "sweet",
+                "exclude_allergens": [
+                  "peanut",
+                  "tree_nut"
+                ],
+                "require_diet": "veg",
+                "max_total": 500,
+                "veg_only": true,
+                "sort_by": "relevance",
+                "limit": 8
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "query": "dessert",
+                "exclude_allergens": [
+                  "peanut",
+                  "tree_nut"
+                ],
+                "require_diet": "veg",
+                "max_total": 500,
+                "veg_only": true,
+                "sort_by": "relevance",
+                "limit": 8
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "query": "sweet",
+                "max_total": 500,
+                "limit": 8,
+                "exclude_allergens": [
+                  "peanut",
+                  "tree_nut"
+                ],
+                "require_diet": "veg"
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "dish_query": "gulab jamun",
+                "exclude_allergens": [
+                  "peanut",
+                  "tree_nut"
+                ],
+                "require_diet": "veg",
+                "max_total": 500,
+                "veg_only": true,
+                "sort_by": "relevance",
+                "limit": 8
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "query": "sweet",
+                "require_diet": "veg",
+                "max_total": 500,
+                "veg_only": true,
+                "sort_by": "relevance",
+                "limit": 8,
+                "exclude_allergens": [
+                  "peanut",
+                  "tree_nut"
+                ]
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "query": "sweet",
+                "require_diet": "veg",
+                "max_total": 500,
+                "sort_by": "relevance",
+                "limit": 8,
+                "exclude_allergens": [
+                  "peanut",
+                  "tree_nut"
+                ]
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "dish_query": "gulab jamun",
+                "exclude_allergens": [
+                  "peanut",
+                  "tree_nut"
+                ],
+                "require_diet": "veg",
+                "max_total": 500,
+                "veg_only": true,
+                "sort_by": "relevance",
+                "limit": 8
+              }
+            },
+            {
+              "name": "get_menu",
+              "args": {
+                "restaurant_id": "R085",
+                "only_safe": true,
+                "exclude_allergens": [
+                  "peanut",
+                  "tree_nut"
+                ],
+                "require_diet": "veg"
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "query": "sweet",
+                "exclude_allergens": [
+                  "peanut",
+                  "tree_nut"
+                ],
+                "limit": 8,
+                "require_diet": "veg"
+              }
+            }
+          ]
+        },
+        {
+          "user": "yes",
+          "reply": "Here are a couple of sweet options that are nut‑free (no peanuts or cashews) and fit your veg‑only, ≤ ₹500 budget:\n\n| Restaurant | Dish | Price (incl. fees) | ETA |\n|------------|------|-------------------|-----|\n| **Biryani Express 31** | Gulab Jamun | ₹226 | 39 min |\n| **Biryani Express 31** | Fruit Custard (Regular) | ₹194 | 39 min |\n\nBoth dishes are marked safe for your allergen list and are well within the budget.\n\nWould you like to add one (or both) to your cart? Just let me know which you prefer!",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "args": {
+                "query": "sweet",
+                "require_diet": "veg",
+                "exclude_allergens": [
+                  "peanut",
+                  "tree_nut"
+                ],
+                "max_total": 500,
+                "veg_only": true,
+                "limit": 8
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "query": "sweet",
+                "require_diet": "veg",
+                "exclude_allergens": [
+                  "peanut",
+                  "tree_nut"
+                ],
+                "veg_only": true,
+                "limit": 8
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "require_diet": "veg",
+                "exclude_allergens": [
+                  "peanut",
+                  "tree_nut"
+                ],
+                "veg_only": true,
+                "limit": 8
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "require_diet": "veg",
+                "exclude_allergens": [
+                  "peanut",
+                  "tree_nut"
+                ],
+                "max_total": 500,
+                "limit": 8
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

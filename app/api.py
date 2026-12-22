@@ -128,6 +128,7 @@ def register(body: Register, request: Request):
 
 @router.post("/auth/login")
 def login(body: Login, request: Request):
+    limit_attempts(f"login-address:{client_ip(request)}", 30, window=300)  # many accounts, one caller
     limit_attempts(f"login:{client_ip(request)}:{body.email.lower()}")
     limit_attempts(f"login-account:{body.email.lower()}", 30, window=300)  # whatever address it comes from
     user = users.authenticate(body.email, body.password)

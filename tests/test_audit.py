@@ -85,3 +85,9 @@ def test_raising_quantity_respects_restrictions_said_in_chat(make_user):
     assert call(client, "add_to_cart", dish_id=food["id"])["ok"]
     result = call(client, "update_cart_item", dish_id=food["id"], quantity=3, exclude_allergens=["dairy"])
     assert result["error"]["code"] == "UNSAFE_DISH"
+
+
+def test_password_spraying_is_limited(server):
+    codes = [httpx.post(f"{server}/api/auth/login", json={"email": f"spray{i}@example.com", "password": "wrong-password"}).status_code
+             for i in range(40)]
+    assert codes[-1] == 429

@@ -134,6 +134,25 @@ def search(user: dict, restrictions: rules.Restrictions, *, query: str = "", cui
     return results[:max(1, min(limit, 50))]
 
 
+def search_with_note(user: dict, restrictions: rules.Restrictions, filters: dict, **options) -> dict:
+    """Search, and when nothing matches say which single filter is in the way, so an assistant
+    changes that one instead of guessing. Diet and allergen restrictions are never suggested."""
+    found = search(user, restrictions, **filters, **options)
+    if found:
+        return {"restaurants": found}
+    blocking = []
+    for name, value in filters.items():
+        if value in (None, "", False):
+            continue
+        without = search(user, restrictions, **{**filters, name: False if name == "veg_only" else None if name not in ("query", "dish_query") else ""}, **options)
+        if without:
+            extra = f" (fastest then {min(r['fastest_eta_minutes'] for r in without)} min)" if name == "max_eta_minutes" else ""
+            blocking.append(f"{name}={value}{extra}")
+    note = ("Nothing matches. Removing any one of these would give results: " + "; ".join(blocking) + ". Tell the user before relaxing a limit they set."
+            if blocking else "Nothing matches, and no single filter is the cause: no safe dish fits this request.")
+    return {"restaurants": [], "note": note}
+
+
 def menu(user: dict, restrictions: rules.Restrictions, restaurant_id: str, *, only_safe: bool = False,
          query: str = "", max_price: int | None = None) -> dict:
     with db.read() as conn:

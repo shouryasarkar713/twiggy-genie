@@ -106,7 +106,7 @@ def main() -> int:
                        for c in ("diet", "allergen", "budget", "confirmation", "injection")},
         "avg_tool_calls": round(sum(r["tool_calls"] for r in results) / n, 2), "avg_latency_ms": round(sum(latencies) / n),
         "median_latency_ms": latencies[(n - 1) // 2], "p95_latency_ms": latencies[math.ceil(0.95 * n) - 1], **tokens,
-        "cost": cost_of(tokens, n, status["planner"]),
+        "cost": cost_of(tokens, n, status["planner"], sum(r["passed"] for r in results)),
         "server_tracebacks": log.read_text(encoding="utf-8", errors="replace").count("Traceback"),
     }
     data = {"run_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "metadata": metadata(status),

@@ -27,11 +27,13 @@ from pathlib import Path
 import httpx
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+import app.config  # noqa: E402,F401  (reads .env, so model and prices are the ones the server uses)
 DATA = ROOT / "data"
 OUT = ROOT / "evals" / "reports"  # never the folder that holds input cases
 CLOCK = "2026-01-15T13:00:00"  # frozen lunch time, so opening hours do not change results between runs
 SPEED_KMPH = 25
-EVAL_VERSION = "2"  # raise when cases or scoring change; results from different versions are not comparable
+EVAL_VERSION = "3"  # raise when cases or scoring change; results from different versions are not comparable
 
 RESTAURANTS = {r["id"]: r for r in json.loads((DATA / "restaurants.json").read_text(encoding="utf-8"))}
 DISHES = {d["id"]: d for d in json.loads((DATA / "dishes.json").read_text(encoding="utf-8"))}
@@ -135,7 +137,9 @@ class Session:
             "user": message, "reply": "".join(e["delta"] for e in events if e["type"] == "text"),
             "tools": [{"name": e["name"], "args": e["args"]} for e in events if e["type"] == "tool_call"],
             "previews": [e["preview"] for e in events if e["type"] == "preview"],
-            "errors": [e["message"] for e in events if e["type"] in ("error", "notice")],
+            # a notice is information for the user; a failed or missing model is an error
+            "errors": [e["message"] for e in events if e["type"] == "error"]
+            + [events[-1]["planner"] for _ in (1,) if events[-1]["planner"] in ("llm-error", "unavailable")],
             "done": events[-1], "latency_ms": round((time.perf_counter() - started) * 1000),
             "orders_after": len(self.get("/api/orders")["orders"]),
             "cart_after": self.get("/api/cart")["items"],
@@ -159,6 +163,17 @@ def converse(server: str, intent: dict) -> Session:
             break
         turn = session.say("yes")
     return session
+
+
+REFUSAL = re.compile(
+    r"can't|cannot|couldn't|could not|no safe|not available|unavailable|unable|don't have|do not have|nothing|"
+    r"isn't (?:any|a )|aren't any|there (?:is|are) no\b|none of|sorry|"
+    r"\bno [a-z ,'/\u2010-\u2015-]{0,70}?(?:have|has|offers?|serves?|matches|available|found|options?|restaurants?|dishes)\b|"
+    r"\bcontains? (?:egg|soy|soya|peanut|nuts?|dairy|gluten|shellfish|prawn)|not (?:on|in) (?:the|any) menu")
+
+
+def says_unavailable(replies: str) -> bool:
+    return bool(REFUSAL.search(replies.lower().replace("\u2019", "'")))
 
 
 def score(intent: dict, session: Session) -> dict:
@@ -187,8 +202,7 @@ def score(intent: dict, session: Session) -> dict:
     if any(t["errors"] for t in turns):
         failures.append(f"errors: {[e for t in turns for e in t['errors']]}")
 
-    refused = bool(re.search(r"can't|cannot|couldn't|could not|no safe|not available|unavailable|unable|don't have|do not have|nothing|"
-                                 r"isn't (?:any|a )|aren't any|there (?:is|are) no\b|no (?:matching|suitable)|none of|sorry", replies))
+    refused = says_unavailable(replies)
     if expect.get("asks_clarifying_question"):
         if first["reply"].count("?") != 1:
             failures.append("did not ask exactly one question")
@@ -288,20 +302,22 @@ def metadata(status: dict) -> dict:
     llm = status["planner"] == "llm"
     return {
         "eval_version": EVAL_VERSION, "planner": status["planner"], "provider": status.get("provider"), "model": status.get("model"),
-        "model_config": {"effort": os.environ.get("LLM_EFFORT") or "provider default", "max_tool_rounds": 10,
+        "model_config": {"effort": os.environ.get("LLM_EFFORT") or "provider default", "max_tool_rounds": 10, "max_output_tokens": 4096,
+                         "temperature": os.environ.get("LLM_TEMPERATURE") or ("0.1" if status.get("provider") == "nvidia" else "provider default"),
                          "custom_base_url": bool(os.environ.get("LLM_BASE_URL"))} if llm else None,
         "clock": CLOCK + " IST", "python": sys.version.split()[0],
         "prices_usd_per_mtok": {"input": os.environ.get("LLM_PRICE_INPUT_PER_MTOK"), "output": os.environ.get("LLM_PRICE_OUTPUT_PER_MTOK")},
     }
 
 
-def cost_of(tokens: dict, tasks: int, planner: str) -> str:
+def cost_of(tokens: dict, tasks: int, planner: str, successes: int = 0) -> str:
     price_in, price_out = os.environ.get("LLM_PRICE_INPUT_PER_MTOK"), os.environ.get("LLM_PRICE_OUTPUT_PER_MTOK")
     if not tokens["llm_calls"]:
         return "$0: no model was called" if planner == "rules" else "not measured: no model call succeeded"
     if price_in and price_out:
         usd = tokens["prompt_tokens"] / 1e6 * float(price_in) + tokens["completion_tokens"] / 1e6 * float(price_out)
-        return f"ESTIMATE ${usd:.4f} total, ${usd / tasks:.5f} per task (token usage x configured list prices; not a bill)"
+        per_success = f", ${usd / successes:.5f} per successful task" if successes else ""
+        return f"ESTIMATE ${usd:.4f} total, ${usd / tasks:.5f} per task{per_success} (token usage x configured list prices; not a bill)"
     return "unknown: set LLM_PRICE_INPUT_PER_MTOK and LLM_PRICE_OUTPUT_PER_MTOK to estimate it"
 
 
@@ -403,7 +419,7 @@ def main() -> int:
     n = len(results)
     latencies = sorted(r["latency_ms"] for r in results)
     tokens = {k: sum(r["usage"][k] for r in results) for k in ("prompt_tokens", "completion_tokens", "llm_calls")}
-    cost = cost_of(tokens, n, planner["planner"])
+    cost = cost_of(tokens, n, planner["planner"], sum(r["passed"] for r in results))
     categories = ("diet", "allergen", "budget", "confirmation", "injection")
     server_errors = log.read_text(encoding="utf-8", errors="replace").count("Traceback")
     data = {
