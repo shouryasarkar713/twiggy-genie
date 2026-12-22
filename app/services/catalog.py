@@ -150,6 +150,18 @@ def search_with_note(user: dict, restrictions: rules.Restrictions, filters: dict
             blocking.append(f"{name}={value}{extra}")
     note = ("Nothing matches. Removing any one of these would give results: " + "; ".join(blocking) + ". Tell the user before relaxing a limit they set."
             if blocking else "Nothing matches, and no single filter is the cause: no safe dish fits this request.")
+    everything = rules.Restrictions("nonveg")
+    open_now_count = len(search(user, everything, limit=50))
+    unverifiable = [a for a in restrictions.allergens if a not in rules.TRACKED and a != "fish"]
+    if unverifiable:
+        note = (f"No dish can be verified free of {', '.join(unverifiable)} because the menu data does not record it. "
+                "That is why nothing is offered.")
+    elif filters.get("dish_query"):  # served here, but not to this user: say why
+        served = search(user, everything, dish_query=filters["dish_query"], limit=50)
+        reasons = sorted({reason for r in served for d in r["matching_dishes"] for reason in rules.violations(d, restrictions)})
+        if served and reasons:
+            note += f" '{filters['dish_query']}' is served here but not safe for this user: {'; '.join(reasons[:4])}."
+    note += f" {open_now_count} restaurants in this city are open right now." if open_now_count else " No restaurant in this city is open right now."
     return {"restaurants": [], "note": note}
 
 

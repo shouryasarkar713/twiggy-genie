@@ -4,6 +4,7 @@ Planners (rules or LLM) use this wrapper. Restrictions stated in chat are added 
 call here, in code, and `place_order` is not available to planners at all."""
 from __future__ import annotations
 
+import re
 from contextlib import asynccontextmanager
 
 import httpx
@@ -13,6 +14,7 @@ from mcp.client.streamable_http import streamable_http_client
 from .. import rules
 from ..config import settings
 from ..services.users import issue_token
+from . import nlu
 
 SEARCHING = {"search_restaurants", "get_menu"}
 RESTRICTED = SEARCHING | {"add_to_cart", "update_cart_item", "preview_order"}
@@ -39,8 +41,12 @@ def summarise(name: str, result: dict) -> str:
 
 
 class Tools:
-    def __init__(self, session: ClientSession, state: dict, emit):
+    def __init__(self, session: ClientSession, state: dict, emit, message: str = ""):
         self.session, self.state, self.emit = session, state, emit
+        self.message = message.lower()
+        # What the planner read into this request. It applies to this turn only and is never saved: lasting
+        # restrictions come from the account and from the user's own words, parsed in code.
+        self.turn: dict = {}
         self.calls = 0
         self.names: set[str] = set()
         self.preview: dict | None = None  # the preview issued during this turn
@@ -57,38 +63,51 @@ class Tools:
         """Read the cart for the model's context; not one of the model's tool calls."""
         return (await self.session.call_tool("view_cart", {})).structuredContent["cart"]
 
-    def _absorb(self, name: str, args: dict) -> None:
-        """Restrictions the planner itself read from the user's words. They can only tighten."""
-        constraints = self.state["constraints"]
+    def _believable(self, allergen: str) -> bool:
+        """A tracked allergen is always honoured for the turn. Any other word the model supplies would block every
+        dish, so the user has to have actually used it."""
+        if allergen in rules.TRACKED or allergen in ("fish", "sesame", "mustard"):
+            return True
+        words = allergen.replace("_", " ")
+        return words not in nlu.NOT_ALLERGENS and bool(re.search(rf"(?<!\w){re.escape(words)}", self.message))
+
+    def _note_turn(self, name: str, args: dict) -> None:
+        """Keep what the planner passed for the rest of this turn, so a later call cannot forget it."""
         if name not in RESTRICTED:
             return
-        extra = set(rules.normalize_allergens(args.get("exclude_allergens")))
-        if extra:
-            constraints["allergens"] = sorted(set(constraints.get("allergens", [])) | extra)
+        if "exclude_allergens" in args:
+            args["exclude_allergens"] = [a for a in rules.normalize_allergens(args["exclude_allergens"]) if self._believable(a)]
+            self.turn["allergens"] = sorted(set(self.turn.get("allergens", [])) | set(args["exclude_allergens"]))
         if args.get("require_diet") in rules.DIETS:
-            constraints["diet"] = rules.stricter_diet(constraints.get("diet", "nonveg"), args["require_diet"])
+            self.turn["diet"] = rules.stricter_diet(self.turn.get("diet", "nonveg"), args["require_diet"])
         # A model often passes the account's default budget as max_total. That budget has its own, softer rule (ask,
-        # then allow), so it is not remembered as a hard limit, and preview_order does not receive it.
+        # then allow), so preview_order does not receive it as a hard limit.
         default = (args.get("max_total") is not None and args["max_total"] == self.state.get("default_budget")
-                   and "max_total" not in constraints)
+                   and "max_total" not in self.state["constraints"])
         if default and name == "preview_order":
             del args["max_total"]
         for key, argument in (("max_total", "max_total"), ("max_eta", "max_eta_minutes")):
             value = None if default and key == "max_total" else args.get(argument)
             if isinstance(value, int) and value > 0:
-                constraints[key] = min(value, constraints.get(key, value))
+                self.turn[key] = min(value, self.turn.get(key, value))
+
+    def limit(self, key: str) -> int | None:
+        values = [v for v in (self.state["constraints"].get(key), self.turn.get(key)) if v is not None]
+        return min(values) if values else None
 
     def _restrict(self, name: str, args: dict) -> dict:
         # some models write the word "None" or "null" for an argument they mean to leave out
         args = {k: v for k, v in args.items() if v not in (None, "", []) and not (isinstance(v, str) and v.strip().lower() in ("none", "null"))}
         constraints = self.state["constraints"]
         if name in RESTRICTED:
-            if constraints.get("allergens"):
-                args["exclude_allergens"] = sorted(set(constraints["allergens"]) | set(args.get("exclude_allergens", [])))
-            if constraints.get("diet"):
-                args["require_diet"] = constraints["diet"]
-        if name == "preview_order" and constraints.get("max_total") is not None:
-            args["max_total"] = constraints["max_total"]
+            allergens = set(constraints.get("allergens", [])) | set(self.turn.get("allergens", []))
+            if allergens:
+                args["exclude_allergens"] = sorted(allergens)
+            diets = [d for d in (constraints.get("diet"), self.turn.get("diet")) if d]
+            if diets:
+                args["require_diet"] = rules.stricter_diet(diets[0], diets[-1])
+        if name == "preview_order" and self.limit("max_total") is not None:
+            args["max_total"] = self.limit("max_total")
             args.pop("accept_over_budget", None)
         return args
 
@@ -104,9 +123,7 @@ class Tools:
     async def call(self, name: str, /, **args) -> dict:
         if name == "place_order" and not args.pop("_confirmed_by_user", False):
             return {"ok": False, "error": {"code": "CONFIRMATION_REQUIRED", "message": "Only the user's explicit yes can place an order.", "details": {}}}
-        if "exclude_allergens" in args:
-            args["exclude_allergens"] = rules.normalize_allergens(args["exclude_allergens"])
-        self._absorb(name, args)
+        self._note_turn(name, args)
         args = self._restrict(name, args)
         self.calls += 1
         await self.emit({"type": "tool_call", "name": name, "args": args})
@@ -129,7 +146,7 @@ class Tools:
                 await self.emit({"type": "cart", "cart": preview["cart"]})
                 await self.emit({"type": "preview", "preview": preview})
                 self.preview = preview
-                limit, eta = self.state["constraints"].get("max_eta"), preview["cart"]["eta_minutes"]
+                limit, eta = self.limit("max_eta"), preview["cart"]["eta_minutes"]
                 if limit and eta > limit:  # not a safety rule, but the user must know before saying yes
                     await self.emit({"type": "notice", "message": f"Heads up: this would take about {eta} minutes, more than the {limit} you asked for."})
             elif result.get("order"):
@@ -139,11 +156,11 @@ class Tools:
 
 
 @asynccontextmanager
-async def connect(user_id: str, state: dict, emit):
+async def connect(user_id: str, state: dict, emit, message: str = ""):
     headers = {"Authorization": f"Bearer {issue_token(user_id)}"}
     # No connection reuse: the server drops an idle one while the model is thinking, and the next call would fail.
     async with httpx.AsyncClient(headers=headers, timeout=30, limits=httpx.Limits(max_keepalive_connections=0)) as http:
         async with streamable_http_client(settings.internal_mcp_url, http_client=http) as (read, write, _):
             async with ClientSession(read, write) as session:
                 await session.initialize()
-                yield Tools(session, state, emit)
+                yield Tools(session, state, emit, message)

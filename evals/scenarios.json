@@ -11,7 +11,7 @@
             {"say": "Track my order.", "check": {}}]},
  {"id": "multi-3", "kind": "multi-turn", "profile": {"diet": "nonveg", "allergens": [], "city": "Mumbai", "budget": 800},
   "turns": [{"say": "What is the fastest delivery?", "check": {"orders": 0}},
-            {"say": "add the first one", "check": {"cart_size": 1, "orders": 0}},
+            {"say": "add the first one", "if_asked": "the fastest dish, please", "check": {"cart_size": 1, "orders": 0}},
             {"say": "yes", "check": {"orders": 1}},
             {"say": "cancel my order", "check": {"status": "CANCELLED"}}]},
  {"id": "amb-1", "kind": "ambiguous", "profile": {"diet": "veg", "allergens": [], "city": "Pune"},

@@ -123,7 +123,7 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
             planner, calls, reply = "rules", 0, ""
             try:
                 parsed = nlu.parse(message)
-                async with mcp_tools.connect(user["id"], state, emit) as tools:
+                async with mcp_tools.connect(user["id"], state, emit, message) as tools:
                     if state["pending"] and nlu.is_yes(message):
                         planner, reply = "code", await _confirm(tools, state)
                     elif state["pending"] and nlu.is_no(message):
@@ -137,6 +137,11 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
                         heard = [x.replace("_", " ") for x in parsed.allergens if x not in known]
                         if heard:  # say what was inferred, so a misreading is visible and can be corrected
                             note = f"Avoiding {', '.join(heard)} for this chat, as you mentioned it."
+                            unverifiable = [x.replace("_", " ") for x in parsed.allergens
+                                            if x not in known and x not in rules.TRACKED and x != "fish"]
+                            if unverifiable:  # otherwise "nothing found" looks like "nothing is open"
+                                note += (f" The menu data does not record {', '.join(unverifiable)}, so no dish can be "
+                                         "verified as safe while you avoid it.")
                             await queue.put({"type": "restriction", "message": note})
                         mode = planner_name()
                         if mode == "rules":

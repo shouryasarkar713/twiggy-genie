@@ -50,3 +50,13 @@ jobs:
         run: docker compose exec -T twiggy sh -c 'test "$(stat -c %u /proc/1)" != 0'
       - if: always()
         run: docker compose logs --no-color | tail -200
+
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.11"}
+      - run: pip install -r requirements-dev.txt
+      - run: python -m playwright install --with-deps chromium
+      - run: python -m pytest e2e -q -p no:cacheprovider

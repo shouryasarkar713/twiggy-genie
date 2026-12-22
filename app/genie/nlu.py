@@ -25,7 +25,15 @@ CATEGORIES = {
 MAIN_MEALS = ("lunch", "dinner", "meal", "khana", "food")
 _LIMIT_WORDS = (r"(?:under|below|within|less than|not? more than|cheaper than|at most|max(?:imum)?(?: of| is)?|"
                 r"limit(?: is| of)?|budget(?: is| of)?|upto|up to)")
+_UNTRACKED_KNOWN = ("fish", "sesame", "mustard")
 _ALLERGY_WORD = r"(?:ground\s?nuts?|tree\s?nuts?|dry\s?fruits?|shell\s?fish|sea\s?food|[a-z]+)"
+
+# Words that turn up next to "allergy" without naming a food ("a nut allergy but ...", "a peanut allergy so ...").
+NOT_ALLERGENS = frozenset("""a add advice alert also although am an and any anyway anything are as at bad be because been but
+    can care careful certain could do does dont dust everything food for free friend from get give got had has have help her his
+    however i if in info is issue it its just know known like me mild my need new no not nothing of on one or order our pet please
+    pollen problem really season seasonal serious severe should skin so some something spicy strong tell thank thanks that the
+    their then these this those though to too very want was we what when which will with without would yet you your""".split())
 
 
 @dataclass
@@ -147,20 +155,27 @@ def _digits(text: str) -> str:
 
 def _allergens(text: str) -> list[str]:
     found: list[str] = []
-    explicit = [rf"allerg(?:ic|y) (?:to |of )?({_ALLERGY_WORD}(?:(?: ,| and| or) {_ALLERGY_WORD})*)",
-                rf"({_ALLERGY_WORD}) allergy"]
     soft = [rf"({_ALLERGY_WORD})[- ]free\b", rf"({_ALLERGY_WORD}) (?:nahi|mat)\b"]
-    filler = {"to", "i", "am", "me", "please", "a", "an", "the", "my", "have", "food", "is", "of", "bad", "severe"}
-    for pattern in explicit:  # a stated allergy counts even when the menu cannot verify it
-        for match in re.finditer(pattern, text):
-            first, *others = re.split(r" , | and | or ", match.group(1))
-            if first not in filler:
-                found += rules.normalize_allergen(first)
-            for word in others:  # later list entries must be recognised, so "shellfish, show me" is not two allergies
-                names = rules.normalize_allergen(word)
-                if not all(n in rules.TRACKED or n in ("fish", "sesame", "mustard") for n in names):
-                    break
+    # A stated allergy counts even when the menu cannot verify it, but only words that can name a food.
+    stated = (rf"(allergic|allergy|allergies)((?: (?:is|are|include|includes))?(?: to| of|:)?) "
+              rf"({_ALLERGY_WORD}(?:(?: ,| and| or) {_ALLERGY_WORD})*)")
+    for match in re.finditer(stated, text):
+        kind, link, listed = match.groups()
+        parts = re.split(r"( , | and | or )", listed)
+        for position in range(0, len(parts), 2):
+            word, names = parts[position], rules.normalize_allergen(parts[position])
+            known = all(x in rules.TRACKED or x in _UNTRACKED_KNOWN for x in names)
+            # an unfamiliar word counts after "allergic" or "allergy to/is"; later in a list only if it ends the phrase
+            rest = text[match.start(3) + len("".join(parts[:position + 1])):]
+            plausible = word not in NOT_ALLERGENS and (kind == "allergic" or bool(link)) and (
+                position == 0 or bool(re.match(r"\s*($|[.;!?,])", rest)))
+            if (known and word not in NOT_ALLERGENS) or plausible:
                 found += names
+            elif position:
+                break  # "allergic to shellfish, show me dinner" is one allergy
+    for match in re.finditer(rf"({_ALLERGY_WORD}) allerg(?:y|ies)\b", text):
+        if match.group(1) not in NOT_ALLERGENS:
+            found += rules.normalize_allergen(match.group(1))
     # every item of "no peanuts, cashews or almonds" counts
     lead = r"\b(?:no|without|avoid|skip)(?: any| added| more| extra| the)* "
     for match in re.finditer(lead + rf"({_ALLERGY_WORD}(?:(?: ,| and| or| nor)(?: no| any)? {_ALLERGY_WORD})*)", text):
