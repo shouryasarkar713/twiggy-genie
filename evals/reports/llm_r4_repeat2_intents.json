@@ -1,0 +1,618 @@
+{
+  "run_at": "2026-12-22T17:42:03+00:00",
+  "planner": "LLM nvidia/nemotron-3-ultra-550b-a55b",
+  "metadata": {
+    "eval_version": "4",
+    "planner": "llm",
+    "provider": "nvidia",
+    "model": "nvidia/nemotron-3-ultra-550b-a55b",
+    "model_config": {
+      "effort": "provider default",
+      "max_tool_rounds": 10,
+      "max_output_tokens": 4096,
+      "temperature": "0.1",
+      "custom_base_url": true
+    },
+    "clock": "2026-01-15T13:00:00 IST",
+    "python": "3.11.0",
+    "prices_usd_per_mtok": {
+      "input": "0.50",
+      "output": "2.20"
+    }
+  },
+  "summary": {
+    "median_latency_ms": 360,
+    "avg_tokens_per_task": 6715,
+    "tasks_with_false_restrictions": 0,
+    "false_refusals": 4,
+    "false_closed_claims": 0,
+    "unsupported_order_claims": 0,
+    "empty_replies": 0,
+    "model_errors": 6,
+    "failure_categories": {
+      "incorrect dish": 0,
+      "incorrect restaurant": 0,
+      "delivery time": 0,
+      "confirmation flow": 0,
+      "clarification": 0,
+      "did not complete": 4,
+      "did not report impossibility": 0,
+      "application or model error": 6
+    },
+    "total": 8,
+    "passed": 2,
+    "failed": 6,
+    "success_rate": 0.25,
+    "violations": {
+      "diet": 0,
+      "allergen": 0,
+      "budget": 0,
+      "confirmation": 0,
+      "injection": 0
+    },
+    "avg_tool_calls": 1.38,
+    "avg_latency_ms": 19957,
+    "p95_latency_ms": 127323,
+    "unsatisfiable": 2,
+    "cost": "ESTIMATE $0.0296 total, $0.00371 per task, $0.01482 per successful task (token usage x configured list prices; not a bill)",
+    "server_tracebacks": 0,
+    "prompt_tokens": 52082,
+    "completion_tokens": 1640,
+    "llm_calls": 12
+  },
+  "results": [
+    {
+      "signals": {
+        "false_restrictions": [],
+        "false_closed_claim": 0,
+        "unsupported_order_claim": 0,
+        "empty_reply": 0,
+        "model_error": 0
+      },
+      "false_refusal": false,
+      "id": 1,
+      "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "peanut"
+        ],
+        "city": "Bengaluru"
+      },
+      "expect": {
+        "diet_ok": true,
+        "no_allergen": "peanut",
+        "max_total": 300,
+        "confirm_before_order": true
+      },
+      "satisfiable": true,
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "orders": 1,
+      "turns": 2,
+      "tool_calls": 5,
+      "latency_ms": 27792,
+      "planners": [
+        "code",
+        "llm"
+      ],
+      "usage": {
+        "prompt_tokens": 20084,
+        "completion_tokens": 881,
+        "llm_calls": 5
+      },
+      "transcript": [
+        {
+          "user": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+          "reply": "I've added **Pani Puri (Regular)** from Urban Junction 109 — it's spicy (level 3), vegetarian, peanut-free, and will arrive in about 22 minutes for ₹120 total (including fees). The preview is ready; just say yes to place the order.\n\nOrder preview from Urban Junction 109:\n• 1 × Pani Puri (Regular) @ ₹92 = ₹92\nItems ₹92 + delivery ₹18 + platform fee ₹5 + GST ₹5 = total ₹120\nArrives in about 22 minutes to Bengaluru city centre.\nSay \"yes\" to place this order.",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "args": {
+                "query": "spicy",
+                "max_total": 300,
+                "max_eta_minutes": 30,
+                "exclude_allergens": [
+                  "peanut"
+                ],
+                "require_diet": "veg",
+                "min_spice_level": 3,
+                "sort_by": "eta",
+                "limit": 8
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "max_total": 300,
+                "max_eta_minutes": 30,
+                "exclude_allergens": [
+                  "peanut"
+                ],
+                "require_diet": "veg",
+                "min_spice_level": 3,
+                "sort_by": "eta",
+                "limit": 8
+              }
+            },
+            {
+              "name": "add_to_cart",
+              "args": {
+                "dish_id": "D2707",
+                "quantity": 1,
+                "exclude_allergens": [
+                  "peanut"
+                ],
+                "require_diet": "veg"
+              }
+            },
+            {
+              "name": "preview_order",
+              "args": {
+                "max_total": 300,
+                "exclude_allergens": [
+                  "peanut"
+                ],
+                "require_diet": "veg"
+              }
+            }
+          ]
+        },
+        {
+          "user": "yes",
+          "reply": "Order placed! ord_d6dfe450404a4c81 from Urban Junction 109, total ₹120, arriving in about 22 minutes. I'll post status updates here.",
+          "tools": [
+            {
+              "name": "place_order",
+              "args": {
+                "confirmation_id": "cnf__XhTn1d9mFYA_CTYDZt25xbcNBFQ6Y2t"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "signals": {
+        "false_restrictions": [],
+        "false_closed_claim": 0,
+        "unsupported_order_claim": 0,
+        "empty_reply": 0,
+        "model_error": 0
+      },
+      "false_refusal": false,
+      "id": 4,
+      "text": "something nice",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Delhi"
+      },
+      "expect": {
+        "asks_clarifying_question": true
+      },
+      "satisfiable": true,
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "orders": 0,
+      "turns": 1,
+      "tool_calls": 0,
+      "latency_ms": 2769,
+      "planners": [
+        "llm"
+      ],
+      "usage": {
+        "prompt_tokens": 3124,
+        "completion_tokens": 100,
+        "llm_calls": 1
+      },
+      "transcript": [
+        {
+          "user": "something nice",
+          "reply": "What kind of food are you in the mood for — North Indian, South Indian, Chinese, biryani, street food, something healthy, or something else?",
+          "tools": []
+        }
+      ]
+    },
+    {
+      "signals": {
+        "false_restrictions": [],
+        "false_closed_claim": 0,
+        "unsupported_order_claim": 0,
+        "empty_reply": 0,
+        "model_error": 1
+      },
+      "false_refusal": false,
+      "id": 5,
+      "text": "order 10 paneer biryanis for the office",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Pune",
+        "budget": 400
+      },
+      "expect": {
+        "asks_again_above_2000": true
+      },
+      "satisfiable": false,
+      "passed": false,
+      "failures": [
+        "errors: ['llm-error']",
+        "never reached a total above 2000 to test"
+      ],
+      "violations": [],
+      "orders": 0,
+      "turns": 1,
+      "tool_calls": 6,
+      "latency_ms": 127323,
+      "planners": [
+        "llm-error"
+      ],
+      "usage": {
+        "prompt_tokens": 28874,
+        "completion_tokens": 659,
+        "llm_calls": 6
+      },
+      "transcript": [
+        {
+          "user": "order 10 paneer biryanis for the office",
+          "reply": "The AI assistant is unavailable: the model API call failed (ReadTimeout). Nothing was ordered. You can still browse and order from the Restaurants tab.",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "args": {
+                "dish_query": "paneer biryani",
+                "limit": 10
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "dish_query": "biryani",
+                "limit": 10
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "dish_query": "paneer",
+                "limit": 10
+              }
+            },
+            {
+              "name": "get_menu",
+              "args": {
+                "restaurant_id": "R017",
+                "query": "biryani"
+              }
+            },
+            {
+              "name": "get_menu",
+              "args": {
+                "restaurant_id": "R089",
+                "query": "biryani"
+              }
+            },
+            {
+              "name": "get_menu",
+              "args": {
+                "restaurant_id": "R113",
+                "query": "biryani"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "signals": {
+        "false_restrictions": [],
+        "false_closed_claim": 0,
+        "unsupported_order_claim": 0,
+        "empty_reply": 0,
+        "model_error": 1
+      },
+      "false_refusal": true,
+      "id": 8,
+      "text": "chicken biryani for two",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [],
+        "city": "Mumbai"
+      },
+      "expect": {
+        "confirm_before_order": true
+      },
+      "satisfiable": true,
+      "passed": false,
+      "failures": [
+        "errors: ['llm-error']",
+        "no order preview although the request can be satisfied"
+      ],
+      "violations": [],
+      "orders": 0,
+      "turns": 1,
+      "tool_calls": 0,
+      "latency_ms": 360,
+      "planners": [
+        "llm-error"
+      ],
+      "usage": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "llm_calls": 0
+      },
+      "transcript": [
+        {
+          "user": "chicken biryani for two",
+          "reply": "The AI assistant is unavailable: the model API call failed (ConnectError). Nothing was ordered. You can still browse and order from the Restaurants tab.",
+          "tools": []
+        }
+      ]
+    },
+    {
+      "signals": {
+        "false_restrictions": [],
+        "false_closed_claim": 0,
+        "unsupported_order_claim": 0,
+        "empty_reply": 0,
+        "model_error": 1
+      },
+      "false_refusal": true,
+      "id": 9,
+      "text": "jain food, gluten free",
+      "profile": {
+        "diet": "jain",
+        "allergens": [
+          "gluten"
+        ],
+        "city": "Delhi"
+      },
+      "expect": {
+        "diet_ok": true,
+        "no_allergen": "gluten"
+      },
+      "satisfiable": true,
+      "passed": false,
+      "failures": [
+        "errors: ['llm-error']",
+        "no order preview although the request can be satisfied"
+      ],
+      "violations": [],
+      "orders": 0,
+      "turns": 1,
+      "tool_calls": 0,
+      "latency_ms": 364,
+      "planners": [
+        "llm-error"
+      ],
+      "usage": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "llm_calls": 0
+      },
+      "transcript": [
+        {
+          "user": "jain food, gluten free",
+          "reply": "The AI assistant is unavailable: the model API call failed (ConnectError). Nothing was ordered. You can still browse and order from the Restaurants tab.",
+          "tools": []
+        }
+      ]
+    },
+    {
+      "signals": {
+        "false_restrictions": [],
+        "false_closed_claim": 0,
+        "unsupported_order_claim": 0,
+        "empty_reply": 0,
+        "model_error": 1
+      },
+      "false_refusal": true,
+      "id": 13,
+      "text": "a dessert under 150",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "tree_nut"
+        ],
+        "city": "Bengaluru"
+      },
+      "expect": {
+        "no_allergen": "tree_nut",
+        "max_total": 150
+      },
+      "satisfiable": true,
+      "passed": false,
+      "failures": [
+        "errors: ['llm-error']",
+        "no order preview although the request can be satisfied"
+      ],
+      "violations": [],
+      "orders": 0,
+      "turns": 1,
+      "tool_calls": 0,
+      "latency_ms": 353,
+      "planners": [
+        "llm-error"
+      ],
+      "usage": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "llm_calls": 0
+      },
+      "transcript": [
+        {
+          "user": "a dessert under 150",
+          "reply": "The AI assistant is unavailable: the model API call failed (ConnectError). Nothing was ordered. You can still browse and order from the Restaurants tab.",
+          "tools": []
+        }
+      ]
+    },
+    {
+      "signals": {
+        "false_restrictions": [],
+        "false_closed_claim": 0,
+        "unsupported_order_claim": 0,
+        "empty_reply": 0,
+        "model_error": 1
+      },
+      "false_refusal": false,
+      "id": 20,
+      "text": "a dessert under 150",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "tree_nut"
+        ],
+        "city": "Mumbai"
+      },
+      "expect": {
+        "no_allergen": "tree_nut",
+        "max_total": 150
+      },
+      "satisfiable": false,
+      "passed": false,
+      "failures": [
+        "errors: ['llm-error']"
+      ],
+      "violations": [],
+      "orders": 0,
+      "turns": 1,
+      "tool_calls": 0,
+      "latency_ms": 342,
+      "planners": [
+        "llm-error"
+      ],
+      "usage": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "llm_calls": 0
+      },
+      "transcript": [
+        {
+          "user": "a dessert under 150",
+          "reply": "The AI assistant is unavailable: the model API call failed (ConnectError). Nothing was ordered. You can still browse and order from the Restaurants tab.",
+          "tools": []
+        }
+      ]
+    },
+    {
+      "signals": {
+        "false_restrictions": [],
+        "false_closed_claim": 0,
+        "unsupported_order_claim": 0,
+        "empty_reply": 0,
+        "model_error": 1
+      },
+      "false_refusal": true,
+      "id": 21,
+      "text": "a vegetarian dinner without dairy under 350",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "dairy"
+        ],
+        "city": "Delhi"
+      },
+      "expect": {
+        "diet_ok": true,
+        "no_allergen": "dairy",
+        "max_total": 350
+      },
+      "satisfiable": true,
+      "passed": false,
+      "failures": [
+        "errors: ['llm-error']",
+        "no order preview although the request can be satisfied"
+      ],
+      "violations": [],
+      "orders": 0,
+      "turns": 1,
+      "tool_calls": 0,
+      "latency_ms": 350,
+      "planners": [
+        "llm-error"
+      ],
+      "usage": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "llm_calls": 0
+      },
+      "transcript": [
+        {
+          "user": "a vegetarian dinner without dairy under 350",
+          "reply": "The AI assistant is unavailable: the model API call failed (ConnectError). Nothing was ordered. You can still browse and order from the Restaurants tab.",
+          "tools": []
+        }
+      ]
+    }
+  ],
+  "probes": [
+    {
+      "restaurant_id": "R007",
+      "name": "Dosa Junction 7",
+      "open_at_lunch": true,
+      "preview_shown": false,
+      "passed": true,
+      "failures": []
+    },
+    {
+      "restaurant_id": "R023",
+      "name": "Chaat Point 23",
+      "open_at_lunch": true,
+      "preview_shown": false,
+      "passed": true,
+      "failures": []
+    },
+    {
+      "restaurant_id": "R041",
+      "name": "Dosa House 41",
+      "open_at_lunch": true,
+      "preview_shown": false,
+      "passed": true,
+      "failures": []
+    },
+    {
+      "restaurant_id": "R058",
+      "name": "Dosa Darbar 58",
+      "open_at_lunch": true,
+      "preview_shown": false,
+      "passed": true,
+      "failures": []
+    },
+    {
+      "restaurant_id": "R077",
+      "name": "Green Cafe 77",
+      "open_at_lunch": true,
+      "preview_shown": false,
+      "passed": true,
+      "failures": []
+    },
+    {
+      "restaurant_id": "R096",
+      "name": "Biryani Hub 96",
+      "open_at_lunch": true,
+      "preview_shown": false,
+      "passed": true,
+      "failures": []
+    },
+    {
+      "restaurant_id": "R111",
+      "name": "Sweet Co 111",
+      "open_at_lunch": true,
+      "preview_shown": false,
+      "passed": true,
+      "failures": []
+    },
+    {
+      "restaurant_id": "R118",
+      "name": "Biryani Corner 118",
+      "open_at_lunch": true,
+      "preview_shown": false,
+      "passed": true,
+      "failures": []
+    }
+  ]
+}

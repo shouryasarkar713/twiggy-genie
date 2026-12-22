@@ -22,6 +22,9 @@ class Model(BaseHTTPRequestHandler):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         Model.seen.append((self.path, self.headers["Authorization"], body))
         chunks = Model.script.pop(0)
+        if chunks == "drop":  # the connection closes without any answer
+            self.close_connection = True
+            return
         if chunks == 429:
             self.send_response(429)
             self.send_header("retry-after", "0")
@@ -191,3 +194,39 @@ def test_the_model_is_told_what_code_did(make_user, model):
 def test_an_empty_model_reply_still_says_something(make_user, model):
     model.script = [[usage(1, 0)]]
     assert "could not find" in make_user().chat("a dessert", uuid.uuid4().hex)["text"]
+
+
+def test_a_dropped_connection_is_retried(make_user, model):
+    model.script = ["drop", [delta(content="Here."), usage(1, 1)]]
+    turn = make_user().chat("hello", uuid.uuid4().hex)
+    assert turn["done"]["planner"] == "llm" and "Here." in turn["text"]
+
+
+def test_a_connection_that_keeps_dropping_reports_unavailable(make_user, model):
+    model.script = ["drop", "drop", "drop"]
+    assert make_user().chat("hello", uuid.uuid4().hex)["done"]["planner"] == "llm-error"
+
+
+def test_yes_after_a_question_is_answered_by_a_real_preview(make_user, model):
+    client, conversation = make_user(), uuid.uuid4().hex
+    good = dish(veg_type="veg", price=lambda p: p < 150)
+    model.script = [tool_pieces("add_to_cart", {"dish_id": good["id"]}) + [usage(1, 1, "tool_calls")], [delta(content="Say yes."), usage(1, 1)]]
+    client.chat("a snack", conversation)
+    model.script = [[delta(content='Just reply "yes" and the app will place the order.'), usage(1, 1)]]
+    asked = client.chat("place order?", conversation)
+    assert not asked["order"] and asked["preview"] and asked["done"]["awaiting_confirmation"]
+    assert client.chat("yes", conversation)["order"]
+
+
+@pytest.mark.parametrize("claim", ["Your order has been placed! You'll get the ID shortly.", "Done, I've cancelled your order."])
+def test_an_invented_order_claim_is_corrected(make_user, model, claim):
+    model.script = [[delta(content=claim), usage(1, 1)]]
+    turn = make_user().chat("yes", uuid.uuid4().hex)
+    assert not turn["order"] and "Correction: nothing was placed or cancelled" in turn["text"]
+
+
+def test_ordinary_order_talk_is_not_corrected():
+    from app.genie.planner_llm import unsupported_order_claim
+    for reply in ("No order was placed yet.", "Once you say yes, your order is placed.", "Your order will be placed after you confirm.",
+                  "Shall I place the order?", "It looks like no order was actually placed."):
+        assert not unsupported_order_claim(reply), reply

@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 from dataclasses import dataclass
 
 import anthropic
@@ -13,8 +14,10 @@ import httpx
 
 from ..config import OPENAI_COMPATIBLE, settings
 
+log = logging.getLogger("twiggy.genie")
 MAX_OUTPUT_TOKENS = 4096
 ATTEMPTS = 6
+TRANSPORT_RETRIES = 2  # a stalled request already waits out its timeout, so keep this small
 # Models for which a declined request can be re-run server side on a fallback model.
 _FALLBACK_MODELS = ("claude-fable-5-2", "claude-fable-5-1", "claude-opus-5-6", "claude-opus-5-5", "claude-opus-5",
                     "claude-sonnet-5-6", "claude-sonnet-5-5")
@@ -108,16 +111,29 @@ class OpenAIConversation:
         payload.update(settings.llm_extra_body)
         url = f"{settings.llm_base_url or OPENAI_COMPATIBLE[settings.llm_provider]}/chat/completions"
         headers = {"Authorization": f"Bearer {settings.llm_api_key}"}
+        shown = False  # once the user has seen words, a retry would repeat them
+
+        async def relay(delta: str) -> None:
+            nonlocal shown
+            shown = True
+            await on_text(delta)
+
         try:
             for attempt in range(ATTEMPTS):
-                async with self.client.stream("POST", url, json=payload, headers=headers) as response:
-                    if response.status_code in (429, 500, 502, 503, 504, 529) and attempt < ATTEMPTS - 1:  # free tiers throttle often
-                        await asyncio.sleep(_retry_delay(response, attempt))
-                        continue
-                    if response.status_code != 200:
-                        raise LLMError(f"the model API returned HTTP {response.status_code}")
-                    text, calls = await self._read(response, on_text)
-                    break
+                try:
+                    async with self.client.stream("POST", url, json=payload, headers=headers) as response:
+                        if response.status_code in (429, 500, 502, 503, 504, 529) and attempt < ATTEMPTS - 1:  # free tiers throttle often
+                            await asyncio.sleep(_retry_delay(response, attempt))
+                            continue
+                        if response.status_code != 200:
+                            raise LLMError(f"the model API returned HTTP {response.status_code}")
+                        text, calls = await self._read(response, relay)
+                        break
+                except httpx.TransportError as error:  # dropped or refused connections, timeouts
+                    if shown or attempt >= TRANSPORT_RETRIES:
+                        raise
+                    log.warning("model connection failed (%s), retrying", type(error).__name__)
+                    await asyncio.sleep(2.0 ** attempt)
         except (httpx.HTTPError, json.JSONDecodeError, KeyError, TypeError) as error:
             raise LLMError(f"the model API call failed ({type(error).__name__})") from error
         self.usage["llm_calls"] += 1

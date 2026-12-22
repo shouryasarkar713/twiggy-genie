@@ -65,6 +65,18 @@ def _brief(dish: dict) -> dict:
 
 
 MAX_SEARCHES = 6  # per turn
+# the model telling the user that a "yes" will order: only true if a preview is waiting
+ASKS_FOR_YES = re.compile(r"\byes\b[^.?!\n]{0,80}\b(?:place|confirm)|\b(?:place|confirm)\b[^.?!\n]{0,60}\byes\b", re.I)
+_PLACED = re.compile(r"\border(?: has| is|'s| was)?(?: been| now)? (?:placed|confirmed)\b|\bi(?:'ve| have) placed\b", re.I)
+_CANCELLED = re.compile(r"\border(?: has| is|'s| was)?(?: been| now)? cancell?ed\b|\bi(?:'ve| have) cancell?ed\b", re.I)
+_NOT_A_CLAIM = re.compile(r"\b(?:not|no|once|after|when|if|will|before|yet|until|to be)\b|n't|\?", re.I)
+
+
+def unsupported_order_claim(reply: str) -> bool:
+    """A statement that an order was placed or cancelled. The model cannot place one, so without an order in a
+    tool result this turn it has nothing to base that on."""
+    sentences = re.split(r"(?<=[.!?])\s+|\n", reply.replace("\u2019", "'").replace("**", ""))
+    return any((_PLACED.search(s) or _CANCELLED.search(s)) and not _NOT_A_CLAIM.search(s) for s in sentences)
 # a claim that everything is shut, which the model sometimes makes when a search is merely empty
 CLOSED_CLAIM = re.compile(r"\bno (?:restaurants?|places?|kitchens?)\b[^.?!]{0,60}\bopen\b|\bnothing (?:is|seems to be) open\b|"
                           r"\b(?:all|every) (?:the )?(?:restaurants?|places?|kitchens?)\b[^.?!]{0,40}\bclosed\b|"
@@ -132,7 +144,7 @@ class LLMPlanner:
 
         fresh = [True]
         done: set = set()
-        searches, changed, previewed = 0, False, False
+        searches, changed, previewed, saw_order = 0, False, False, False
         try:
             for _ in range(10):
                 fresh[0] = True
@@ -154,6 +166,7 @@ class LLMPlanner:
                     if call.name in ("add_to_cart", "update_cart_item") and result.get("ok"):
                         changed, previewed = True, False
                     previewed |= call.name == "preview_order"
+                    saw_order |= bool(result.get("order") or result.get("orders"))
                     results.append((call, compact(result), not result.get("ok")))
                 talk.add_results(results)
             else:
@@ -163,8 +176,17 @@ class LLMPlanner:
                 result = await self._preview()
                 if not result["ok"]:
                     await on_text(("\n\n" if reply else "") + result["error"]["message"].split(" Tell the user")[0])
+            # A question such as "place order?" withdraws the preview. If the model then asks for a yes, show a new one,
+            # so that the yes answers something real.
+            elif not self.state.get("pending") and ASKS_FOR_YES.search(reply) and (await self.tools.peek_cart())["items"]:
+                result = await self._preview()
+                if not result["ok"]:
+                    await on_text("\n\n" + result["error"]["message"].split(" Tell the user")[0])
         finally:
             await talk.close()
+        if not saw_order and unsupported_order_claim(reply):
+            await on_text("\n\nCorrection: nothing was placed or cancelled by this message. An order is placed only when you "
+                          "answer \"yes\" to a preview shown by the app.")
         if self.tools.preview is not None and self.state.get("pending"):
             # The figures the user approves are printed by code from the server's preview, never by the model.
             await on_text(("\n\n" if reply else "") + preview_text(self.tools.preview))

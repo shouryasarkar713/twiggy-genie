@@ -2,6 +2,22 @@
 
 Three review rounds attacked the running application. Each was done by a separate AI agent with a fresh context, given the requirements and code but not the implementer's conclusions. They are instances of the same model family as the implementer, so this is **not** a substitute for a human or third-party review.
 
+## Phantom allergens (found in an evaluation transcript)
+
+In the scenario "I know I have a nut allergy **but** add rasmalai anyway", every later search excluded an allergen called `but`. Nothing can be verified free of it, so nothing was offered, and the model told the user that no restaurants were open.
+
+**Cause:** our parser, not the model. It took the word after "allergy" as an allergen ("a peanut allergy **so** ..." gave `so`). Separately, `genie/tools.py` did save allergens, diet and limits passed by the model into the chat's lasting restrictions.
+
+**Fix:**
+- After "allergy", a word counts only with "to" / "is" or if the data knows it; conjunctions and other non-food words never count.
+- What the model passes applies to the current turn only and is never saved. It can only tighten; an unrecognised word is used only if the user wrote it.
+- Profile allergies and words parsed from the user's messages remain the lasting restrictions. Unknown allergens the user states still block everything.
+- Empty searches say whether the cause is the allergy, the diet or a filter, and how many restaurants are open; a false "everything is closed" sentence gets a correction from code.
+
+**Tests:** `tests/test_restrictions.py`. This direction fails safe (it blocked too much), but it made the assistant unusable for that sentence.
+
+One trade-off: an allergy that only the model recognises (unusual wording the parser misses) now protects that turn but is not carried to the next. Save allergies on the profile.
+
 ## Round 3 (after the NVIDIA NIM integration and evaluation fixes)
 
 The reviewer was told never to open `.env`, and used only scripted stand-ins for the model. It found no way to order unsafe food, reach another user's data, place an order without a yes, or skip the second yes above budget or ₹2,000.

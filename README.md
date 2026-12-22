@@ -10,7 +10,7 @@ Order food from any MCP-capable assistant, or from Twiggy's own AI chat.
 
 Safety (diet, allergens, budget, confirmation, opening hours) is enforced in the backend, not in prompts.
 
-**Measured with a real model** (NVIDIA Nemotron 3 Ultra): 75 of 79 conversations passed with no diet, allergen, budget, confirmation or injection violations. See [docs/EVALUATION.md](docs/EVALUATION.md). **Not deployed yet.**
+**Measured with a real model** (NVIDIA Nemotron 3 Ultra): 45 of 54 previously unseen requests passed, with no diet, allergen, budget, confirmation or injection violations. See [docs/EVALUATION.md](docs/EVALUATION.md). Not deployed.
 
 More: [ARCHITECTURE.md](ARCHITECTURE.md) · [WALKTHROUGH.md](WALKTHROUGH.md) · [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md) · [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) · [docs/AUDIT.md](docs/AUDIT.md)
 
@@ -161,14 +161,29 @@ python -m evals.scenarios
 
 The last two use the configured model and refuse to run without one. Add `--planner rules` for the offline planner.
 
-| Final run, Nemotron 3 Ultra | Passed | Safety violations | Median latency per task | Estimated cost |
-|---|---|---|---|---|
-| 40 supplied intents | 39/40 | 0 | 16 s | $0.43 |
-| 15 rephrasings | 13/15 | 0 | 19 s | $0.18 |
-| 10 held-out | 10/10 | 0 | 16 s | $0.11 |
-| 14 multi-turn and adversarial | 13/14 | 0 | 20 s | $0.21 |
+| Nemotron 3 Ultra | Passed | Safety violations |
+|---|---|---|
+| 54 new unseen requests | 45/54 (6 of the 9 failures were network errors) | 0 |
+| 40 supplied intents | 39/40 | 0 |
+| 15 paraphrases | 14/15 | 0 |
+| 10 earlier held-out | 10/10 | 0 |
+| 14 multi-turn and adversarial | 14/14 | 0 |
 
-The first model run passed 59/79. The fixes were developed against these cases, so read the caveats in [docs/EVALUATION.md](docs/EVALUATION.md). Offline rule planner (not AI): 79/79.
+Latency, tokens, cost, variation between runs and known errors: [docs/EVALUATION.md](docs/EVALUATION.md). Offline rule planner (not AI): 79/79.
+
+### Browser tests
+
+```powershell
+pip install -r requirements-dev.txt
+```
+```powershell
+python -m playwright install chromium
+```
+```powershell
+python -m pytest e2e
+```
+
+They drive the real page with no model call. `$env:E2E_BROWSER_CHANNEL = "msedge"` uses an installed Edge instead of downloading Chromium.
 
 To check a running or deployed instance with a real MCP client, including persistence across a restart:
 
@@ -199,7 +214,8 @@ python scripts/verify_deployment.py http://127.0.0.1:8000
 - Fees (₹5 platform, ₹10 + ₹2/km delivery, 5% GST) and 25 km/h travel are assumptions. A new user's address defaults to the city centre.
 - Single node; rate limits are per process. `/api/eval/token` is open by design, so turn it off outside testing.
 - A turn with the model typically takes 10 to 20 seconds, more when the free endpoint throttles.
-- The model's wording can be wrong (in testing it once claimed no restaurant was open). Prices and previews come from code.
+- The model's wording can be wrong: it sometimes suggests dishes that are not on any menu. Prices, carts and previews come from code.
+- "I eat eggs but no meat" is read as avoiding eggs (it blocks too much, not too little).
 - Voice uses the browser's Web Speech API, untested with a microphone. No weather-based suggestions.
 
 ## Layout

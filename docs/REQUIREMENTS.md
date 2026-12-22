@@ -8,7 +8,7 @@
 | M1 profile (address, diet, allergens, budget) | a field is ignored when ordering | `services/users.py`, `orders._snapshot` | `test_api.py`, `test_mcp.py` |
 | M1 per-user isolation | one user reads or changes another's cart or order | every service takes the authenticated user | `test_mcp.py`, `test_api.py` |
 | M2 search filters and ETA | wrong filter, ETA not prep + travel | `services/catalog.py`, `pricing.py` | `test_api.py` |
-| M2 lifecycle and simulator | status skips or never advances | `services/orders.py` | `test_api.py`, browser check |
+| M2 lifecycle and simulator | status skips or never advances | `services/orders.py` | `test_api.py`, `e2e/test_app.py` |
 | M2 closed restaurants | an order is accepted | `pricing.is_open`, `clock.py`, cart, preview, place | `test_opening_hours.py`, `test_mcp.py` |
 | M3 eight tools, typed schemas | tool or schema missing | `mcp_server.py`, `schemas.py` | `test_mcp.py`, Inspector |
 | M3 per-user bearer auth | call succeeds without a valid token | `MCPEndpoint` | `test_mcp.py` |
@@ -23,12 +23,13 @@
 | M5 ask again above ₹2,000 | one call places it | `orders.place` | `test_mcp.py` |
 | M5 injected instructions | restaurant text changes behaviour | descriptions withheld | `test_mcp.py`, 8 eval probes |
 | M6 eval over 25+ intents | missing metrics or invented numbers | `evals/run.py`, `scenarios.py` | model and offline reports in `evals/reports/` |
-| G1 streaming and trace | | `agent.run_turn`, `web/app.js` | browser check |
+| Web page end to end | a user flow breaks in the browser | `web/` | `e2e/` (Playwright; no real model) |
+| G1 streaming and trace | | `agent.run_turn`, `web/app.js` | `e2e/test_app.py` |
 | G2 "my usual" | | `planner_rules.usual` | code only |
-| G3 live tracking | | `/api/orders/{id}/events` | browser check |
+| G3 live tracking | | `/api/orders/{id}/events` | `e2e/test_app.py` |
 | Bonus voice | | `web/app.js` (Web Speech) | not tested |
 | Bonus Hinglish | | `genie/nlu.py` | a few phrases in tests and evals |
-| Bonus group orders | | `services/groups.py` | `test_api.py`, partial browser check |
+| Bonus group orders | | `services/groups.py` | `test_api.py`; in the browser checked by hand only |
 | Bonus time of day | | `planner_rules.py` | code only |
 | Bonus weather | | not built | |
 | Docker | image does not build or run | `Dockerfile`, `compose.yaml` | CI job `docker` |
