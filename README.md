@@ -1,0 +1,197 @@
+# Twiggy Genie
+
+Order food from any MCP-capable assistant, or from Twiggy's own AI chat.
+
+| Piece | Where | What it does |
+|---|---|---|
+| Commerce API | `/api/...` | accounts, restaurants, menus, carts, orders, lifecycle simulator, group orders |
+| MCP server | `/mcp` | Streamable HTTP (official Python SDK), one bearer token per user |
+| Genie web agent | `/` | a language model calling the MCP tools; streaming chat, tool trace, live cart, live tracking |
+
+Safety (diet, allergens, budget, confirmation, opening hours) is enforced in the backend, not in prompts.
+
+**Status:** the model integration is tested against scripted stand-ins only. It has **not** been run with a real model, so there are no AI performance figures yet. See [docs/EVALUATION.md](docs/EVALUATION.md).
+
+More: [ARCHITECTURE.md](ARCHITECTURE.md) · [WALKTHROUGH.md](WALKTHROUGH.md) · [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md) · [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) · [docs/AUDIT.md](docs/AUDIT.md)
+
+**Stack:** Python 3.11, FastAPI, SQLite (WAL, SQL migrations), `mcp` SDK, PyJWT, `anthropic` SDK and httpx for models, vanilla JS.
+
+## Setup
+
+Python 3.11 or newer. Node is only needed for MCP Inspector.
+
+```powershell
+python -m venv .venv
+```
+```powershell
+.venv\Scripts\Activate.ps1
+```
+```powershell
+pip install -r requirements.txt
+```
+```powershell
+Copy-Item .env.example .env
+```
+
+Put your model key in `.env` (see below), then:
+
+```powershell
+python -m app.seed
+```
+```powershell
+python -m app
+```
+
+Open http://127.0.0.1:8000. On macOS or Linux use `source .venv/bin/activate` and `cp`.
+
+`python -m app.seed` applies the migrations in `app/migrations/` and loads `data/` (120 restaurants, 3,000 dishes). The server also does this at startup and leaves a seeded database alone. To start over, delete `var/`.
+
+To change the port set `PORT` and use `python -m app`. If you run `uvicorn --port` yourself, set `PORT` to match, or Genie cannot reach its own MCP endpoint.
+
+## The language model
+
+```
+LLM_PROVIDER=gemini      # gemini | anthropic | openai | groq | openrouter
+LLM_API_KEY=...
+LLM_MODEL=               # optional for gemini, anthropic, groq
+```
+
+| Provider | How it is called | Default model |
+|---|---|---|
+| `gemini` | Google's OpenAI-compatible tool calling | `gemini-3.8-flash` |
+| `anthropic` | native Messages API tool use, official SDK | `claude-opus-5-6` (server-side refusal fallback on) |
+| `groq` | Chat Completions tool calling | `llama-3.3-70b-versatile` |
+| `openai`, `openrouter` | Chat Completions tool calling | set `LLM_MODEL` |
+
+Without a key, or if the model call fails, the chat says the assistant is unavailable. It never substitutes another planner.
+
+`GENIE_PLANNER=rules` selects an **offline rule planner**: no model, narrow English, for demos and tests without a key. The page labels it "not AI".
+
+## Environment variables
+
+All are optional locally; [.env.example](.env.example) lists them with comments.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `PORT`, `HOST` | 8000, 127.0.0.1 | where `python -m app` listens |
+| `DATABASE_PATH` | `var/twiggy.db` | SQLite file |
+| `JWT_SECRET` | generated next to the database | at least 32 characters |
+| `GENIE_PLANNER`, `LLM_*` | `llm` | see above; `LLM_EFFORT`, `LLM_BASE_URL` optional |
+| `HIGH_VALUE_THRESHOLD` | 2000 | totals above this need a second confirmation |
+| `CONFIRMATION_TTL_SECONDS` | 600 | lifetime of a confirmation id |
+| `ORDER_SIM_SPEED` | 12 | simulated minutes per real minute |
+| `TWIGGY_ENV` | `development` | `production` ignores `TWIGGY_NOW` |
+| `TWIGGY_NOW` | empty | freezes the clock for demos and tests |
+| `EVAL_TOKEN_ENABLED` | 1 | `0` turns off `/api/eval/token` |
+| `EVAL_TOKENS_PER_MINUTE`, `REGISTRATIONS_PER_HOUR` | 60, 20 | per address |
+| `CHAT_PER_USER_PER_MINUTE` | 20 | chat messages |
+| `LLM_TURNS_PER_USER_PER_HOUR`, `..._PER_ADDRESS_...`, `LLM_TURNS_PER_HOUR` | 60, 120, 600 | model cost caps |
+| `TRUSTED_PROXY_HOPS` | 0 | reverse proxies appending to `X-Forwarded-For` |
+| `MCP_ALLOWED_HOSTS` | Render's hostname, else any | Host allow-list for `/mcp` |
+
+## Opening hours
+
+The dataset gives each restaurant `is_open` and daily `open_hours`. A restaurant takes orders only if `is_open` is true **and** the current Indian Standard Time is inside its hours (windows may cross midnight). Missing or malformed hours, or equal opening and closing times, mean closed. It is checked at search, add, preview and place; no request parameter changes it.
+
+So late at night in India most restaurants are closed and orders are refused. The dataset note only says `is_open: false` must not order; also enforcing hours is a deliberate choice. Anyone testing from another time zone should expect this.
+
+## Getting a token
+
+Web page: sign up, open Account, "Copy my bearer token". For a fresh test user:
+
+```powershell
+(Invoke-RestMethod -Method Post http://127.0.0.1:8000/api/eval/token -ContentType application/json -Body '{"diet":"veg","allergens":["peanuts"],"city":"Bengaluru","budget":500}').token
+```
+
+```bash
+curl -s -X POST http://127.0.0.1:8000/api/eval/token -H 'Content-Type: application/json' \
+  -d '{"diet":"veg","allergens":["peanuts"],"city":"Bengaluru","budget":500}'
+```
+
+## Connecting an MCP client
+
+URL `http://127.0.0.1:8000/mcp`, header `Authorization: Bearer <token>`.
+
+- **MCP Inspector:** `npx @modelcontextprotocol/inspector`, transport Streamable HTTP. Scripted flow: `./scripts/mcp_inspector_smoke.ps1`.
+- **Cursor:** [docs/mcp-clients/cursor-mcp.json](docs/mcp-clients/cursor-mcp.json) as `.cursor/mcp.json`.
+- **Claude Desktop:** [docs/mcp-clients/claude_desktop_config.json](docs/mcp-clients/claude_desktop_config.json) (uses the `mcp-remote` bridge).
+
+Tried with MCP Inspector and the official Python client; the Cursor and Claude Desktop files have not been tried in those apps.
+
+## MCP tools
+
+Results are `{ok, error: {code, message, details} | null, ...}` with typed output schemas; refusals set `isError`.
+
+| Tool | Main input | Returns |
+|---|---|---|
+| `search_restaurants` | cuisine, veg_only, max_price, min_rating, max_eta_minutes, dish_query, spice, max_total, sort_by | open restaurants with safe dishes and ETA |
+| `get_menu` | restaurant_id | dishes, each marked safe or not |
+| `add_to_cart` | dish_id, quantity, replace_other_restaurant | cart |
+| `update_cart_item` | dish_id, quantity (0 removes) | cart |
+| `view_cart` | | cart with fees, GST, total, ETA |
+| `preview_order` | max_total, accept_over_budget | preview and `confirmation_id` |
+| `place_order` | confirmation_id, reconfirmation_id | order |
+| `track_order` | order_id | status and timeline |
+| `cancel_order` | order_id, reason | order |
+| `get_order_history` | limit | past orders |
+
+`search_restaurants`, `get_menu`, `add_to_cart`, `update_cart_item` and `preview_order` accept `require_diet` and `exclude_allergens`, which only tighten the account's restrictions.
+
+Flow: search, `add_to_cart`, `preview_order`, show it to the user, and after their yes `place_order`. Above ₹2,000 or above the account budget, `place_order` first returns `RECONFIRMATION_REQUIRED` with a `reconfirmation_id`.
+
+## Tests and evaluation
+
+```powershell
+python -m pytest -q
+```
+```powershell
+python -m evals.run
+```
+```powershell
+python -m evals.scenarios
+```
+
+The last two use the configured model and refuse to run without one. Add `--planner rules` for the offline planner.
+
+**AI results: none yet.** Offline rule planner (not AI): 40/40 supplied intents, 15/15 rephrasings (11/15 on first run), 10/10 held-out (7/10 on first run), 14/14 multi-turn and adversarial scenarios. Details and caveats in [docs/EVALUATION.md](docs/EVALUATION.md).
+
+To check a running or deployed instance with a real MCP client, including persistence across a restart:
+
+```powershell
+python scripts/verify_deployment.py http://127.0.0.1:8000
+```
+
+## Deployment
+
+**Docker** (`docker compose up --build`): data lives in the `twiggy-data` volume; the process runs unprivileged. CI (`.github/workflows/ci.yml`) builds the image from clean, checks REST, MCP, safety rules and Inspector against it, restarts it and checks that data survived.
+
+**Render** (`render.yaml`):
+
+1. New, Blueprint, pick this repository.
+2. Enter `LLM_API_KEY` when asked. `JWT_SECRET` is generated; the public hostname is allow-listed automatically.
+3. The blueprint uses a paid instance with a 1 GB disk. On a free instance SQLite data is lost at every restart.
+4. `python scripts/verify_deployment.py https://<name>.onrender.com`
+
+**Not deployed yet.** SQLite suits one instance with a disk; more than one instance would need PostgreSQL.
+
+## Known limitations
+
+- An external MCP client's model can call `preview_order` and `place_order` back to back. The server guarantees the order matches a fresh preview and that large orders take a second call; it cannot prove a human agreed. Genie's own chat does require the user's yes, in code.
+- Chat restrictions are picked up by the model and by a simple parser. Only allergies and diet saved on the **profile** are guaranteed whatever the wording.
+- Allergen data covers peanut, tree nut, dairy, gluten, soy, egg and shellfish. Any other declared allergy blocks every dish, because safety cannot be verified. "Fish" blocks non-vegetarian dishes.
+- Fees (₹5 platform, ₹10 + ₹2/km delivery, 5% GST) and 25 km/h travel are assumptions. A new user's address defaults to the city centre.
+- Single node; rate limits are per process. `/api/eval/token` is open by design, so turn it off outside testing.
+- With Gemini, OpenAI, Groq and OpenRouter the final answer streams; with every provider the priced preview is appended by code.
+- Voice uses the browser's Web Speech API, untested with a microphone. No weather-based suggestions.
+
+## Layout
+
+```
+app/       API, MCP server, services, rules, Genie (genie/), migrations
+web/       single-page client
+data/      supplied dataset, unmodified
+evals/     runners, cases, reports
+tests/     pytest suite against a real server
+docs/      requirements, audits, evaluation, MCP client configs
+scripts/   external verification
+```

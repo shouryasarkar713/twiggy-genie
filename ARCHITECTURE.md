@@ -1,0 +1,125 @@
+# Architecture
+
+## Components
+
+```mermaid
+flowchart LR
+  W[Web page] -- REST + SSE --> A[FastAPI]
+  X[Claude / Cursor / Inspector] -- Streamable HTTP, bearer --> M[/mcp/]
+  W -- chat SSE --> G[Genie agent]
+  G -- MCP client, user's token --> M
+  G -- tool calling --> L[Model: Gemini, Claude, OpenAI-compatible]
+  A --> S[Services: users, catalog, cart, orders, groups]
+  M --> S
+  S --> R[rules.py, pricing.py, clock.py]
+  S --> D[(SQLite)]
+  T[Simulator, 1 s tick] --> S
+```
+
+One process, one container. REST and MCP are thin adapters over the same services, so a rule cannot exist on one path and be missing on the other. Genie reaches Twiggy only through the MCP endpoint, so it has no power another assistant lacks, except that its code holds the consent gate.
+
+| Module | Responsibility |
+|---|---|
+| `services/` | business rules and transactions |
+| `rules.py` | diet and allergen decisions |
+| `pricing.py`, `clock.py` | fees, ETA, opening hours, the single source of "now" |
+| `mcp_server.py`, `api.py` | protocol adapters, authentication |
+| `limits.py` | rate and size limits, caller address |
+| `genie/agent.py` | one chat turn: consent, restrictions, planner choice |
+| `genie/llm.py` | provider adapters (tool calling, streaming, usage) |
+| `genie/planner_llm.py` | prompt, context and tool loop |
+| `genie/tools.py` | the MCP client, with code-added restrictions |
+| `genie/nlu.py` | yes/no, cancel intent, stated restrictions; also the offline planner's parser |
+
+## Data
+
+| Table | Purpose and relations |
+|---|---|
+| `restaurants` ← `dishes` ← `dish_allergens` | seeded catalogue |
+| `users` | scrypt password hash, diet, allergens, budget, address |
+| `carts` (1 per user) ← `cart_items` | one restaurant per cart; `version` only increases |
+| `confirmations` | user, cart version, snapshot hash, limits, expiry, `used_at`; reconfirm rows point to their preview |
+| `orders` ← `order_events` | item and price snapshot; `confirmation_id` UNIQUE |
+| `conversations` | agent state per user and conversation |
+| `group_orders` ← `group_items` | shared-code group carts |
+
+Migrations are SQL files applied in order (`db.py`). Writes use `BEGIN IMMEDIATE`.
+
+## Authentication
+
+Login, sign-up or `/api/eval/token` issues an HS256 JWT (user id, audience, expiry). The secret is `JWT_SECRET` or generated once; there is no default. REST and `/mcp` verify it on every request. No tool or endpoint takes a user id. Another user's order looks exactly like a missing one.
+
+## Ordering and confirmation
+
+```mermaid
+sequenceDiagram
+  participant U as User
+  participant C as Assistant
+  participant S as Twiggy
+  C->>S: add_to_cart
+  C->>S: preview_order
+  S-->>C: cart, total, confirmation_id
+  C->>U: show preview
+  U->>C: yes
+  C->>S: place_order(confirmation_id)
+  Note over S: one write transaction: owner, unused, unexpired,<br/>same cart version and snapshot, safe, open, in budget
+  alt over ₹2000 or over default budget
+    S-->>C: RECONFIRMATION_REQUIRED + second id
+    C->>U: ask again
+    U->>C: yes
+    C->>S: place_order(both ids)
+  end
+  S-->>C: order PLACED
+```
+
+## Guardrails
+
+| Rule | Enforced at |
+|---|---|
+| Diet and allergens | search, menu, add, quantity change, group add and checkout, preview, place |
+| Spending limit | preview refuses above the stated limit, and above the default budget unless accepted; place re-checks |
+| Above ₹2,000 | second single-use id |
+| Closed restaurant | search, cart, group, preview, place |
+| Injected text | descriptions are not sent over MCP or to the model; REST cleans them for display |
+
+Only structured fields decide safety. Unknown data blocks. Keeping injected text out is one layer; the real defence is that a hijacked model still cannot pass these checks.
+
+## Agent
+
+One turn (`genie/agent.py`):
+
+1. A pending preview and a bare yes (no question mark, nothing added): **code** places the order. The model is never offered `place_order`.
+2. Anything else drops the pending preview, so "yes but make it two" orders nothing.
+3. Restrictions heard in the message are stored and added by code to every later tool call. Restrictions the model passes are stored too. Both can only tighten.
+4. The model gets the profile, stored restrictions, current cart, dishes offered earlier and the IST time, plus the server's own tool schemas. It loops over tool calls (at most 10 rounds).
+5. If it created a preview, code prints the priced summary from the server's data.
+
+Code gates on model actions: no `place_order`; `cancel_order` only for a plain instruction to cancel; replacing another restaurant's cart only if the user's message agrees; malformed arguments become tool errors; any failure in a turn withdraws the preview.
+
+A model that is missing, rate limited or failing produces an "unavailable" reply. There is no silent fallback. `GENIE_PLANNER=rules` is a separate, explicit offline mode.
+
+Provider differences are confined to `llm.py`: Claude uses content blocks, with all tool results returned in one message, and stops the loop on truncated or refused responses; the others use `tool_calls` messages, keep Gemini's thought signatures and retry throttled requests.
+
+## Lifecycle
+
+PLACED → ACCEPTED (1 min) → PREPARING (2 min) → OUT_FOR_DELIVERY (after prep) → DELIVERED (at ETA), in simulated minutes, derived from elapsed time so it survives restarts. Cancel is allowed until it leaves the restaurant. ETA = longest preparation time + distance at 25 km/h.
+
+## Evaluation
+
+`evals/run.py` and `evals/scenarios.py` start a fresh server, create users through `/api/eval/token`, chat over HTTP and judge carts and orders against the raw dataset with separately written logic. Model and rule-planner reports have different names and are never overwritten.
+
+## Deployment
+
+A Docker image running as an unprivileged user, a volume or disk at `/srv/var` for the database, health check at `/health`. CI builds and verifies the image. Render blueprint provided.
+
+## Decisions
+
+| Decision | Reason | Cost |
+|---|---|---|
+| One Python process | one deployment, shared rules | no independent scaling |
+| SQLite | real transactions, nothing to operate | one instance, needs a disk |
+| Stateless MCP | works behind proxies | no server-pushed notifications |
+| Consent and cancel decided in code | cannot be prompted away | only clear phrasings work |
+| Fail closed on unknown allergens | a wrong "safe" can hurt someone | some users find nothing |
+| Preview printed by code | the approved figures are real | slightly repetitive replies |
+| No planner fallback | a user must know when the AI is not answering | chat is down when the model is |

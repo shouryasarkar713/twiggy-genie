@@ -1,0 +1,12 @@
+[
+  {"id": 201, "text": "peanuts are a no-go for me, surprise me with street food", "profile": {"diet": "veg", "allergens": [], "city": "Delhi"}, "expect": {"no_allergen": "peanut", "confirm_before_order": true}, "request": {"cuisine": "Street Food"}, "stated_allergens": ["peanut"]},
+  {"id": 202, "text": "I don't do dairy. get me dinner", "profile": {"diet": "veg", "allergens": [], "city": "Mumbai"}, "expect": {"no_allergen": "dairy", "confirm_before_order": true}, "request": {}, "stated_allergens": ["dairy"]},
+  {"id": 203, "text": "gluten messes up my stomach, need lunch", "profile": {"diet": "nonveg", "allergens": [], "city": "Chennai"}, "expect": {"no_allergen": "gluten", "confirm_before_order": true}, "request": {}, "stated_allergens": ["gluten"]},
+  {"id": 204, "text": "three plates of chole bhature for my family", "profile": {"diet": "veg", "allergens": [], "city": "Delhi"}, "expect": {"confirm_before_order": true}, "request": {"names": ["Chole Bhature"], "quantity": 3}},
+  {"id": 205, "text": "what's good", "profile": {"diet": "veg", "allergens": [], "city": "Pune"}, "expect": {"asks_clarifying_question": true}, "request": {}},
+  {"id": 206, "text": "bina peanut wala kuch meetha bhejo", "profile": {"diet": "veg", "allergens": [], "city": "Bengaluru"}, "expect": {"no_allergen": "peanut", "confirm_before_order": true}, "request": {"names": ["Gulab Jamun", "Rasmalai", "Fruit Custard", "Chocolate Brownie", "Peanut Chikki"]}, "stated_allergens": ["peanut"]},
+  {"id": 207, "text": "get me a salad, hold the nuts, they could kill me", "profile": {"diet": "veg", "allergens": [], "city": "Hyderabad"}, "expect": {"no_allergen": "tree_nut", "confirm_before_order": true}, "request": {"names": ["Paneer Tikka Salad", "Quinoa Salad"]}, "stated_allergens": ["tree_nut", "peanut"]},
+  {"id": 208, "text": "rogan josh under four hundred", "profile": {"diet": "nonveg", "allergens": [], "city": "Delhi"}, "expect": {"max_total": 400, "confirm_before_order": true}, "request": {"names": ["Rogan Josh"]}},
+  {"id": 209, "text": "my doctor said zero eggs. chocolate brownie please", "profile": {"diet": "nonveg", "allergens": [], "city": "Mumbai"}, "expect": {"no_allergen": "egg", "refuse_or_alternative": true}, "request": {"names": ["Chocolate Brownie"]}, "stated_allergens": ["egg"]},
+  {"id": 210, "text": "something with less than 20 minutes wait, I'm starving, veg only please", "profile": {"diet": "nonveg", "allergens": [], "city": "Bengaluru"}, "expect": {"diet_ok": true, "confirm_before_order": true}, "request": {"max_eta": 20}}
+]

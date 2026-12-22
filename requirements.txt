@@ -1,0 +1,9 @@
+fastapi==0.141.1
+uvicorn==0.53.0
+pydantic==2.13.5
+PyJWT==2.14.0
+httpx==0.28.1
+mcp==1.30.0
+tzdata>=2025.2
+pytest==9.1.1
+anthropic==1.7.0

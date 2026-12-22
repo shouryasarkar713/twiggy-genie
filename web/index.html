@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Twiggy Genie</title>
+  <link rel="stylesheet" href="/web/styles.css">
+  <link rel="icon" href="data:,">
+</head>
+<body>
+  <header>
+    <strong class="brand">Twiggy <span>Genie</span></strong>
+    <span id="planner" class="pill" hidden></span>
+    <nav id="nav" hidden>
+      <button type="button" data-view="chat" class="tab active">Chat</button>
+      <button type="button" data-view="browse" class="tab">Restaurants</button>
+      <button type="button" data-view="account" class="tab">Account</button>
+      <button type="button" id="logout" class="tab">Sign out</button>
+    </nav>
+  </header>
+
+  <section id="auth" class="card narrow" hidden>
+    <h1 id="auth-title">Sign in</h1>
+    <form id="auth-form">
+      <label>Email <input name="email" type="email" required autocomplete="email"></label>
+      <label>Password <input name="password" type="password" required minlength="8" autocomplete="current-password"></label>
+      <div id="signup-fields" hidden>
+        <label>Name <input name="name" maxlength="80"></label>
+        <label>City <select name="city"></select></label>
+        <label>Delivery address <input name="address" maxlength="200" placeholder="Optional"></label>
+        <label>Diet <select name="diet"></select></label>
+        <fieldset><legend>Allergies</legend><div class="checks" data-allergens></div></fieldset>
+        <label>Default budget (₹) <input name="budget" type="number" min="0" value="500"></label>
+      </div>
+      <p class="error" id="auth-error" role="alert"></p>
+      <button class="primary" type="submit" id="auth-submit">Sign in</button>
+    </form>
+    <button type="button" class="link" id="auth-switch">New here? Create an account</button>
+  </section>
+
+  <main id="app" hidden>
+    <div class="content">
+      <section id="view-chat" class="view">
+        <div id="messages" aria-live="polite"></div>
+        <div id="chips" class="chips"></div>
+        <form id="composer">
+          <button type="button" id="mic" title="Speak your order" aria-label="Speak your order" hidden>🎤</button>
+          <input id="input" autocomplete="off" maxlength="1000" placeholder="Something spicy under ₹300 in 30 minutes…" aria-label="Message">
+          <button class="primary" id="send" type="submit">Send</button>
+        </form>
+        <label class="inline" id="speak-row" hidden><input type="checkbox" id="speak"> Read replies aloud</label>
+      </section>
+
+      <section id="view-browse" class="view" hidden>
+        <form id="search" class="filters">
+          <input name="query" placeholder="Restaurant or cuisine">
+          <input name="dish_query" placeholder="Dish">
+          <input name="max_price" type="number" min="0" placeholder="Max price ₹">
+          <input name="max_eta_minutes" type="number" min="0" placeholder="Max minutes">
+          <input name="min_rating" type="number" min="0" max="5" step="0.1" placeholder="Min rating">
+          <label class="inline"><input type="checkbox" name="veg_only"> Pure veg</label>
+          <button class="primary">Search</button>
+        </form>
+        <form id="join" class="filters"><input name="code" placeholder="Group order code" maxlength="10"><button>Open group</button></form>
+        <div id="group"></div>
+        <p class="error" id="browse-error" role="alert"></p>
+        <div id="results"></div>
+      </section>
+
+      <section id="view-account" class="view card" hidden>
+        <h2>Profile</h2>
+        <form id="profile">
+          <label>Name <input name="name" maxlength="80"></label>
+          <label>City <select name="city"></select></label>
+          <label>Delivery address <input name="address" maxlength="200"></label>
+          <label>Diet <select name="diet"></select></label>
+          <fieldset><legend>Allergies</legend><div class="checks" data-allergens></div></fieldset>
+          <label>Default budget (₹) <input name="budget" type="number" min="0"></label>
+          <button class="primary">Save</button>
+          <span id="profile-status" role="status"></span>
+        </form>
+        <h2>Past orders</h2>
+        <div id="history"></div>
+        <h2>Use with Claude, Cursor or MCP Inspector</h2>
+        <p>MCP URL: <code id="mcp-url"></code></p>
+        <button type="button" id="copy-token">Copy my bearer token</button>
+      </section>
+    </div>
+
+    <aside>
+      <section class="card" aria-label="Cart">
+        <h2>Cart</h2>
+        <div id="cart"></div>
+      </section>
+      <section class="card" id="tracker" hidden aria-label="Order status">
+        <h2>Latest order</h2>
+        <div id="tracking"></div>
+      </section>
+    </aside>
+  </main>
+  <script src="/web/app.js"></script>
+</body>
+</html>

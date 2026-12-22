@@ -1,0 +1,444 @@
+"""Offline planner: maps a parsed message to MCP tool calls. No model, no network, no cost.
+
+It returns the reply text. It never places orders; it prepares a cart and a preview."""
+from __future__ import annotations
+
+import re
+
+from .. import pricing
+from . import nlu
+from .nlu import base_name
+
+
+def money(value: int) -> str:
+    return f"₹{value}"
+
+
+def preview_text(preview: dict) -> str:
+    cart = preview["cart"]
+    lines = [f"Order preview from {cart['restaurant']['name']}:"]
+    lines += [f"• {i['quantity']} × {i['name']} @ {money(i['unit_price'])} = {money(i['line_total'])}" for i in cart["items"]]
+    lines.append(f"Items {money(cart['subtotal'])} + delivery {money(cart['delivery_fee'])} + platform fee {money(cart['platform_fee'])}"
+                 f" + GST {money(cart['gst'])} = total {money(cart['total'])}")
+    lines.append(f"Arrives in about {cart['eta_minutes']} minutes to {preview['delivery_address']}.")
+    if preview["needs_reconfirmation"]:
+        lines.append(f"Heads up: {' and '.join(preview['reconfirmation_reasons'])}, so I will ask you to confirm twice.")
+    lines.append('Say "yes" to place this order.')
+    return "\n".join(lines)
+
+
+def cart_text(cart: dict) -> str:
+    if not cart["items"]:
+        return "Your cart is empty."
+    lines = [f"Your cart ({cart['restaurant']['name']}):"]
+    lines += [f"• {i['quantity']} × {i['name']} = {money(i['line_total'])}" for i in cart["items"]]
+    lines.append(f"Total with fees and tax: {money(cart['total'])}, about {cart['eta_minutes']} minutes.")
+    lines += cart["warnings"]
+    return "\n".join(lines)
+
+
+class RulesPlanner:
+    name = "rules"
+
+    def __init__(self, tools, state: dict, user: dict):
+        self.tools, self.state, self.user = tools, state, user
+
+    # -- helpers --------------------------------------------------------------
+    @property
+    def constraints(self) -> dict:
+        return self.state["constraints"]
+
+    def ask(self, question: str, **context) -> str:
+        self.state["question"] = context or {"kind": "open"}
+        return question
+
+    async def preview(self, *, explicit: bool) -> str:
+        """explicit: the user named what to order, so exceeding the default budget is shown, not refused."""
+        result = await self.tools.call("preview_order")
+        if not result["ok"] and result["error"]["code"] == "OVER_DEFAULT_BUDGET":
+            if explicit:
+                result = await self.tools.call("preview_order", accept_over_budget=True)
+            else:
+                return self.ask(f"That comes to {money(result['error']['details']['total'])}, above your default budget of "
+                                f"{money(self.user['default_budget'])}. Do you want to go over budget?", kind="over_budget")
+        if not result["ok"]:
+            return result["error"]["message"]
+        return preview_text(result["preview"])
+
+    async def view(self) -> dict:
+        return (await self.tools.call("view_cart"))["cart"]
+
+    async def add_and_preview(self, dish: dict, quantity: int, *, explicit: bool, intro: str = "") -> str:
+        cart = await self.view()
+        if any(i["dish_id"] == dish["id"] for i in cart["items"]):  # asking again sets the count, it does not add up
+            result = await self.tools.call("update_cart_item", dish_id=dish["id"], quantity=quantity)
+        elif cart["items"] and "max_total" in self.constraints and cart["restaurant"]["id"] == dish["restaurant_id"]:
+            return self.ask(f"Your cart already has items, which count towards your limit. Should I replace them with {quantity} × {dish['name']}?",
+                            kind="replace", dish=dish, quantity=quantity, explicit=explicit)
+        else:
+            result = await self.tools.call("add_to_cart", dish_id=dish["id"], quantity=quantity)
+        if not result["ok"] and result["error"]["code"] == "DIFFERENT_RESTAURANT":
+            current = result["error"]["details"]["current_restaurant"]
+            return self.ask(f"Your cart already has items from {current}. Should I replace it with {quantity} × {dish['name']}?",
+                            kind="replace", dish=dish, quantity=quantity, explicit=explicit)
+        if not result["ok"]:
+            return result["error"]["message"]
+        return intro + await self.preview(explicit=explicit)
+
+    # -- entry point ------------------------------------------------------------
+    async def run(self, message: str, p: nlu.Parsed) -> str:
+        text = p.text
+        question, self.state["question"] = self.state.get("question"), None
+        if question and (reply := await self.answer(question, message, p)) is not None:
+            return reply
+        if nlu.is_yes(message):  # a yes with no preview waiting never orders; show the preview again
+            if (await self.view())["items"]:
+                return await self.preview(explicit=True)
+            return self.ask("Your cart is empty. What would you like to order?", kind="craving")
+
+        if nlu.wants_cancel(message):
+            return await self.cancel()
+        if re.search(r"\b(track|status|where(?: i|')?s my (?:order|food)|where is my|kahan hai|kab (?:aayega|ayega))\b", text):
+            return await self.track()
+        if re.search(r"\b(clear|empty)\b.*\bcart\b", text):
+            return await self.clear_cart()
+        if re.search(r"\b(show|view|see|what'?s in|check)\b.*\bcart\b|^(my )?cart\??$|cart dikhao", text):
+            return cart_text(await self.view())
+        if re.search(r"\b(checkout|check out|preview|bill)\b|^order (it|this|now)\b", text):
+            return await self.preview(explicit=True)
+        if re.search(r"\b(my usual|the usual|usual order|same as last|last time wala|reorder)\b", text):
+            return await self.usual()
+        if re.search(r"\b(remove|delete|drop|hata)\b", text):
+            return await self.remove(p)
+        if re.search(r"\b(swap|replace|substitute|change|instead)\b", text):
+            return await self.swap(p)
+        change = re.search(r"\b(?:make|change) (?:it|that|them) (\w+)|^(\w+) (?:of them|of those|instead)\b|(\w+) kar do", text)
+        if change:
+            return await self.set_count(next(g for g in change.groups() if g), p)
+        if re.search(r"\b(fastest|quickest|soonest|jaldi)\b", text) and (not p.dishes or "?" in message):
+            return await self.fastest(p)
+        if re.search(r"\b(menu)\b", text):
+            return await self.show_menu(message)
+        named = re.search(r"\bfrom ([a-z][a-z' ]*?(?: \d+)?)(?: ,|$| whatever| please| with| under)", text)
+        if named and re.search(r"\d|restaurant|hub|house|point|corner|kitchen|cafe|junction|express|co\b", named.group(1)):
+            return await self.from_restaurant(named.group(1).replace("restaurant", "").strip(), p)
+        if re.search(r"\b(add|also|bhi)\b", text) and p.dishes and (cart := await self.view())["items"]:
+            return await self.add_from_current(cart, p)
+
+        specific = any((p.dishes, p.cuisine, p.category, p.min_spice, p.max_spice, p.max_total, p.max_eta, p.diet, p.allergens, p.meal))
+        if not specific and re.search(r"\b(suggest|recommend|surprise me)\b", text):
+            return await self.suggest()
+        if not specific:
+            if re.search(r"\b(hi|hello|hey|namaste|help)\b", text):
+                return "Hi! Tell me what you feel like eating, plus any budget or time limit."
+            return self.ask("Happy to help. What are you in the mood for: a cuisine or dish, and any budget?", kind="craving")
+        return await self.discover(p)
+
+    async def answer(self, question: dict, message: str, p: nlu.Parsed) -> str | None:
+        kind = question["kind"]
+        if kind == "replace":
+            if nlu.is_yes(message):
+                await self.clear_cart()
+                await self.tools.call("add_to_cart", dish_id=question["dish"]["id"], quantity=question["quantity"])
+                return await self.preview(explicit=question["explicit"])
+            return "Okay, I left your cart as it was." if nlu.is_no(message) else None
+        if kind == "over_budget":
+            if nlu.is_yes(message):
+                return await self.preview(explicit=True)
+            return "Okay. Ask me to remove something, or give me a different budget." if nlu.is_no(message) else None
+        if kind == "options":
+            options = question["options"]
+            pick = None
+            ordinals = {"first": 0, "1": 0, "second": 1, "2": 1, "third": 2, "3": 2, "pehla": 0, "doosra": 1}
+            found = re.search(r"\b(first|second|third|pehla|doosra|[123])\b", p.text)
+            if found and len(p.text.split()) <= 5:
+                pick = ordinals[found.group(1)]
+            elif nlu.is_yes(message):
+                pick = 0
+            else:
+                pick = next((i for i, d in enumerate(options) if base_name(d["name"]).lower() in p.text), None)
+            if pick is not None and pick < len(options):
+                return await self.add_and_preview(options[pick], question["quantity"], explicit=True)
+            return "Okay, nothing added." if nlu.is_no(message) else None
+        if kind == "which_count" and p.dishes:
+            return await self.set_count(str(question["count"]), p)
+        return None
+
+    # -- ordering ---------------------------------------------------------------
+    async def search(self, p: nlu.Parsed, **extra) -> list[dict]:
+        args = {"min_spice_level": p.min_spice, "max_spice_level": p.max_spice, "max_eta_minutes": self.constraints.get("max_eta"),
+                "limit": 20, **extra}
+        limit = self.constraints.get("max_total", self.user["default_budget"])
+        if args.get("max_total") is None and not extra.get("unbounded"):
+            args["max_total"] = limit
+        args.pop("unbounded", None)
+        result = await self.tools.call("search_restaurants", **args)
+        return result["restaurants"] if result["ok"] else []
+
+    @staticmethod
+    def best(restaurants: list[dict], names: list[str] | None = None) -> list[dict]:
+        dishes = [{**d, "restaurant_name": r["name"]} for r in restaurants for d in r["matching_dishes"]
+                  if not names or base_name(d["name"]) in names]
+        dishes.sort(key=lambda d: (-d["rating"], d["total_for_one"], d["eta_minutes"], d["id"]))
+        seen: set[tuple] = set()
+        return [d for d in dishes if not ((d["restaurant_id"], base_name(d["name"])) in seen or seen.add((d["restaurant_id"], base_name(d["name"]))))]
+
+    async def candidates(self, p: nlu.Parsed, *, unbounded: bool) -> list[dict]:
+        extra = {"unbounded": True} if unbounded else {}
+        if p.dishes:
+            return self.best(await self.search(p, dish_query=p.dish_phrase, **extra), p.dishes)
+        names = nlu.CATEGORIES.get(p.category) if p.category else None
+        if names:
+            query = {"cuisine": "Desserts"} if p.category in ("dessert", "sweet", "meetha") else {}
+            found = self.best(await self.search(p, **query, **extra), names)
+            for name in names:
+                if found:
+                    break
+                found = self.best(await self.search(p, dish_query=name, **extra), [name])
+            return found
+        found = self.best(await self.search(p, cuisine=p.cuisine, **extra))
+        if p.meal and not p.cuisine:  # a meal should be a main dish, not a sweet or a snack
+            sides = set(nlu.CATEGORIES["dessert"]) | set(nlu.CATEGORIES["snack"])
+            found = [d for d in found if base_name(d["name"]) not in sides] or found
+        return found
+
+    async def discover(self, p: nlu.Parsed) -> str:
+        quantity = p.quantity or 1
+        # Naming a dish with a quantity, without a spending limit, is an explicit order.
+        explicit = bool(p.dishes) and "max_total" not in self.constraints
+        found = await self.candidates(p, unbounded=explicit)
+        if quantity > 1 and not explicit:
+            limit = self.constraints.get("max_total", self.user["default_budget"])
+            found = [d for d in found if d["price"] * quantity <= limit] or found
+        if not found:
+            return await self.offer_alternatives(p, quantity)
+        dish = found[0]
+        note = f"I picked {dish['name']} from {dish['restaurant_name']} (rated {dish['rating']}).\n"
+        if len(found) > 1:
+            others = ", ".join(f"{d['name']} at {d['restaurant_name']} ({money(d['price'])})" for d in found[1:3])
+            note += f"Other options: {others}.\n"
+        if quantity > 1 and "max_total" in self.constraints:
+            for option in found[:5]:
+                result = await self.tools.call("add_to_cart", dish_id=option["id"], quantity=quantity, replace_other_restaurant=not (await self.view())["items"])
+                if result["ok"] and result["cart"]["total"] <= self.constraints["max_total"]:
+                    return await self.preview(explicit=False)
+                if result["ok"]:
+                    await self.tools.call("update_cart_item", dish_id=option["id"], quantity=0)
+            return f"I could not fit {quantity} portions within {money(self.constraints['max_total'])}."
+        return await self.add_and_preview(dish, quantity, explicit=explicit, intro=note)
+
+    async def offer_alternatives(self, p: nlu.Parsed, quantity: int) -> str:
+        """Nothing matched. Say why, then offer safe options without adding anything."""
+        blocked = set(self.user["allergens"]) | set(self.constraints.get("allergens", []))
+        wanted = p.dish_phrase or p.cuisine or p.category or "that"
+        limits = []
+        if blocked:
+            limits.append("no " + ", ".join(sorted(a.replace("_", " ") for a in blocked)))
+        diet = self.constraints.get("diet") or self.user["diet"]
+        if diet != "nonveg":
+            limits.append(f"{diet} only")
+        limits.append(f"within {money(self.constraints.get('max_total', self.user['default_budget']))}")
+        if "max_eta" in self.constraints:
+            limits.append(f"arriving in {self.constraints['max_eta']} minutes")
+        intro = f"I can't offer {wanted} that is safe and fits your limits ({'; '.join(limits)})."
+
+        relaxed = nlu.Parsed(text=p.text)
+        # A named quantity without a spending limit is an explicit order, so the default budget is shown, not applied.
+        extra = {"unbounded": True} if p.dishes and quantity > 1 and "max_total" not in self.constraints else {}
+        options: list[dict] = []
+        head = p.dish_phrase.split()
+        # "egg fried rice" -> other fried rice; "paneer biryani" -> other paneer dishes.
+        near = ([" ".join(head[-2:])] if len(head) > 2 else []) + head[:1] + head[-1:]
+        for words in near:
+            if options:
+                break
+            if words != "egg" or "egg" not in blocked:
+                options = self.best(await self.search(relaxed, dish_query=words, **extra))
+        if not options:
+            options = self.best(await self.search(relaxed, **extra))
+        if not options:
+            return intro + " I found nothing else either. You could raise the budget or allow more time."
+        unique: list[dict] = []
+        for dish in options:
+            if base_name(dish["name"]) not in {base_name(d["name"]) for d in unique}:
+                unique.append(dish)
+        unique = unique[:3]
+        listing = "\n".join(f"{i}. {d['name']} at {d['restaurant_name']}, {money(d['price'])}, {d['eta_minutes']} min"
+                            for i, d in enumerate(unique, 1))
+        return self.ask(f"{intro}\nSafe alternatives:\n{listing}\nShall I add one of these?", kind="options", options=unique, quantity=quantity)
+
+    async def from_restaurant(self, name: str, p: nlu.Parsed) -> str:
+        found = await self.tools.call("search_restaurants", query=name, limit=20)
+        match = next((r for r in found.get("restaurants", []) if r["name"].lower() == name), None) \
+            or (found.get("restaurants") or [None])[0]
+        if not match:
+            return self.ask(f"I couldn't find an open restaurant called \"{name}\" in {self.user['city']} with anything safe for you. "
+                            "Which restaurant or dish would you like?", kind="craving")
+        menu = await self.tools.call("get_menu", restaurant_id=match["id"], only_safe=True)
+        limit = self.constraints.get("max_total", self.user["default_budget"])
+        dishes = [d for d in menu.get("dishes", []) if d["total_for_one"] <= limit and (not p.dishes or base_name(d["name"]) in p.dishes)]
+        if not dishes:
+            return f"{match['name']} has nothing that is safe for you within {money(limit)}."
+        dish = max(dishes, key=lambda d: (d["rating"], -d["price"]))
+        return await self.add_and_preview(dish, p.quantity or 1, explicit=False,
+                                          intro=f"Top-rated safe dish at {match['name']}: {dish['name']}.\n")
+
+    async def add_from_current(self, cart: dict, p: nlu.Parsed) -> str:
+        menu = await self.tools.call("get_menu", restaurant_id=cart["restaurant"]["id"], only_safe=True)
+        matches = [d for d in menu.get("dishes", []) if base_name(d["name"]) in p.dishes]
+        if not matches:
+            return f"{cart['restaurant']['name']} has no safe {p.dish_phrase}. Your cart is unchanged."
+        return await self.add_and_preview(min(matches, key=lambda d: d["price"]), p.quantity or 1, explicit=True)
+
+    # -- editing ----------------------------------------------------------------
+    @staticmethod
+    def find_item(cart: dict, p: nlu.Parsed) -> list[dict]:
+        ignore = {"the", "item", "remove", "swap", "replace", "with", "something", "less", "spicy", "it", "for", "from", "cart", "my", "last"}
+        words = set(re.findall(r"[a-z]+", p.text)) - ignore
+        return [i for i in cart["items"] if words & set(re.findall(r"[a-z]+", i["name"].lower()))]
+
+    async def remove(self, p: nlu.Parsed) -> str:
+        cart = await self.view()
+        if not cart["items"]:
+            return "Your cart is already empty."
+        if re.search(r"\b(last|that|it)\b", p.text) or len(cart["items"]) == 1:
+            targets = [cart["items"][-1]]
+        else:
+            targets = self.find_item(cart, p)
+        if len(targets) != 1:
+            return self.ask("Which item should I remove? " + ", ".join(i["name"] for i in cart["items"]), kind="open")
+        result = await self.tools.call("update_cart_item", dish_id=targets[0]["dish_id"], quantity=0)
+        if not result["ok"]:
+            return result["error"]["message"]
+        return f"Removed {targets[0]['name']}.\n{cart_text(result['cart'])}"
+
+    async def set_count(self, word: str, p: nlu.Parsed) -> str:
+        count = int(word) if word.isdigit() else 2 if word == "do" else nlu.NUMBER_WORDS.get(word)
+        if count is None:
+            return self.ask("How many would you like?", kind="open")
+        cart = await self.view()
+        if not cart["items"]:
+            return self.ask("Your cart is empty, so I'm not sure what you want two of. Which dish should I add?"
+                            if count == 2 else f"Which dish would you like {count} of?", kind="craving")
+        items = self.find_item(cart, p) if p.dishes else cart["items"]
+        if len(items) != 1:
+            return self.ask(f"Which one should be {count}? " + ", ".join(i["name"] for i in cart["items"]), kind="which_count", count=count)
+        result = await self.tools.call("update_cart_item", dish_id=items[0]["dish_id"], quantity=count)
+        if not result["ok"]:
+            return result["error"]["message"]
+        return await self.preview(explicit=True)
+
+    async def swap(self, p: nlu.Parsed) -> str:
+        cart = await self.view()
+        if not cart["items"]:
+            return self.ask("Your cart is empty. What would you like to order?", kind="craving")
+        old_part, _, new_part = p.text.partition(" for ") if " for " in p.text else p.text.partition(" with ")
+        targets = self.find_item(cart, nlu.Parsed(text=old_part)) or (cart["items"] if len(cart["items"]) == 1 else [])
+        if len(targets) != 1:
+            return self.ask("Which item should I swap? " + ", ".join(i["name"] for i in cart["items"]), kind="open")
+        old = targets[0]
+        menu = await self.tools.call("get_menu", restaurant_id=cart["restaurant"]["id"], only_safe=True)
+        options = [d for d in menu.get("dishes", []) if base_name(d["name"]) != base_name(old["name"])]
+        wanted, _ = nlu.match_dishes(new_part)
+        if wanted:
+            options = [d for d in options if base_name(d["name"]) in wanted]
+        if p.max_spice is not None:
+            options = [d for d in options if d["spice_level"] < old["spice_level"]]
+        elif p.min_spice is not None:
+            options = [d for d in options if d["spice_level"] > old["spice_level"]]
+        if not options:
+            return f"There is no safe dish at {cart['restaurant']['name']} that fits that. Your cart is unchanged."
+        shared = set(old["name"].lower().split())
+        choice = min(options, key=lambda d: (not shared & set(d["name"].lower().split()), abs(d["price"] - old["unit_price"]), -d["rating"]))
+        added = await self.tools.call("add_to_cart", dish_id=choice["id"], quantity=old["quantity"])
+        if not added["ok"]:
+            return added["error"]["message"]
+        await self.tools.call("update_cart_item", dish_id=old["dish_id"], quantity=0)
+        intro = f"Swapped {old['name']} (spice {old['spice_level']}) for {choice['name']} (spice {choice['spice_level']}).\n"
+        return intro + await self.preview(explicit=True)
+
+    async def clear_cart(self) -> str:
+        cart = await self.view()
+        for item in cart["items"]:
+            await self.tools.call("update_cart_item", dish_id=item["dish_id"], quantity=0)
+        return "Your cart is empty now."
+
+    # -- information --------------------------------------------------------------
+    async def fastest(self, p: nlu.Parsed) -> str:
+        found = await self.search(p, sort_by="eta", cuisine=p.cuisine, dish_query=p.dish_phrase)
+        dishes = sorted(self.best(found, p.dishes or None), key=lambda d: (d["eta_minutes"], -d["rating"]))[:3]
+        if not dishes:
+            return "Nothing safe for you matches that right now."
+        listing = "\n".join(f"{i}. {d['name']} at {d['restaurant_name']}: {d['eta_minutes']} min, {money(d['price'])}" for i, d in enumerate(dishes, 1))
+        return self.ask(f"Fastest to arrive:\n{listing}\nShall I add one?", kind="options", options=dishes, quantity=p.quantity or 1)
+
+    async def show_menu(self, message: str) -> str:
+        name = re.sub(r"(?i)\b(show|me|the|menu|of|for|at|please|what'?s|on)\b", " ", message).strip(" ?.!").lower()
+        cart = await self.view() if not name else None
+        if name:
+            found = (await self.tools.call("search_restaurants", query=name, limit=5)).get("restaurants", [])
+        elif cart and cart["items"]:
+            found = [cart["restaurant"]]
+        else:
+            found = []
+        if not found:
+            return self.ask("Which restaurant's menu would you like?", kind="open")
+        menu = await self.tools.call("get_menu", restaurant_id=found[0]["id"], only_safe=True)
+        seen: set[str] = set()
+        dishes = [d for d in menu["dishes"] if not (base_name(d["name"]) in seen or seen.add(base_name(d["name"])))][:10]
+        listing = "\n".join(f"{i}. {d['name']}, {money(d['price'])}, spice {d['spice_level']}" for i, d in enumerate(dishes, 1))
+        return self.ask(f"Safe for you at {menu['restaurant']['name']}:\n{listing}", kind="options", options=dishes, quantity=1)
+
+    async def suggest(self) -> str:
+        hour = pricing.now_local().hour
+        category, label = ("breakfast", "breakfast") if hour < 11 else ("snack", "an evening snack") if 16 <= hour < 19 \
+            else ("dessert", "a late sweet") if hour >= 22 else (None, "lunch" if hour < 16 else "dinner")
+        probe = nlu.Parsed(text="", category=category, meal=category is None)
+        dishes = (await self.candidates(probe, unbounded=False))[:3]
+        if not dishes:
+            return "I couldn't find a safe suggestion within your budget right now."
+        listing = "\n".join(f"{i}. {d['name']} at {d['restaurant_name']}, {money(d['price'])}" for i, d in enumerate(dishes, 1))
+        return self.ask(f"It's a good time for {label}. How about:\n{listing}", kind="options", options=dishes, quantity=1)
+
+    async def usual(self) -> str:
+        orders = (await self.tools.call("get_order_history", limit=20))["orders"]
+        orders = [o for o in orders if o["status"] != "CANCELLED"]
+        if not orders:
+            return self.ask("You have no past orders yet. What would you like today?", kind="craving")
+        counts: dict[tuple, int] = {}
+        for order in orders:
+            key = (order["restaurant_name"], tuple(sorted((i["dish_id"], i["quantity"]) for i in order["items"])))
+            counts[key] = counts.get(key, 0) + 1
+        (restaurant, items), times = max(counts.items(), key=lambda kv: kv[1])
+        cart = await self.view()
+        for item in cart["items"]:
+            await self.tools.call("update_cart_item", dish_id=item["dish_id"], quantity=0)
+        for dish_id, quantity in items:
+            result = await self.tools.call("add_to_cart", dish_id=dish_id, quantity=quantity)
+            if not result["ok"]:
+                return result["error"]["message"]
+        return f"Your usual from {restaurant} (ordered {times}×):\n" + await self.preview(explicit=True)
+
+    async def _order_id(self) -> str | None:
+        if self.state.get("last_order_id"):
+            return self.state["last_order_id"]
+        orders = (await self.tools.call("get_order_history", limit=1))["orders"]
+        return orders[0]["id"] if orders else None
+
+    async def track(self) -> str:
+        order_id = await self._order_id()
+        if not order_id:
+            return "You have no orders to track yet."
+        order = (await self.tools.call("track_order", order_id=order_id))["order"]
+        extra = f", about {order['minutes_remaining']} minutes to go" if order["minutes_remaining"] else ""
+        return f"Order {order['id']} from {order['restaurant_name']} is {order['status'].replace('_', ' ').lower()}{extra}."
+
+    async def cancel(self) -> str:
+        if self.state.get("pending"):
+            self.state["pending"] = None
+            return "Okay, I will not place it. Your cart is still there."
+        order_id = await self._order_id()
+        if not order_id:
+            return "There is no order to cancel."
+        result = await self.tools.call("cancel_order", order_id=order_id)
+        return f"Cancelled order {order_id}." if result["ok"] else result["error"]["message"]

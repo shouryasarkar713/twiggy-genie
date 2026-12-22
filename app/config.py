@@ -1,0 +1,121 @@
+"""Settings, read from the environment (and an optional .env file) when accessed."""
+from __future__ import annotations
+
+import os
+import secrets
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+OPENAI_COMPATIBLE = {
+    "gemini": "https://generativelanguage.googleapis.com/v1beta/openai",
+    "openai": "https://api.openai.com/v1",
+    "groq": "https://api.groq.com/openai/v1",
+    "openrouter": "https://openrouter.ai/api/v1",
+}
+# Providers without an entry need LLM_MODEL.
+DEFAULT_MODELS = {"anthropic": "claude-opus-5-6", "gemini": "gemini-3.8-flash", "groq": "llama-3.3-70b-versatile"}
+
+
+def _load_dotenv() -> None:
+    path = ROOT / ".env"
+    if not path.exists():
+        return
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line and not line.startswith("#") and "=" in line:
+            key, value = line.split("=", 1)
+            os.environ.setdefault(key.strip(), value.strip().strip('"'))
+
+
+_load_dotenv()
+
+
+def env(name: str, default: str = "") -> str:
+    return os.environ.get(name, "").strip() or default
+
+
+class Settings:
+    """Properties, not constants, so tests can change the environment between app instances."""
+
+    timezone = "Asia/Kolkata"
+
+    @property
+    def db_path(self) -> Path:
+        path = Path(env("DATABASE_PATH", "var/twiggy.db"))
+        return path if path.is_absolute() else ROOT / path
+
+    @property
+    def data_dir(self) -> Path:
+        return Path(env("DATA_DIR", str(ROOT / "data")))
+
+    @property
+    def port(self) -> int:
+        return int(env("PORT", "8000"))
+
+    @property
+    def jwt_secret(self) -> str:
+        """JWT_SECRET, or a random secret generated once and kept next to the database.
+        There is deliberately no built-in default: a public default lets anyone forge tokens."""
+        value = env("JWT_SECRET")
+        if value:
+            if len(value) < 32:
+                raise RuntimeError("JWT_SECRET must be at least 32 characters")
+            return value
+        path = self.db_path.parent / ".jwt_secret"
+        if not path.exists():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            try:
+                with open(path, "x", encoding="ascii") as handle:
+                    handle.write(secrets.token_urlsafe(48))
+                path.chmod(0o600)
+            except FileExistsError:
+                pass
+        return path.read_text(encoding="ascii").strip()
+
+    jwt_ttl_seconds = property(lambda self: int(env("JWT_TTL_SECONDS", str(7 * 86400))))
+    confirmation_ttl_seconds = property(lambda self: int(env("CONFIRMATION_TTL_SECONDS", "600")))
+    high_value_threshold = property(lambda self: int(env("HIGH_VALUE_THRESHOLD", "2000")))
+    # simulated minutes per real minute (12 => a 40 minute order is delivered in 3 minutes 20 seconds)
+    sim_speed = property(lambda self: float(env("ORDER_SIM_SPEED", "12")))
+    speed_kmph = property(lambda self: float(env("AVG_SPEED_KMPH", "25")))
+    environment = property(lambda self: env("TWIGGY_ENV", "development").lower())
+    # abuse limits for a public deployment (the model costs money and eval tokens are unauthenticated)
+    eval_tokens_per_minute = property(lambda self: int(env("EVAL_TOKENS_PER_MINUTE", "60")))
+    chat_per_user_per_minute = property(lambda self: int(env("CHAT_PER_USER_PER_MINUTE", "20")))
+    llm_turns_per_hour = property(lambda self: int(env("LLM_TURNS_PER_HOUR", "600")))
+    llm_turns_per_user_per_hour = property(lambda self: int(env("LLM_TURNS_PER_USER_PER_HOUR", "60")))
+    llm_turns_per_address_per_hour = property(lambda self: int(env("LLM_TURNS_PER_ADDRESS_PER_HOUR", "120")))
+    registrations_per_hour = property(lambda self: int(env("REGISTRATIONS_PER_HOUR", "20")))
+    # how many reverse proxies in front of the app append to X-Forwarded-For
+    trusted_proxy_hops = property(lambda self: int(env("TRUSTED_PROXY_HOPS", "0")))
+    eval_token_enabled = property(lambda self: env("EVAL_TOKEN_ENABLED", "1") != "0")
+    # Render provides the public hostname itself, so /mcp is locked to it without extra setup.
+    allowed_hosts = property(lambda self: [h.strip() for h in env("MCP_ALLOWED_HOSTS", env("RENDER_EXTERNAL_HOSTNAME")).split(",") if h.strip()])
+    # "llm" (default) uses the configured model; "rules" is the explicit offline planner, no model.
+    genie_planner = property(lambda self: env("GENIE_PLANNER", "llm").lower())
+    llm_provider = property(lambda self: env("LLM_PROVIDER", "gemini").lower())
+    llm_api_key = property(lambda self: env("LLM_API_KEY"))
+    llm_model = property(lambda self: env("LLM_MODEL", DEFAULT_MODELS.get(self.llm_provider, "")))
+    llm_base_url = property(lambda self: env("LLM_BASE_URL").rstrip("/"))
+    llm_effort = property(lambda self: env("LLM_EFFORT"))
+    llm_price_in = property(lambda self: env("LLM_PRICE_INPUT_PER_MTOK"))
+    llm_price_out = property(lambda self: env("LLM_PRICE_OUTPUT_PER_MTOK"))
+
+    @property
+    def llm_problem(self) -> str | None:
+        """Why the model cannot be used, or None when it can."""
+        if self.llm_provider not in ("anthropic", *OPENAI_COMPATIBLE):
+            return f"LLM_PROVIDER '{self.llm_provider}' is not supported"
+        if not self.llm_api_key:
+            return "LLM_API_KEY is not set"
+        if not self.llm_model:
+            return f"LLM_MODEL is required for provider '{self.llm_provider}'"
+        return None
+
+    @property
+    def internal_mcp_url(self) -> str:
+        return env("MCP_INTERNAL_URL", f"http://127.0.0.1:{self.port}/mcp")
+
+
+settings = Settings()

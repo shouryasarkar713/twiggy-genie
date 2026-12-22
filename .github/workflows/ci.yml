@@ -1,0 +1,52 @@
+name: ci
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: pip install -r requirements.txt
+      - run: python -m app.seed
+      - run: python -m pytest -q -p no:cacheprovider
+      - run: python -m evals.run --planner rules
+      - run: python -m evals.scenarios --planner rules
+
+  docker:
+    runs-on: ubuntu-latest
+    env:
+      # not production, so that the frozen clock keeps restaurants open whenever CI runs
+      TWIGGY_ENV: ci
+      TWIGGY_NOW: "2026-01-15T13:00:00"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - run: pip install -r requirements.txt
+      - name: Build and start from clean
+        run: |
+          echo "JWT_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          JWT_SECRET=$(openssl rand -hex 32) docker compose build --no-cache
+      - run: docker compose up -d --wait
+      - name: Verify REST, MCP and safety checks against the container
+        run: python scripts/verify_deployment.py http://127.0.0.1:8000 --save /tmp/state.json
+      - name: MCP Inspector (external client) flow
+        shell: pwsh
+        run: ./scripts/mcp_inspector_smoke.ps1 -Base http://127.0.0.1:8000
+      - name: Restart the container and check the data
+        run: |
+          docker compose down
+          docker compose up -d --wait
+          python scripts/verify_deployment.py http://127.0.0.1:8000 --check /tmp/state.json
+      - name: The server process is not root
+        run: docker compose exec -T twiggy sh -c 'test "$(stat -c %u /proc/1)" != 0'
+      - if: always()
+        run: docker compose logs --no-color | tail -200
