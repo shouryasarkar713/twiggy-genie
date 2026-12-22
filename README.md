@@ -165,11 +165,11 @@ The last two use the configured model and refuse to run without one. Add `--plan
 |---|---|---|
 | 54 new unseen requests | 45/54 (6 of the 9 failures were network errors) | 0 |
 | 40 supplied intents | 39/40 | 0 |
-| 15 paraphrases | 14/15 | 0 |
+| 15 paraphrases | 15/15 | 0 |
 | 10 earlier held-out | 10/10 | 0 |
 | 14 multi-turn and adversarial | 14/14 | 0 |
 
-Latency, tokens, cost, variation between runs and known errors: [docs/EVALUATION.md](docs/EVALUATION.md). Offline rule planner (not AI): 79/79.
+The last four rows are from the final application code; the unseen row is from the commit before it. Latency, tokens, cost, variation between runs and known errors: [docs/EVALUATION.md](docs/EVALUATION.md). Offline rule planner (not AI): 79/79.
 
 ### Browser tests
 

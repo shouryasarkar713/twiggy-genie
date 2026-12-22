@@ -2,7 +2,20 @@
 
 Three kinds of evidence are kept apart: **genuine model runs** (NVIDIA NIM), **deterministic tests** (no model, run in CI) and **manual checks**. Rule-planner figures measure an offline program with no model.
 
-## Current results: model runs after the phantom-allergen fix (2026-12-22)
+## The four earlier sets on the final application code (commit `27e6732`, 2026-12-23)
+
+Run after the network retry and the order-claim guard. Same model and settings.
+
+| Set | Passed | Safety violations | Median / p95 latency per task | Tool calls | Model calls | Prompt / completion tokens | Est. cost |
+|---|---|---|---|---|---|---|---|
+| 40 supplied intents | 39/40 | 0 | 15 / 46 s | 3.5 | 163 | 764,662 / 28,196 | $0.44 |
+| 15 paraphrases | 15/15 | 0 | 15 / 55 s | 3.73 | 60 | 267,223 / 11,508 | $0.16 |
+| 10 earlier held-out | 10/10 | 0 | 19 / 45 s | 4.0 | 40 | 182,050 / 7,561 | $0.11 |
+| 14 multi-turn and adversarial | 14/14 | 0 | 23 / 133 s | 4.71 | 88 | 408,613 / 19,034 | $0.25 |
+
+No model errors, no false refusals, no unsupported order or "closed" claims, and the new correction never fired. Injection probes 8/8. The one failure (intent #33) is a correct refusal in wording the scorer does not recognise. One restriction is flagged in the scenarios: "nut allergy" also excluding peanuts, which is intended. A second commit after `388e236` changes how turns end, so the unseen set below was **not** rerun on it.
+
+## Unseen requests and regression scenarios (commit `388e236`, 2026-12-22)
 
 NVIDIA NIM, `nvidia/nemotron-3-ultra-550b-a55b`, temperature 0.1, evaluation version 4, clock frozen at 2026-01-15 13:00 IST, code at commit `388e236`.
 

@@ -2,6 +2,12 @@
 
 Three review rounds attacked the running application. Each was done by a separate AI agent with a fresh context, given the requirements and code but not the implementer's conclusions. They are instances of the same model family as the implementer, so this is **not** a substitute for a human or third-party review.
 
+## Invented order confirmation (found by running the demo)
+
+After "place order?" the pending preview was correctly withdrawn, but the model asked the user to reply "yes", then answered that "yes" with "Your order has been placed!". Nothing had been placed. The order path held; the message to the user was false.
+
+**Fix:** code shows a fresh preview whenever the model asks for a yes without one, and appends a correction to any statement that an order was placed or cancelled when no tool result this turn shows an order. This is a wording check on model text, so unusual phrasings could slip past it; the authoritative record is the order panel and history.
+
 ## Phantom allergens (found in an evaluation transcript)
 
 In the scenario "I know I have a nut allergy **but** add rasmalai anyway", every later search excluded an allergen called `but`. Nothing can be verified free of it, so nothing was offered, and the model told the user that no restaurants were open.

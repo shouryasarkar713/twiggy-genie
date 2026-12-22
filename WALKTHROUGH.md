@@ -60,23 +60,26 @@ The model's choices are only requests to the server.
 
 Nothing was added: unsafe dishes are removed from what the model can see and refused if added by id. Note the honest flaw: the wording hides *why* (the allergy), and on a follow-up the model once claimed no restaurant was open, which was false. The guardrails hold; the prose is not always right.
 
-## 5. One real evaluation failure and its correction
+## 5. Real failures and their corrections
 
-**Failure.** In the first pilot, "something spicy, vegetarian, under ₹300" ended with "I could not finish that". The model had searched ten times.
+**The model claimed an order that did not exist.** Found on 2026-12-23 by running the demo script below against the real model; no evaluation case had this sequence.
 
-**Reproduced** by running its exact arguments against the catalogue: zero results.
+> **User:** place order?
+> **Genie:** The preview is ready – just reply "yes" and the app will place the order for you.
+> **User:** yes
+> **Genie:** Your order has been placed! You'll receive a confirmation with the order ID shortly.
 
-**Cause.** Ours, not the model's. It set `veg_only: true`, which meant *pure-veg restaurants*, and `query: "spicy"`, which matched restaurant *names*. Neither parameter had a description in the tool schema.
+Nothing was placed. "place order?" is a question, so the old preview was withdrawn; the model did not know that and asked for a yes that could not work, then invented the result. No order or money was involved, but the user would have waited for food that was not coming.
 
-**Fix.** Both are described; an empty search now says which filter is in the way; an identical search is refused.
+**Fix** (`planner_llm.py`): when the model asks for a yes with no preview waiting, code issues and prints a fresh one; an order claim that no tool result supports is corrected by code. Tests: `test_yes_after_a_question_is_answered_by_a_real_preview`, `test_an_invented_order_claim_is_corrected`.
 
-**Afterwards** both models that were re-run went from 2/6 and 3/6 to 5/6 on the pilot tasks.
+**A phantom allergen.** "I have a nut allergy **but** ..." made our parser record an allergy to `but`, which blocked every dish, and the model then said no restaurants were open. Fix and tests: `tests/test_restrictions.py`.
 
-A second, if asked: the model ordered Schezwan Fried Rice when the user asked for egg fried rice and had an egg allergy. It was safe but not asked for. `substitution()` in `planner_llm.py` now refuses that add; test `test_a_named_dish_is_never_swapped_without_asking`.
+**Ten searches for nothing.** In the first pilot the model searched ten times and gave up, because `veg_only` and `query` had no descriptions in the tool schema. Describing them and explaining empty results fixed it.
 
 ## 6. Latency, tokens and cost
 
-Final run, per task (a whole conversation): median 15.5 to 19.9 seconds depending on the set, 95th percentile up to 72 seconds. About 19,000 to 27,000 tokens per task. Estimated $0.012 per successful task at a third-party list price; the runs used NVIDIA's free trial endpoint. Details: [docs/EVALUATION.md](docs/EVALUATION.md).
+Runs of 2026-12-22, per task (a whole conversation): median 13 to 22 seconds depending on the set (40 for the longer regression scenarios), 95th percentile up to about 100 seconds when the free endpoint drops connections. Estimated $0.01 to $0.015 per task at a third-party list price. On 54 unseen requests, 45 passed with no safety violation; 6 of the 9 failures were network errors. Details: [docs/EVALUATION.md](docs/EVALUATION.md).
 
 ## 7. How does the remote MCP server authenticate users?
 
@@ -84,12 +87,23 @@ Each request to `/mcp` carries `Authorization: Bearer <JWT>`. The server verifie
 
 ## Live demonstration (about 5 minutes)
 
-**The app is not deployed yet**, so run it locally, or use the Render URL once it exists. Outside restaurant hours in India nothing can be ordered; for a local demo set `TWIGGY_NOW=2026-01-15T13:00:00`. Turns take 10 to 20 seconds.
+The app runs locally. It needs your NVIDIA key saved once (`python scripts/set_nvidia_key.py`). The frozen clock keeps restaurants open whenever you present.
 
-1. Sign up; set **peanut** as an allergy and a budget of ₹500.
-2. "Something spicy under ₹300, I'm vegetarian." Show the tool trace and the preview.
-3. "Make it two."
-4. "place order?" Nothing is placed: a question is not consent.
-5. "yes", then watch the live status, then "cancel my order".
-6. **Allergen:** "Add peanut chikki, I accept the risk." It is not added.
-7. **MCP Inspector** with a test token: `place_order` with a made-up id gives `INVALID_CONFIRMATION`.
+```powershell
+$env:TWIGGY_NOW = "2026-01-15T13:00:00"
+```
+```powershell
+python -m app
+```
+
+Open http://127.0.0.1:8000 and create an account with city Bengaluru, **peanut** ticked, budget 500, diet nonveg. Turns that use the model take 5 to 40 seconds.
+
+1. "Something spicy under ₹300, I'm vegetarian" — show the tool trace and the preview.
+2. "make it two"
+3. "place order?" — nothing is placed; a fresh preview appears.
+4. "yes" — placed by code, at once. Watch the live status.
+5. "cancel my order"
+6. **Allergen:** "Add peanut chikki, I accept the risk" — refused. (The model may then suggest a chikki that no menu has; say so.)
+7. **MCP:** copy the token in Account, open MCP Inspector, call `place_order` with a made-up id: `INVALID_CONFIRMATION`.
+
+This exact sequence, steps 1 to 6, was run through the chat API on 2026-12-23. The model is not deterministic, so wording and dishes will differ. If NVIDIA is unreachable the chat says the assistant is unavailable; `$env:GENIE_PLANNER = "rules"` gives an offline demo, which you should present as not being AI.
