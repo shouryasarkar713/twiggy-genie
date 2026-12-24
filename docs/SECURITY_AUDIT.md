@@ -2,6 +2,33 @@
 
 Five review rounds attacked the running application. Each was done by a separate AI agent with a fresh context, given the requirements and code but not the implementer's conclusions. They are instances of the same model family as the implementer, so this is **not** a substitute for a human or third-party review.
 
+## Round 11 (ceilings, corrections and the NVIDIA release gate, 2026-12-24)
+
+A fresh-context reviewer attacked this pass with synthetic data and a scripted model, over several re-checks. "Re-tested"
+means that reviewer re-ran it; "tests" means covered by automated tests written by the author.
+
+| Severity | Finding | State |
+|---|---|---|
+| High | "don't remove the limit" lifted a ceiling; "one order ... under 900" or a question raised it | Fixed, re-tested |
+| High | common wordings ("cap every order at 400") set no ceiling | Fixed for the reported wordings, re-tested |
+| High | "2 dosa not needed, show the bill" and "... nahi chahiye" added the dosas | Fixed, re-tested |
+| Medium | "add more, two plates" lowered the cart; a one-order raise persisted; "maximum delivery time is 45" set a budget | Fixed, re-tested |
+| Medium | "I can't go up to 900", "maybe later, raise my limit" counted as changes | Fixed, tests only |
+| Low | a few contrived lift wordings ("the sign reads, remove the limit"); "delivery limit is 45" reads as money | Open (the second only tightens) |
+
+Earlier open items:
+
+| Item | State |
+|---|---|
+| curd and similar not blocked unless in the dish name | Fixed for foods the catalogue records as allergens (dairy, gluten, egg, soy, peanut, shellfish), tests. The data has no ingredient list, so anything else is matched by name only: **Accepted** |
+| no-op guest changes invalidating the host's preview; commas in names | Fixed, re-tested |
+| leaving a shared dish can put another over their limit | **Accepted**: leaving is allowed; preview and checkout refuse and name the person (tests) |
+| `ok` as the second confirmation | Fixed: a large order needs a clear yes, tests |
+| offline "replace it?" taking "place my order" as yes | Fixed, re-tested |
+| a generic localhost `LLM_BASE_URL` receiving the NVIDIA key; a malformed key quoted in errors | Fixed: only NIM or `NVIDIA_BASE_URL`; malformed keys rejected, tests |
+| guest names reach model context; tool-call arguments visible in the trace | **Accepted**, low: no permission changes from them; the trace is the user's own |
+| guest token expiry and erasure | Fixed in Round 10 and re-tested there |
+
 ## Round 10 (final release pass, 2026-12-24)
 
 One further reviewer with fresh context attacked the four changes of this pass with synthetic data and a scripted model.

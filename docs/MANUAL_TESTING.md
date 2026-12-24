@@ -21,10 +21,21 @@ For a person with a microphone and speakers. **None of these has been done on ph
 - [ ] 13. With the network on, suggestions show the city's temperature (live Open-Meteo); adding happens only when you ask.
 - [ ] 14. Two separate browsers or devices for one group order: each sees the other's changes, and the guest has no checkout.
 
-## Production model
+## Still needing a person
 
-- [ ] With your own `.env`, remove or update any `LLM_MODEL=nvidia/nemotron-3-ultra-...` line, then run `python scripts/nvidia_smoke.py`.
-- [ ] Order in the running app with the NVIDIA model: add, correct the quantity, ask for the bill, say yes.
+None of these has been done. Browser tests with a stand-in model do not count.
+
+| # | Do | Expect |
+|---|---|---|
+| 1 | English, by microphone: "one masala dosa", send, with "Read replies aloud" on | the text is right; you hear the reply |
+| 2 | Same in Hinglish: "ek masala dosa mangwa do" | same |
+| 3 | Same with the Hindi setting | same |
+| 4 | While a reply is being read, press Stop | the sound stops |
+| 5 | Deny microphone permission | a message explains; typing works |
+| 6 | With the NVIDIA model: add, "make it two", "show my order", "yes" | an order of two, only after yes; allow 20 to 40 s a turn |
+| 7 | Two devices: host starts a group, guest joins by link, both add | each sees the other's dishes |
+| 8 | Guest with a dairy allergy tries a dairy dish; guest looks for checkout | refused; no checkout for the guest |
+| 9 | "Keep every order below 400", add a dish over it, "show my order"; then "sirf ek" | no preview over 400; the correction applies |
 
 ## Voice (needs a person and a microphone; not yet done)
 

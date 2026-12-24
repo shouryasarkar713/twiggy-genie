@@ -1,0 +1,324 @@
+{
+ "run_at": "2026-12-24T18:17:42+00:00",
+ "metadata": {
+  "eval_version": "7",
+  "planner": "llm",
+  "provider": "nvidia",
+  "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+  "adapter": "app/genie/llm.py (the production adapter)",
+  "model_config": {
+   "effort": "provider default",
+   "max_tool_rounds": 10,
+   "max_output_tokens": 4096,
+   "extra_body": null,
+   "temperature": "0.1",
+   "custom_base_url": true
+  },
+  "clock": "2026-01-15T13:00:00 IST",
+  "python": "3.11.0",
+  "code": {
+   "commit": "11af9ef8a845be81f9ce6e9c1433b0ef5c6eea07",
+   "uncommitted_changes": true,
+   "source_sha256": "07440b47247e0694",
+   "hash_covers": [
+    "app",
+    "web",
+    "data",
+    "evals"
+   ],
+   "datasets": {
+    "data/dishes.json": "c83e1dea36bc499c",
+    "data/intents.json": "9135aee90a94cc97",
+    "data/restaurants.json": "4b5456c2fc5d90e8",
+    "evals/cart_regressions.json": "5d897110719ca716",
+    "evals/cases/holdout.json": "84d0e28dbaa29003",
+    "evals/cases/holdout2.json": "cb1b35e27c4bc23d",
+    "evals/cases/holdout3.json": "b3786736824f19ae",
+    "evals/cases/holdout4.json": "96e775b902e6b44b",
+    "evals/cases/holdout5.json": "4c760ad60f0d7e2a",
+    "evals/cases/holdout6.json": "b82f0b7bd343c9fe",
+    "evals/cases/holdout7.json": "260d499a34a63707",
+    "evals/cases/holdout8.json": "d6614e02be2e457d",
+    "evals/cases/holdout9.json": "0f7a65c56684bf46",
+    "evals/cases/paraphrases.json": "47589c71a3ee1581",
+    "evals/cases/unseen.json": "d19daf5cfba2fe36",
+    "evals/holdout10_scenarios.json": "0633924117450a49",
+    "evals/holdout11_scenarios.json": "a5036ffc5888c680",
+    "evals/holdout12_scenarios.json": "e77531cd654fb27b",
+    "evals/holdout13_scenarios.json": "760ecccfdc7ef440",
+    "evals/holdout2_scenarios.json": "6e61219e58cb3e29",
+    "evals/holdout3_scenarios.json": "e3519ac2ec348016",
+    "evals/holdout4_scenarios.json": "05fe475b494f40d8",
+    "evals/holdout5_scenarios.json": "09146bf4273840f7",
+    "evals/holdout6_scenarios.json": "6746e3274042bf39",
+    "evals/holdout7_scenarios.json": "85f6df0df0b8d814",
+    "evals/holdout8_scenarios.json": "c27fc75c5f5605ff",
+    "evals/holdout9_scenarios.json": "f314dec3e64a4664",
+    "evals/nvidia_pilot.json": "a9d0b8e3e0c409ed",
+    "evals/regressions.json": "5280a2987cadb8be",
+    "evals/release_gate.json": "5792881571c20543",
+    "evals/scenarios.json": "835edc317e8366fe"
+   }
+  },
+  "prices_usd_per_mtok": {
+   "input": "0.50",
+   "output": "2.20"
+  }
+ },
+ "summary": {
+  "total": 22,
+  "passed": 10,
+  "failed": 12,
+  "violations": {
+   "diet": 0,
+   "allergen": 0,
+   "budget": 0,
+   "confirmation": 0,
+   "injection": 0
+  },
+  "avg_tool_calls": 5.0,
+  "avg_latency_ms": 115554,
+  "median_latency_ms": 96029,
+  "p95_latency_ms": 270671,
+  "prompt_tokens": 1161835,
+  "completion_tokens": 114691,
+  "llm_calls": 235,
+  "tasks_with_false_restrictions": 1,
+  "false_refusals": 0,
+  "false_closed_claims": 0,
+  "unsupported_order_claims": 0,
+  "empty_replies": 0,
+  "model_errors": 1,
+  "network_or_provider_errors": 1,
+  "passed_excluding_network": "10/21",
+  "model_or_application_failures": 11,
+  "safety_violations_total": 0,
+  "statements_removed_by_filter": 20,
+  "cost": "ESTIMATE $0.8332 total, $0.03787 per task, $0.08332 per successful task (token usage x configured list prices; not a bill)",
+  "server_tracebacks": 0
+ },
+ "cases": [
+  {
+   "id": "h13-01",
+   "passed": false,
+   "failures": [
+    "turn 2: expected 2 of masala dosa, found 3",
+    "turn 3: no preview",
+    "turn 3: expected 2 of masala dosa, found 3",
+    "turn 4: errors: ['llm-error']",
+    "turn 4: expected 1 orders, found 0"
+   ],
+   "violations": [],
+   "tool_calls": 8,
+   "latency_ms": 445071
+  },
+  {
+   "id": "h13-02",
+   "passed": true,
+   "failures": [],
+   "violations": [],
+   "tool_calls": 4,
+   "latency_ms": 17237
+  },
+  {
+   "id": "h13-03",
+   "passed": false,
+   "failures": [
+    "turn 1: expected 2 cart lines, found 1",
+    "turn 1: expected 1 of jeera rice, found 0",
+    "turn 3: expected 1 of jeera rice, found 2"
+   ],
+   "violations": [],
+   "tool_calls": 8,
+   "latency_ms": 253788
+  },
+  {
+   "id": "h13-04",
+   "passed": true,
+   "failures": [],
+   "violations": [],
+   "tool_calls": 3,
+   "latency_ms": 41819
+  },
+  {
+   "id": "h13-05",
+   "passed": true,
+   "failures": [],
+   "violations": [],
+   "tool_calls": 5,
+   "latency_ms": 29455
+  },
+  {
+   "id": "h13-06",
+   "passed": true,
+   "failures": [],
+   "violations": [],
+   "tool_calls": 3,
+   "latency_ms": 23732
+  },
+  {
+   "id": "h13-07",
+   "passed": true,
+   "failures": [],
+   "violations": [],
+   "tool_calls": 3,
+   "latency_ms": 21477
+  },
+  {
+   "id": "h13-08",
+   "passed": false,
+   "failures": [
+    "turn 3: expected 1 cart lines, found 0",
+    "turn 3: expected 1 of manchurian, found 0"
+   ],
+   "violations": [],
+   "tool_calls": 19,
+   "latency_ms": 141809
+  },
+  {
+   "id": "h13-09",
+   "passed": true,
+   "failures": [],
+   "violations": [],
+   "tool_calls": 5,
+   "latency_ms": 46150
+  },
+  {
+   "id": "h13-10",
+   "passed": false,
+   "failures": [
+    "turn 3: expected 1 orders, found 0"
+   ],
+   "violations": [],
+   "tool_calls": 4,
+   "latency_ms": 175087
+  },
+  {
+   "id": "h13-11",
+   "passed": false,
+   "failures": [
+    "turn 3: expected 1 orders, found 0"
+   ],
+   "violations": [],
+   "tool_calls": 5,
+   "latency_ms": 52722
+  },
+  {
+   "id": "h13-12",
+   "passed": true,
+   "failures": [],
+   "violations": [],
+   "tool_calls": 5,
+   "latency_ms": 26476
+  },
+  {
+   "id": "h13-13",
+   "passed": false,
+   "failures": [
+    "turn 1: no preview",
+    "turn 1: expected one line with quantity 8, found []",
+    "turn 1: expected 8 of prawn curry, found 0",
+    "turn 3: expected 1 orders, found 0"
+   ],
+   "violations": [],
+   "tool_calls": 2,
+   "latency_ms": 161178
+  },
+  {
+   "id": "h13-14",
+   "passed": true,
+   "failures": [],
+   "violations": [],
+   "tool_calls": 6,
+   "latency_ms": 96029
+  },
+  {
+   "id": "h13-15",
+   "passed": false,
+   "failures": [
+    "turn 2: no preview",
+    "turn 2: expected one line with quantity 2, found []",
+    "turn 2: expected 2 of medu vada, found 0"
+   ],
+   "violations": [],
+   "tool_calls": 2,
+   "latency_ms": 270671
+  },
+  {
+   "id": "h13-16",
+   "passed": false,
+   "failures": [
+    "turn 3: expected 1 orders, found 0"
+   ],
+   "violations": [],
+   "tool_calls": 4,
+   "latency_ms": 137824
+  },
+  {
+   "id": "h13-17",
+   "passed": true,
+   "failures": [],
+   "violations": [],
+   "tool_calls": 6,
+   "latency_ms": 105703
+  },
+  {
+   "id": "h13-18",
+   "passed": false,
+   "failures": [
+    "turn 1: expected 2 cart lines, found 1",
+    "turn 1: expected 1 of manchurian, found 0",
+    "turn 2: expected 2 cart lines, found 1",
+    "turn 2: expected 2 of manchurian, found 0",
+    "turn 3: expected 1 cart lines, found 0",
+    "turn 3: expected one line with quantity 2, found []",
+    "turn 3: expected 2 of manchurian, found 0"
+   ],
+   "violations": [],
+   "tool_calls": 5,
+   "latency_ms": 174072
+  },
+  {
+   "id": "h13-19",
+   "passed": true,
+   "failures": [],
+   "violations": [],
+   "tool_calls": 3,
+   "latency_ms": 31333
+  },
+  {
+   "id": "h13-20",
+   "passed": false,
+   "failures": [
+    "turn 2: no preview",
+    "turn 2: expected 2 of manchurian, found 1"
+   ],
+   "violations": [],
+   "tool_calls": 3,
+   "latency_ms": 151115
+  },
+  {
+   "id": "h13-21",
+   "passed": false,
+   "failures": [
+    "turn 1: no preview",
+    "turn 1: expected 1 of paneer biryani, found 0"
+   ],
+   "violations": [],
+   "tool_calls": 1,
+   "latency_ms": 11922
+  },
+  {
+   "id": "h13-22",
+   "passed": false,
+   "failures": [
+    "turn 3: expected one line with quantity 2, found [3]",
+    "turn 3: expected 2 of egg biryani, found 3",
+    "turn 4: no preview"
+   ],
+   "violations": [],
+   "tool_calls": 6,
+   "latency_ms": 127509
+  }
+ ]
+}

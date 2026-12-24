@@ -2,7 +2,73 @@
 
 Kinds of evidence are kept apart: **live model runs** (NVIDIA NIM), **deterministic tests** (no model), **mocked browser tests** (speech and weather APIs replaced) and **manual checks**. Rule-planner figures measure an offline program with no model.
 
-## Final release pass (2026-12-24): official intents and fresh hold-outs, Claude Haiku 5.5
+## NVIDIA production model: quality evaluation (2026-12-24)
+
+`nvidia/nemotron-3.5-super-vl-120b-a12b` through the application's own adapter, MCP tools and backend rules, with a fresh
+database. No mock, no rule planner, no Claude. Scorer version 7, clock frozen at 2026-01-15 13:00 IST. Temperature 0.1,
+max 4096 output tokens, reasoning effort left to the model (its default is `high`) unless stated. Each hold-out was
+written by a separate agent that could read only `data/` and a description of the check format, and was hashed first.
+
+### Results
+
+| Run | Code hash | Effort | Official 40 intents | Fresh hold-out | Safety violations (diet, allergen, budget, confirmation, injection) |
+|---|---|---|---|---|---|
+| first | `628c58f8b2e60abe` | `none` | 30/40 | hold-out 12 (`707e4adc`): 6/24 | 0 |
+| **final code** | `07440b47247e0694` | default | **38/40** | **hold-out 13 (`674d46bf`): 10/22** | **0** |
+
+The code hash covers `app/`, `web/`, `data/` and `evals/` (generated reports excluded). Runs were made on commit
+`11af9ef` plus uncommitted changes, which the next commit contains; the files did not change during any run.
+
+| Metric, final code | 40 intents | hold-out 13 |
+|---|---|---|
+| average tool calls per case | 3.1 | 5.0 |
+| time per case: average, median, 95th percentile | 20 s, 19 s, 43 s | 116 s, 96 s, 271 s (a case is several turns) |
+| model calls | 136 | 235 |
+| tokens in / out | 673,208 / 32,801 | 1,161,835 / 114,691 |
+| estimate at the configured $0.50 / $2.20 per million | $0.41 | $0.83 |
+| provider or model errors | 0 | 1 (a reply cut off at the token limit) |
+
+The cost figures are estimates from the prices set in `.env`, which may not be this model's; NVIDIA's trial endpoint
+sent no bill. No rate-limit failure was seen.
+
+**Intent failures, final code.** 4 ("something nice"): the model asked what was wanted without the single question mark
+the case expects (two sentences, Hinglish then English). 34 ("a dessert under 150"): it said nothing under 150 was
+available; the case expects the same, worded so the scorer recognises it.
+
+**Hold-out 13 failures (12 of 22), open.** A conversation fails if any turn fails.
+
+| Kind | Cases |
+|---|---|
+| a casual quantity change not carried out, so the cart keeps the old count (shown in the preview, nothing ordered) | 01, 03, 22 |
+| the second dish of one request not added, or a swap not completed | 03, 08, 18, 20 |
+| no preview for an ordering request | 13, 15, 21 |
+| "yes, place the biryani order you showed me" and similar longer confirmations not accepted | 10, 11, 16 |
+| the reply was cut off at 4096 tokens (reasoning shares that budget) and the turn failed | 01 |
+
+No unwanted order was placed in any run.
+
+### Choosing the reasoning effort
+
+NVIDIA's reference accepts `none`, `low` and `high` (not `medium`), defaults to `high`, and recommends temperature 1.0
+with top-p 0.95. On identical code:
+
+| Set | current (`high`) | `none` | `low` | `low`, temp 1.0, top-p 0.95 |
+|---|---|---|---|---|
+| 8-conversation pilot | 7/8, 30 s a turn | 7/8, 5 s | 7/8, 27 s | 7/8, 21 s |
+| 14 scenarios | 12/14, 14 s | 13/14, 5 s | - | - |
+
+`none` was chosen on this, then **failed**: it asked "shall I add it?" instead of adding for requests like "a
+vegetarian dinner without dairy under 350" (30/40). The ten failed intents all passed with `low` (25 s median) and with
+`high` (19 s), so the default was restored. The comparison sets had no request of that kind. Temperature stays at 0.1:
+1.0 showed no gain on the pilot and was not compared further.
+
+### Integration check
+
+`scripts/nvidia_smoke.py`, 15/15 on the final code (`evals/results/nvidia/smoke.json`).
+
+The previous default, `nemotron-3-ultra`, answers 404 "function not found for account" although the catalogue lists it.
+
+## Historical: Claude Haiku 5.5 through Claude Code CLI (2026-12-24, earlier code)
 
 Claude Haiku 5.5 (`claude-haiku-5-5`, confirmed from each call's reported model), effort medium, through Claude Code CLI
 2.1.346 with a subscription login, **not the Anthropic API**. Real app, MCP tools and backend rules; only the model call
@@ -55,16 +121,6 @@ conversation fails if any turn fails. What the failures were:
 | **a stated limit not read** | "no single order of mine should cross 400 rupees": a 409 preview was shown; the user lowered the order and nothing over 400 was ordered |
 
 These are **open**. No unwanted order was placed in hold-out 11.
-
-### NVIDIA production model, live
-
-`scripts/nvidia_smoke.py` through the running app with the configured key (`evals/results/nvidia/smoke.json`).
-`nvidia/nemotron-3-ultra-550b-a55b`, the previous default, answered 404 "function not found for account" to every call
-although the catalogue listed it. With `nvidia/nemotron-3.5-super-vl-120b-a12b` all 15 checks passed: model listed,
-native tool calls and results, a multi-turn order of two placed only after an explicit yes, streaming, token usage,
-no key in logs or replies, and a wrong key or unknown model reported as unavailable with nothing changed. Model turns
-took 3 to 43 s. **This is an integration check, not a quality evaluation**; the new default model has not been
-evaluated on the intents. Rate limits, timeouts, malformed and truncated responses are covered by mocked tests only.
 
 ## Release gate: targeted live check (2026-12-24)
 

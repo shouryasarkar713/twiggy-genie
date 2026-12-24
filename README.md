@@ -12,7 +12,14 @@ Safety (diet, allergens, budget, confirmation, opening hours) is enforced in the
 
 Also: **voice** ordering in English, Hindi and Hinglish, **group orders** from a shared link, and **suggestions** by time of day and live weather.
 
-**Measured.** The deployed app uses NVIDIA NIM; Claude Haiku 5.5, run locally through Claude Code CLI, is used only to evaluate ordering quality and is never called by the app. On the final code with Haiku: **39 of the 40 official intents** passed with no constraint violations, but on a fresh, independently written set of multi-turn conversations only **8 of 24** passed, with one preview over a stated limit (nothing ordered over it). Longer conversations often need rephrasing. The NVIDIA integration passed a live smoke test, not a quality evaluation. See [docs/EVALUATION.md](docs/EVALUATION.md). Not deployed.
+**Measured.** Four kinds of evidence, kept apart:
+
+- **NVIDIA NIM, the production model** (`nemotron-3.5-super-vl-120b-a12b`): **38 of the 40 official intents**, and **10 of 22** fresh, independently written multi-turn conversations, with no diet, allergen, budget, confirmation or injection violation. A turn takes about 20 seconds or more. Code hash `07440b47247e0694`.
+- **Claude Haiku 5.5 through Claude Code CLI**, evaluation only and never called by the app: historical results on earlier code.
+- **Deterministic tests** (no model): pytest, browser tests and the offline planner; counts in the pull request.
+- **Manual checks** with a real microphone, speaker and two devices: not done.
+
+Multi-turn conversations are the weak point: expect to rephrase. See [docs/EVALUATION.md](docs/EVALUATION.md). Not deployed.
 
 Features: [voice](docs/VOICE.md) · [group orders](docs/GROUP_ORDERS.md) · [suggestions](docs/RECOMMENDATIONS.md) · [migrations](docs/MIGRATIONS.md) · [manual checks](docs/MANUAL_TESTING.md)
 
@@ -63,7 +70,7 @@ The default is **NVIDIA NIM** with `nvidia/nemotron-3.5-super-vl-120b-a12b`.
 python scripts/set_nvidia_key.py
 ```
 
-**Why this model.** The project was built on Nemotron 3 Ultra. On 2026-12-24 NVIDIA's endpoint answered 404 ("function not found for account") for it although the catalogue still listed it, so the default is now Nemotron 3.5 Super VL, which had also passed the earlier model trial and makes correct native tool calls. It has had a live smoke test through the app (`scripts/nvidia_smoke.py`), not a full evaluation. If your `.env` sets `LLM_MODEL` to the old name, change or remove that line.
+**Why this model.** The project was built on Nemotron 3 Ultra. On 2026-12-24 NVIDIA's endpoint answered 404 ("function not found for account") for it although the catalogue still listed it, so the default is now Nemotron 3.5 Super VL, which had also passed the earlier model trial and makes correct native tool calls. It passes a live smoke test (`scripts/nvidia_smoke.py`); quality results are above and in the evaluation document. Leave `LLM_EFFORT` unset: `none` is faster but often asks instead of ordering. If your `.env` sets `LLM_MODEL` to the old name, change or remove that line.
 
 **Switching.** Set `LLM_PROVIDER` and `LLM_MODEL`; other providers use `LLM_API_KEY`.
 
@@ -94,7 +101,7 @@ All are optional locally; [.env.example](.env.example) lists them with comments.
 | `PORT`, `HOST` | 8000, 127.0.0.1 | where `python -m app` listens |
 | `DATABASE_PATH` | `var/twiggy.db` | SQLite file |
 | `JWT_SECRET` | generated next to the database | at least 32 characters |
-| `GENIE_PLANNER`, `NVIDIA_API_KEY`, `LLM_*` | `llm` | see above; `LLM_EFFORT`, `LLM_TEMPERATURE`, `LLM_EXTRA_BODY`, `LLM_BASE_URL` optional. With `nvidia`, `LLM_BASE_URL` is used only if it is NIM's own address or this machine; set `NVIDIA_BASE_URL` for a self-hosted NIM |
+| `GENIE_PLANNER`, `NVIDIA_API_KEY`, `LLM_*` | `llm` | see above; `LLM_EFFORT`, `LLM_TEMPERATURE`, `LLM_EXTRA_BODY`, `LLM_BASE_URL` optional. With `nvidia`, `LLM_BASE_URL` is used only if it is NIM's own address; set `NVIDIA_BASE_URL` for a self-hosted NIM, which then receives the key |
 | `STT_PROVIDER`, `STT_BASE_URL`, `STT_API_KEY`, `STT_MODEL` | `auto` | server transcription; see docs/VOICE.md |
 | `WEATHER_ENABLED` | 1 | Open-Meteo suggestions |
 | `GROUP_TTL_SECONDS`, `GROUP_JOINS_PER_MINUTE` | 14400, 30 | group orders |
@@ -228,8 +235,9 @@ The production model is called through NVIDIA NIM with `NVIDIA_API_KEY`; no Anth
 
 ## Known limitations
 
-- **Corrections in your own words are often refused** ("sirf ek", "one plate less"); "make it 2" and "remove X" work best.
-- Some ways of stating a limit are missed ("should not cross 400 rupees"). Check the total on the preview.
+- **Longer conversations often need rephrasing** (10 of 22 on unseen wording): a casual correction, a second dish in one request, a swap or a long "yes, place that one" may not be carried out. "make it 2", "sirf ek", "remove X" and a plain "yes" work best. Check the preview.
+- A spending limit is enforced in code once read; it is read from word patterns, so an unusual wording can be missed. A lower limit is easy to set; raising or lifting one needs a plain statement ("change my limit to 900").
+- With the NVIDIA model a turn can take 20 to 40 seconds, and a long one can be cut off at the output limit and fail without ordering.
 - **Check the preview before saying yes.** It is printed by code and is exactly what will be ordered. Amounts and numbers are read by word patterns, so an unusual wording can still be missed.
 - A limit you state stays for the chat until you order or state another. The offline planner asks you to add one dish at a time.
 - Longer conversations often need rephrasing: quantity changes, "cancel" in other words, or asking for the total may be refused or not show a preview. "cancel my order", "show my order" and a plain number work best.

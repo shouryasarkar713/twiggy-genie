@@ -61,6 +61,12 @@ MCP: `view_group_order` (read only, host).
 The older code-based endpoints under `/api/groups` are retired: they answer `410 Gone`, because anyone who learned a
 code could read members' names and add dishes. Their tables are left in the database, untouched.
 
+## Changes and limits
+
+Sending the same diet, allergies or limit again changes nothing, so it does not invalidate the host's preview. Anyone
+may stop sharing a dish at any time; if that leaves someone over their limit, preview and checkout refuse and name them
+until the order is changed. Names may not contain commas.
+
 ## How long a guest keeps access
 
 | When | A guest's token |

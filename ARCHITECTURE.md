@@ -131,6 +131,10 @@ Provider differences are confined to `llm.py`: Claude uses content blocks, with 
 
 The default model is `nvidia/nemotron-3.5-super-vl-120b-a12b`. `scripts/nvidia_smoke.py` checks the integration through the running app with real calls.
 
+A spending ceiling is read by code and applied to the all-inclusive total at preview and placement; a ceiling said of
+every order outlives the order. Lowering it is easy; raising or lifting it needs a plain statement. Casual quantity
+corrections are carried out by code (`genie/cart_commands.py`) without the model.
+
 ## What the model says
 
 Model text is released one sentence at a time, so it still streams. `genie/grounding.py` replaces a sentence that claims an order was placed or cancelled without that transaction event this turn (`genie/tools.py` records events only for successful `place_order` and `cancel_order`; tracking and history never count), or that everything is closed when it is not; and drops one naming a dish, restaurant or price no tool result supports, describing ingredients, or promising safety. Removed sentences are listed in the turn's `filtered` field. When a turn ends with a preview waiting for "yes", a `replace` event swaps the whole reply for the text code wrote, so no question from the model stands beside the preview. This is a second line: money, carts and orders never depend on model text. Because wording checks can be beaten, code also appends "Nothing has been ordered by this message." to any reply that talks about ordering when nothing was ordered and no preview is shown.

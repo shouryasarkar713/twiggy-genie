@@ -254,21 +254,32 @@ def outcome_totals(results: list[dict]) -> dict:
     }
 
 
+HASHED = ("app", "web", "data", "evals")  # application, catalogue, cases and scorers; reports and results are output
+
+
+def hashed_inputs() -> list[Path]:
+    skipped = {"reports", "results", "__pycache__"}
+    return [p for folder in HASHED for p in sorted((ROOT / folder).rglob("*"))
+            if p.is_file() and p.suffix in (".py", ".json", ".sql", ".js", ".html", ".css", ".md")
+            and not skipped & set(p.relative_to(ROOT).parts)]
+
+
 def code_identity() -> dict:
     """What produced a report. A commit alone is not enough when the tree has uncommitted changes."""
     digest = hashlib.sha256()
-    for folder in ("app", "evals", "web"):
-        for path in sorted((ROOT / folder).rglob("*")):
-            if path.is_file() and path.suffix in (".py", ".json", ".sql", ".js", ".html") and "reports" not in path.parts:
-                digest.update(path.relative_to(ROOT).as_posix().encode() + path.read_bytes().replace(b"\r\n", b"\n"))
+    for path in hashed_inputs():
+        digest.update(path.relative_to(ROOT).as_posix().encode() + path.read_bytes().replace(b"\r\n", b"\n"))
     commit, dirty = os.environ.get("EVAL_COMMIT"), None
     if not commit:
         try:
             run = lambda *a: subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
-            commit, dirty = run("rev-parse", "HEAD"), bool(run("status", "--porcelain", "--", "app", "evals", "web"))
+            commit, dirty = run("rev-parse", "HEAD"), bool(run("status", "--porcelain"))
         except (OSError, subprocess.CalledProcessError):
             commit = "unknown"
-    return {"commit": commit, "uncommitted_changes": dirty, "source_sha256": digest.hexdigest()[:16]}
+    datasets = {p.relative_to(ROOT).as_posix(): hashlib.sha256(p.read_bytes().replace(b"\r\n", b"\n")).hexdigest()[:16]
+                for p in hashed_inputs() if p.suffix == ".json" and p.relative_to(ROOT).parts[0] in ("data", "evals")}
+    return {"commit": commit, "uncommitted_changes": dirty, "source_sha256": digest.hexdigest()[:16], "hash_covers": HASHED,
+            "datasets": datasets}
 
 
 def signal_totals(results: list[dict]) -> dict:
@@ -418,7 +429,9 @@ def metadata(status: dict) -> dict:
     llm = status["planner"] == "llm"
     return {
         "eval_version": EVAL_VERSION, "planner": status["planner"], "provider": status.get("provider"), "model": status.get("model"),
+        "adapter": "app/genie/llm.py (the production adapter)" if status.get("provider") != "claude_cli" else "evals/claude_cli.py",
         "model_config": {"effort": os.environ.get("LLM_EFFORT") or "provider default", "max_tool_rounds": 10, "max_output_tokens": 4096,
+                         "extra_body": os.environ.get("LLM_EXTRA_BODY") or None,
                          "temperature": os.environ.get("LLM_TEMPERATURE") or ("0.1" if status.get("provider") == "nvidia" else "provider default"),
                          "custom_base_url": bool(os.environ.get("LLM_BASE_URL"))} if llm else None,
         "clock": CLOCK + " IST", "python": sys.version.split()[0], "code": code_identity(),
