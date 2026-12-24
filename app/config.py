@@ -17,7 +17,7 @@ OPENAI_COMPATIBLE = {
     "nvidia": "https://integrate.api.nvidia.com/v1",  # NVIDIA NIM, hosted
 }
 # Providers without an entry need LLM_MODEL.
-DEFAULT_MODELS = {"nvidia": "nvidia/nemotron-3-ultra-550b-a55b", "anthropic": "claude-opus-5-6", "gemini": "gemini-3.8-flash", "groq": "llama-3.3-70b-versatile"}
+DEFAULT_MODELS = {"nvidia": "nvidia/nemotron-3.5-super-vl-120b-a12b", "anthropic": "claude-opus-5-6", "gemini": "gemini-3.8-flash", "groq": "llama-3.3-70b-versatile"}
 
 
 def _load_dotenv() -> None:

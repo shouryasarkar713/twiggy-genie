@@ -22,6 +22,6 @@ services:
       - key: LLM_BASE_URL
         value: https://integrate.api.nvidia.com/v1
       - key: LLM_MODEL
-        value: nvidia/nemotron-3-ultra-550b-a55b
+        value: nvidia/nemotron-3.5-super-vl-120b-a12b
       - key: NVIDIA_API_KEY
         sync: false          # Render asks for it when the blueprint is created
