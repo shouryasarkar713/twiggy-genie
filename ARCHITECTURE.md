@@ -113,6 +113,8 @@ Code gates on model actions:
 - a model adding when the user asked to swap is turned into an atomic replacement;
 - a sentence claiming a search, refusal or change that the record of calls does not show is removed;
 - an over-budget preview is shown when the user named or picked the food (ordering still takes two yeses);
+- a stated limit, a stated number per dish and a food the user says upsets them are enforced on the model's calls (the food is left out for that chat only, never saved);
+- when a change the model tried is refused, code states why, and success wording is removed if nothing succeeded;
 - malformed arguments become tool errors, truncated responses run nothing, and a failed or undelivered turn withdraws the preview.
 
 A model that is missing, rate limited or failing produces an "unavailable" reply. There is no silent fallback. `GENIE_PLANNER=rules` is a separate, explicit offline mode.
@@ -126,6 +128,8 @@ Model selection: `scripts/nim_models.py` lists what a key can call, `scripts/nim
 If the model is unavailable the chat says so; it never switches provider or planner.
 
 Provider differences are confined to `llm.py`: Claude uses content blocks, with all tool results returned in one message, and stops the loop on truncated or refused responses; the others use `tool_calls` messages, keep Gemini's thought signatures and retry throttled requests.
+
+The default model is `nvidia/nemotron-3.5-super-vl-120b-a12b`. `scripts/nvidia_smoke.py` checks the integration through the running app with real calls.
 
 ## What the model says
 
@@ -142,6 +146,12 @@ PLACED → ACCEPTED (1 min) → PREPARING (2 min) → OUT_FOR_DELIVERY (after pr
 ## Evaluation
 
 `evals/run.py` and `evals/scenarios.py` start a fresh server, create users through `/api/eval/token`, chat over HTTP and judge carts and orders against the raw dataset with separately written logic. Model and rule-planner reports have different names and are never overwritten.
+
+Claude Haiku 5.5 is used for evaluation only, through the Claude Code CLI and its own login (`evals/claude_cli.py`, `claude_server.py`, `claude_run.py`). Nothing under `app/` imports these, and the deployed application never starts the CLI. Evaluation results say nothing about the NVIDIA model, and the NVIDIA smoke test says nothing about conversation quality.
+
+## Group access
+
+Guests hold a per-group token stored as a hash. It becomes read only when the group ends and is revoked, with the guest's restrictions erased, `GROUP_RETENTION_SECONDS` (24 h) after placement or expiry. The older code-based `/api/groups` routes answer 410.
 
 ## Deployment
 

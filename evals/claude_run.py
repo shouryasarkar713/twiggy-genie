@@ -53,6 +53,8 @@ SUITES = {  # name: (file, kind)
     "holdout8_scenarios_fresh": ("evals/holdout8_scenarios.json", "scenario"),
     "holdout9_fresh": ("evals/cases/holdout9.json", "intent"),
     "holdout9_scenarios_fresh": ("evals/holdout9_scenarios.json", "scenario"),
+    "holdout10_scenarios_fresh": ("evals/holdout10_scenarios.json", "scenario"),
+    "holdout11_scenarios_fresh": ("evals/holdout11_scenarios.json", "scenario"),
     "holdout3_replay": ("evals/cases/holdout3.json", "intent"),
     "holdout3_scenarios_replay": ("evals/holdout3_scenarios.json", "scenario"),
 }

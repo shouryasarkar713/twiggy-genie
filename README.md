@@ -12,7 +12,7 @@ Safety (diet, allergens, budget, confirmation, opening hours) is enforced in the
 
 Also: **voice** ordering in English, Hindi and Hinglish, **group orders** from a shared link, and **suggestions** by time of day and live weather.
 
-**Measured with real models.** With Claude Haiku 5.5 as an evaluation-only stand-in, on requests written blind and run once: 22 to 29 of every 30 to 36 single requests passed, but only 8 of 33 multi-turn conversations. Three successive hold-outs ran on three different revisions (3/14, 2/10, 3/9 conversations), so that is not one version's score; the current code has had only a targeted 24-conversation check. Most conversation failures end without an order, after a phrasing Genie did not read. No diet or allergen violations; two orders over a stated amount and one with the wrong quantity, each after a "yes" to a preview showing the figures (all three fixed since, with regression tests). NVIDIA Nemotron 3 Ultra, the model the app is set up for, was last measured on earlier code (30 of 32 new requests). See [docs/EVALUATION.md](docs/EVALUATION.md). Not deployed.
+**Measured.** The deployed app uses NVIDIA NIM; Claude Haiku 5.5, run locally through Claude Code CLI, is used only to evaluate ordering quality and is never called by the app. On the final code with Haiku: **39 of the 40 official intents** passed with no constraint violations, but on a fresh, independently written set of multi-turn conversations only **8 of 24** passed, with one preview over a stated limit (nothing ordered over it). Longer conversations often need rephrasing. The NVIDIA integration passed a live smoke test, not a quality evaluation. See [docs/EVALUATION.md](docs/EVALUATION.md). Not deployed.
 
 Features: [voice](docs/VOICE.md) · [group orders](docs/GROUP_ORDERS.md) · [suggestions](docs/RECOMMENDATIONS.md) · [migrations](docs/MIGRATIONS.md) · [manual checks](docs/MANUAL_TESTING.md)
 
@@ -54,7 +54,7 @@ To change the port set `PORT` and use `python -m app`. If you run `uvicorn --por
 
 ## The language model
 
-The default is **NVIDIA NIM** with `nvidia/nemotron-3-ultra-550b-a55b`.
+The default is **NVIDIA NIM** with `nvidia/nemotron-3.5-super-vl-120b-a12b`.
 
 1. Sign in at https://build.nvidia.com, open a model and press **Get API Key**.
 2. Save it with hidden input (not echoed, not in shell history; `.env` is ignored by Git):
@@ -63,19 +63,19 @@ The default is **NVIDIA NIM** with `nvidia/nemotron-3-ultra-550b-a55b`.
 python scripts/set_nvidia_key.py
 ```
 
-**Why this model.** Of 33 models the key could see, Nemotron 3 Ultra, 3.5 Super VL and 3.5 Lightning returned correct native tool calls in 2 to 4 seconds (GLM, Kimi and MiniMax timed out; Qwen was slow and dropped constraints). On six identical agent tasks Ultra and Super both passed five with no violations and Lightning five at twice the latency; Ultra was fastest per turn. Six tasks is a small sample. Raw results: `evals/reports/pilot_*.json`.
+**Why this model.** The project was built on Nemotron 3 Ultra. On 2026-12-24 NVIDIA's endpoint answered 404 ("function not found for account") for it although the catalogue still listed it, so the default is now Nemotron 3.5 Super VL, which had also passed the earlier model trial and makes correct native tool calls. It has had a live smoke test through the app (`scripts/nvidia_smoke.py`), not a full evaluation. If your `.env` sets `LLM_MODEL` to the old name, change or remove that line.
 
 **Switching.** Set `LLM_PROVIDER` and `LLM_MODEL`; other providers use `LLM_API_KEY`.
 
 | Provider | How it is called | Default model |
 |---|---|---|
-| `nvidia` | NIM chat completions with native tool calling | `nvidia/nemotron-3-ultra-550b-a55b` |
+| `nvidia` | NIM chat completions with native tool calling | `nvidia/nemotron-3.5-super-vl-120b-a12b` |
 | `gemini` | Google's OpenAI-compatible tool calling | `gemini-3.8-flash` |
 | `anthropic` | native Messages API tool use, official SDK | `claude-opus-5-6` |
 | `groq` | chat completions tool calling | `llama-3.3-70b-versatile` |
 | `openai`, `openrouter` | chat completions tool calling | set `LLM_MODEL` |
 
-Only the NVIDIA provider has been run against a real model. Without a key, or if the model fails, the chat says the assistant is unavailable; it never substitutes another planner. `GENIE_PLANNER=rules` selects an offline rule planner with no model, labelled "not AI" in the page.
+Only the NVIDIA provider has been run against a real model from the app. The Anthropic adapter is optional and has not been verified against the live API. Without a key, or if the model fails, the chat says the assistant is unavailable; it never substitutes another planner. `GENIE_PLANNER=rules` selects an offline rule planner with no model, labelled "not AI" in the page.
 
 > NVIDIA's hosted endpoint is a free trial with rate limits, and its terms reportedly exclude production use. It suits a demo or an evaluation, not a real service.
 
@@ -98,6 +98,7 @@ All are optional locally; [.env.example](.env.example) lists them with comments.
 | `STT_PROVIDER`, `STT_BASE_URL`, `STT_API_KEY`, `STT_MODEL` | `auto` | server transcription; see docs/VOICE.md |
 | `WEATHER_ENABLED` | 1 | Open-Meteo suggestions |
 | `GROUP_TTL_SECONDS`, `GROUP_JOINS_PER_MINUTE` | 14400, 30 | group orders |
+| `GROUP_RETENTION_SECONDS` | 86400 | how long guests keep read access after a group ends |
 | `HIGH_VALUE_THRESHOLD` | 2000 | totals above this need a second confirmation |
 | `CONFIRMATION_TTL_SECONDS` | 600 | lifetime of a confirmation id |
 | `ORDER_SIM_SPEED` | 12 | simulated minutes per real minute |
@@ -221,10 +222,14 @@ python scripts/verify_deployment.py http://127.0.0.1:8000
 3. The blueprint uses a paid instance with a 1 GB disk. On a free instance SQLite data is lost at every restart.
 4. `python scripts/verify_deployment.py https://<name>.onrender.com`
 
+The production model is called through NVIDIA NIM with `NVIDIA_API_KEY`; no Anthropic key or Claude login is needed to run the app. Server speech transcription is optional and configured separately (`STT_PROVIDER`, `STT_API_KEY`). After deploying, `python scripts/nvidia_smoke.py` run against the same settings checks the model integration.
+
 **Not deployed yet.** SQLite suits one instance with a disk; more than one instance would need PostgreSQL.
 
 ## Known limitations
 
+- **Corrections in your own words are often refused** ("sirf ek", "one plate less"); "make it 2" and "remove X" work best.
+- Some ways of stating a limit are missed ("should not cross 400 rupees"). Check the total on the preview.
 - **Check the preview before saying yes.** It is printed by code and is exactly what will be ordered. Amounts and numbers are read by word patterns, so an unusual wording can still be missed.
 - A limit you state stays for the chat until you order or state another. The offline planner asks you to add one dish at a time.
 - Longer conversations often need rephrasing: quantity changes, "cancel" in other words, or asking for the total may be refused or not show a preview. "cancel my order", "show my order" and a plain number work best.

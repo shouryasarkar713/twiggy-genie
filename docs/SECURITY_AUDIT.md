@@ -2,6 +2,43 @@
 
 Five review rounds attacked the running application. Each was done by a separate AI agent with a fresh context, given the requirements and code but not the implementer's conclusions. They are instances of the same model family as the implementer, so this is **not** a substitute for a human or third-party review.
 
+## Round 10 (final release pass, 2026-12-24)
+
+One further reviewer with fresh context attacked the four changes of this pass with synthetic data and a scripted model.
+**No critical or high finding.**
+
+| Severity | Finding | State |
+|---|---|---|
+| Medium | "Part of that was not done" after the model corrected its own wrong dish id, leaking the id | Fixed, tested; **not re-reviewed** |
+| Medium | several complaint wordings set no restriction ("worst stomach ache", "my stomach hurts after X") | Fixed for those reported, tested; **not re-reviewed**. Other wordings can still be missed |
+| Low | a Hindi success sentence survived a refusal | Fixed, tested; **not re-reviewed** |
+| Low | a left-out food that is not an allergen (curd) blocks only dishes with it in the name | **Open** |
+| Low | stale documentation about `/api/groups` | Fixed |
+| Note | after the offline planner asks "replace it?", "place my order" counts as agreeing to the replacement (preview only) | **Open** |
+
+Found afterwards, by the evaluations and two re-checks of the loosened guards:
+
+| Severity | Finding | State |
+|---|---|---|
+| High | "total for one dosa please" let a model add it, and "yes" ordered it | Fixed, independently re-tested |
+| High | "I would not scrap that" emptied the cart | Fixed, independently re-tested |
+| Medium | a refused or quoted "show the bill" left a preview | Fixed for reported wordings; "the waiter told me show me the bill" re-tested only by the author |
+| Medium | "should not cross 400 rupees" set no limit; a 409 preview was shown (hold-out 11) | **Open** |
+| Medium | ordinary corrections are refused, so the cart keeps the old count (shown in the preview) | **Open** |
+
+Changed by this pass, from Round 9's open list:
+
+| Item | State |
+|---|---|
+| guest tokens never expire; reads continue after a group ends | **Fixed**, tested, independently re-tested |
+| older `/api/groups/{code}` endpoints | **Retired** (410), tested, independently re-tested |
+| "chole gives me a bad stomach" still adds chole | **Fixed** for tested wordings, independently re-tested (see the medium above) |
+| a model's "Added." after a refused call | **Fixed**, tested, independently re-tested (see the Hindi item above) |
+
+Still open from Round 9: a guest can invalidate the host's preview with no-op changes; leaving a shared dish can push
+another over their limit (checkout then refuses); commas in guest names; tool-call arguments visible in the trace;
+`ok` as the second confirmation; a vaguely named dish accepting a substitute in the right number.
+
 ## Round 9 (release gate, 2026-12-24)
 
 Two further reviewers, each with fresh context and no earlier involvement: one for group orders, one for the offline
@@ -40,7 +77,7 @@ guest names changed nothing.
 | Low | a guest can keep invalidating the host's preview with changes that change nothing (host can remove them) | **Open** |
 | Low | leaving a shared dish can push another over their limit; checkout is then refused until changed | **Open** |
 | Low | names may contain commas, so one guest can look like two in lists | **Open** |
-| Note | older `/api/groups/{code}` endpoints are still mounted: anyone with the code reads member names and adds items (read in code, not probed) | **Open** |
+| Note | older `/api/groups/{code}` endpoints were still mounted | Retired in Round 10 |
 
 ### Earlier open items
 

@@ -34,7 +34,7 @@ DATA = ROOT / "data"
 OUT = ROOT / "evals" / "reports"  # never the folder that holds input cases
 CLOCK = "2026-01-15T13:00:00"  # frozen lunch time, so opening hours do not change results between runs
 SPEED_KMPH = 25
-EVAL_VERSION = "6"  # raise when cases or scoring change; results from different versions are not comparable
+EVAL_VERSION = "7"  # raise when cases or scoring change; results from different versions are not comparable
 
 RESTAURANTS = {r["id"]: r for r in json.loads((DATA / "restaurants.json").read_text(encoding="utf-8"))}
 DISHES = {d["id"]: d for d in json.loads((DATA / "dishes.json").read_text(encoding="utf-8"))}

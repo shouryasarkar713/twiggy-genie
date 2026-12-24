@@ -1,0 +1,15 @@
+{
+ "provider": "claude_cli (Claude Code CLI, subscription login)",
+ "model": "claude-haiku-5-5",
+ "effort": "medium",
+ "temperature": "not configurable through the CLI",
+ "mode": "full",
+ "clock": "2026-01-15T13:00:00 IST",
+ "eval_version": "7",
+ "code": {
+  "commit": "4e964a95fbb00f15752fa61c297a664f91ebfd47",
+  "uncommitted_changes": true,
+  "source_sha256": "e41e13a5db0701cb"
+ },
+ "started": "2026-12-24T14:39:53+00:00"
+}

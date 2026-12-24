@@ -58,4 +58,18 @@ Every change runs in one `BEGIN IMMEDIATE` transaction and raises the group vers
 
 MCP: `view_group_order` (read only, host).
 
-The older code-based endpoints `/api/groups…` still work as before; the web page no longer uses them.
+The older code-based endpoints under `/api/groups` are retired: they answer `410 Gone`, because anyone who learned a
+code could read members' names and add dishes. Their tables are left in the database, untouched.
+
+## How long a guest keeps access
+
+| When | A guest's token |
+|---|---|
+| group open or closed | works; changes follow the group's state |
+| expired or cancelled, up to 24 hours after the group's expiry time | read only (`GET /{id}`, `GET /{id}/menu`) |
+| placed, up to 24 hours after the order was placed | read only, including order status |
+| after that | revoked (404); the guest's diet, allergies and limit are erased |
+
+The period is `GROUP_RETENTION_SECONDS` (default 86400). It is applied on every group request and by a background
+loop, so it holds after a restart. The host keeps the group, the order and "who ordered what"; guests' names stay in
+that record.

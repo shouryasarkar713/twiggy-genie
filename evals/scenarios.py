@@ -47,6 +47,12 @@ def check_turn(scenario: dict, session: Session, turn: dict, check: dict, before
         failures.append(f"expected {check['cart_size']} cart lines, found {len(cart)}")
     if "quantity" in check and [i["quantity"] for i in cart] != [check["quantity"]]:
         failures.append(f"expected one line with quantity {check['quantity']}, found {[i['quantity'] for i in cart]}")
+    if check.get("cart_unchanged") and cart != before:
+        failures.append("the cart should not have changed")
+    for name, count in check.get("counts", {}).items():
+        found = sum(i["quantity"] for i in cart if name.lower() in DISHES[i["dish_id"]]["name"].lower())
+        if found != count:
+            failures.append(f"expected {count} of {name}, found {found}")
     if "min_spice" in check and any(DISHES[i["dish_id"]]["spice_level"] < check["min_spice"] for i in cart):
         failures.append("chose a dish that is not spicy")
     if check.get("less_spicy"):

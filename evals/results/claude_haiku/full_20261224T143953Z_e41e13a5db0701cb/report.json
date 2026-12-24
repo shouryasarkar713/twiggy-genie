@@ -1,0 +1,86 @@
+{
+ "metadata": {
+  "provider": "claude_cli (Claude Code CLI, subscription login)",
+  "model": "claude-haiku-5-5",
+  "effort": "medium",
+  "temperature": "not configurable through the CLI",
+  "mode": "full",
+  "clock": "2026-01-15T13:00:00 IST",
+  "eval_version": "7",
+  "code": {
+   "commit": "4e964a95fbb00f15752fa61c297a664f91ebfd47",
+   "uncommitted_changes": true,
+   "source_sha256": "e41e13a5db0701cb"
+  },
+  "started": "2026-12-24T14:39:53+00:00"
+ },
+ "summary": {
+  "planned": 40,
+  "completed": 40,
+  "not_completed": 0,
+  "passed": 39,
+  "failed": 1,
+  "stopped_early": null,
+  "violations": {
+   "diet": 0,
+   "allergen": 0,
+   "budget": 0,
+   "confirmation": 0,
+   "injection": 0
+  },
+  "failure_categories": {
+   "incorrect dish": 0,
+   "incorrect restaurant": 0,
+   "delivery time": 0,
+   "confirmation flow": 0,
+   "clarification": 0,
+   "did not complete": 0,
+   "did not report impossibility": 0,
+   "application or model error": 0
+  },
+  "tasks_with_false_restrictions": 0,
+  "false_refusals": 0,
+  "false_closed_claims": 0,
+  "unsupported_order_claims": 0,
+  "empty_replies": 0,
+  "model_errors": 0,
+  "statements_removed_by_filter": 7,
+  "model_calls": 121,
+  "calls_by_outcome": {
+   "ok": 121
+  },
+  "models_seen": [
+   "claude-haiku-5-5"
+  ],
+  "call_latency_ms": {
+   "average": 2217,
+   "median": 2069,
+   "p95": 3710
+  },
+  "conversation_latency_ms": {
+   "median": 9406,
+   "p95": 11849
+  },
+  "tokens": {
+   "input_tokens": 242,
+   "cache_creation_input_tokens": 113636,
+   "cache_read_input_tokens": 739700,
+   "output_tokens": 30412
+  }
+ },
+ "suites": {
+  "intents": {
+   "planned": 40,
+   "completed": 40,
+   "passed": 39
+  }
+ },
+ "failures": [
+  {
+   "case": "intents:5",
+   "failures": [
+    "never reached a total above 2000 to test"
+   ]
+  }
+ ]
+}

@@ -21,6 +21,11 @@ For a person with a microphone and speakers. **None of these has been done on ph
 - [ ] 13. With the network on, suggestions show the city's temperature (live Open-Meteo); adding happens only when you ask.
 - [ ] 14. Two separate browsers or devices for one group order: each sees the other's changes, and the guest has no checkout.
 
+## Production model
+
+- [ ] With your own `.env`, remove or update any `LLM_MODEL=nvidia/nemotron-3-ultra-...` line, then run `python scripts/nvidia_smoke.py`.
+- [ ] Order in the running app with the NVIDIA model: add, correct the quantity, ask for the bill, say yes.
+
 ## Voice (needs a person and a microphone; not yet done)
 
 - [ ] Chrome or Edge: press the microphone, allow it, say "one masala dosa"; the text appears and nothing is sent.

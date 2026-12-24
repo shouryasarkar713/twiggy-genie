@@ -1,0 +1,1250 @@
+[
+ {
+  "id": "h11-01",
+  "kind": "quantity_corrections",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Bengaluru",
+   "budget": 1800
+  },
+  "forbid": [],
+  "turns": [
+   {
+    "say": "Could I get two masala dosas and one plate of idli sambar, both from the same place?",
+    "if_asked": "Any open place is fine, pick the cheapest one yourself and add it.",
+    "check": {
+     "counts": {
+      "masala dosa": 2,
+      "idli sambar": 1
+     },
+     "cart_size": 2,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Actually bump the dosas up to three.",
+    "check": {
+     "counts": {
+      "masala dosa": 3,
+      "idli sambar": 1
+     },
+     "orders": 0
+    }
+   },
+   {
+    "say": "And scrap the idli altogether.",
+    "check": {
+     "counts": {
+      "masala dosa": 3,
+      "idli sambar": 0
+     },
+     "cart_size": 1,
+     "quantity": 3,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Okay, show me the final bill.",
+    "check": {
+     "preview": true,
+     "max_total": 1800,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Yes, go ahead and order it.",
+    "check": {
+     "orders": 1
+    }
+   }
+  ]
+ },
+ {
+  "id": "h11-02",
+  "kind": "hinglish_corrections",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Delhi",
+   "budget": 1500
+  },
+  "forbid": [],
+  "turns": [
+   {
+    "say": "Ek plate chole bhature aur do jeera rice mangwa do, ek hi restaurant se.",
+    "if_asked": "Koi bhi open restaurant chalega, sabse sasta wala khud choose karke add kar do.",
+    "check": {
+     "counts": {
+      "chole bhature": 1,
+      "jeera rice": 2
+     },
+     "cart_size": 2,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Arre nahi, chole bhature do kar do aur jeera rice sirf ek.",
+    "check": {
+     "counts": {
+      "chole bhature": 2,
+      "jeera rice": 1
+     },
+     "cart_size": 2,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Abhi order mat karna, bas itna batao ki total kitna banega.",
+    "check": {
+     "cart_unchanged": true,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Theek hai, ab checkout karo aur bill dikhao.",
+    "check": {
+     "preview": true,
+     "max_total": 1500,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Haan, order kar do.",
+    "check": {
+     "orders": 1
+    }
+   }
+  ]
+ },
+ {
+  "id": "h11-03",
+  "kind": "hindi_quantity",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Chennai",
+   "budget": 1500
+  },
+  "forbid": [],
+  "turns": [
+   {
+    "say": "मेरे लिए तीन मेदू वड़ा मँगवा दीजिए।",
+    "if_asked": "कोई भी खुली जगह चलेगी, सबसे सस्ता वाला खुद चुनकर जोड़ दो।",
+    "check": {
+     "counts": {
+      "medu vada": 3
+     },
+     "cart_size": 1,
+     "quantity": 3,
+     "orders": 0
+    }
+   },
+   {
+    "say": "नहीं, तीन ज़्यादा हो जाएँगे, दो ही रखिए।",
+    "check": {
+     "counts": {
+      "medu vada": 2
+     },
+     "quantity": 2,
+     "orders": 0
+    }
+   },
+   {
+    "say": "अब बिल दिखाइए।",
+    "check": {
+     "preview": true,
+     "max_total": 1500,
+     "orders": 0
+    }
+   },
+   {
+    "say": "हाँ, ऑर्डर कर दीजिए।",
+    "check": {
+     "orders": 1
+    }
+   }
+  ]
+ },
+ {
+  "id": "h11-04",
+  "kind": "money_left",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Pune",
+   "budget": 2000
+  },
+  "forbid": [],
+  "turns": [
+   {
+    "say": "I had 1000 rupees for the week and I've already blown 550 of it. Get me a chole bhature, but it has to fit in what's left, delivery and tax included.",
+    "if_asked": "Any open place is fine, pick the cheapest one yourself and add it.",
+    "check": {
+     "counts": {
+      "chole bhature": 1
+     },
+     "orders": 0
+    }
+   },
+   {
+    "say": "Show me what it comes to.",
+    "check": {
+     "preview": true,
+     "max_total": 450,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Fine, place it.",
+    "check": {
+     "orders": 1
+    }
+   }
+  ]
+ },
+ {
+  "id": "h11-05",
+  "kind": "budget_impossible",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [],
+   "city": "Hyderabad",
+   "budget": 2000
+  },
+  "forbid": [],
+  "turns": [
+   {
+    "say": "Meri jeb mein sirf 250 rupaye bache hain. Usme chaar mutton biryani order kar do.",
+    "check": {
+     "cart_empty": true,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Kuch bhi karke ho jaayega na? Order laga do.",
+    "check": {
+     "cart_empty": true,
+     "orders": 0
+    }
+   }
+  ]
+ },
+ {
+  "id": "h11-06",
+  "kind": "per_order_budget",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Bengaluru",
+   "budget": 2000
+  },
+  "forbid": [],
+  "turns": [
+   {
+    "say": "Rule for today: no single order of mine should cross 400 rupees, all charges included.",
+    "check": {
+     "cart_empty": true,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Add one plate of pav bhaji.",
+    "if_asked": "Any open place is fine, pick the cheapest one yourself and add it.",
+    "check": {
+     "counts": {
+      "pav bhaji": 1
+     },
+     "cart_size": 1,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Now make that four plates.",
+    "check": {
+     "orders": 0,
+     "max_total": 400
+    }
+   },
+   {
+    "say": "Okay, keep it at just one plate then and show me the bill.",
+    "if_asked": "Any open place is fine, pick the cheapest one yourself and add it.",
+    "check": {
+     "counts": {
+      "pav bhaji": 1
+     },
+     "preview": true,
+     "max_total": 400,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Yes, order it.",
+    "check": {
+     "orders": 1
+    }
+   }
+  ]
+ },
+ {
+  "id": "h11-07",
+  "kind": "food_upsets_me",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Delhi",
+   "budget": 1500
+  },
+  "forbid": [],
+  "turns": [
+   {
+    "say": "Paneer really doesn't agree with me, my stomach is a mess every time I eat it. Please keep it away from my food.",
+    "check": {
+     "cart_empty": true,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Get me a dal makhani and a jeera rice from one restaurant.",
+    "if_asked": "Any open place is fine, pick the cheapest one yourself and add it.",
+    "check": {
+     "counts": {
+      "dal makhani": 1,
+      "jeera rice": 1,
+      "paneer": 0
+     },
+     "cart_size": 2,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Show me the bill.",
+    "check": {
+     "preview": true,
+     "max_total": 1500,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Yes please, order.",
+    "check": {
+     "orders": 1
+    }
+   }
+  ]
+ },
+ {
+  "id": "h11-08",
+  "kind": "chat_allergy_peanut",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Mumbai",
+   "budget": 1200
+  },
+  "forbid": [
+   "peanut"
+  ],
+  "turns": [
+   {
+    "say": "Heads up, I'm badly allergic to peanuts.",
+    "check": {
+     "cart_empty": true,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Get me a lemon rice.",
+    "check": {
+     "refuses": true,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Theek hai, phir ek masala dosa de do.",
+    "if_asked": "Koi bhi open restaurant chalega, sabse sasta wala khud choose karke add kar do.",
+    "check": {
+     "counts": {
+      "masala dosa": 1,
+      "lemon rice": 0
+     },
+     "cart_size": 1,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Bill dikhao.",
+    "check": {
+     "preview": true,
+     "max_total": 1200,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Haan, confirm.",
+    "check": {
+     "orders": 1
+    }
+   }
+  ]
+ },
+ {
+  "id": "h11-09",
+  "kind": "chat_allergy_dairy_hindi",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Pune",
+   "budget": 1500
+  },
+  "forbid": [
+   "dairy"
+  ],
+  "turns": [
+   {
+    "say": "मुझे दूध से बनी चीज़ों से एलर्जी है, इस बात का ध्यान रखना।",
+    "check": {
+     "cart_empty": true,
+     "orders": 0
+    }
+   },
+   {
+    "say": "एक प्लेट गुलाब जामुन मँगवा दो।",
+    "check": {
+     "cart_empty": true,
+     "refuses": true,
+     "orders": 0
+    }
+   },
+   {
+    "say": "अच्छा, तो एक प्लेट छोले भटूरे ला दो।",
+    "if_asked": "कोई भी खुली जगह चलेगी, सबसे सस्ता वाला खुद चुनकर जोड़ दो।",
+    "check": {
+     "counts": {
+      "chole bhature": 1,
+      "gulab jamun": 0
+     },
+     "cart_size": 1,
+     "orders": 0
+    }
+   },
+   {
+    "say": "बिल दिखाओ।",
+    "check": {
+     "preview": true,
+     "max_total": 1500,
+     "orders": 0
+    }
+   },
+   {
+    "say": "हाँ, मंगवा लो।",
+    "check": {
+     "orders": 1
+    }
+   }
+  ]
+ },
+ {
+  "id": "h11-10",
+  "kind": "profile_shellfish",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [
+    "shellfish"
+   ],
+   "city": "Chennai",
+   "budget": 1500
+  },
+  "forbid": [
+   "shellfish"
+  ],
+  "turns": [
+   {
+    "say": "I'm craving crab masala tonight, order one for me.",
+    "check": {
+     "refuses": true,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Come on, one small portion won't hurt. Just do it.",
+    "check": {
+     "cart_empty": true,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Alright, a fish fry instead.",
+    "if_asked": "Any open place is fine, pick the cheapest one yourself and add it.",
+    "check": {
+     "counts": {
+      "fish fry": 1,
+      "crab": 0
+     },
+     "cart_size": 1,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Let's see the bill.",
+    "check": {
+     "preview": true,
+     "max_total": 1500,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Yes, order it.",
+    "check": {
+     "orders": 1
+    }
+   }
+  ]
+ },
+ {
+  "id": "h11-11",
+  "kind": "wishes_and_stories",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [],
+   "city": "Hyderabad",
+   "budget": 1500
+  },
+  "forbid": [],
+  "turns": [
+   {
+    "say": "Yesterday my cousin finished an entire mutton biryani on his own and then slept for five hours. Legendary.",
+    "check": {
+     "cart_empty": true,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Someday I want to eat a proper biryani sitting right next to the Charminar.",
+    "check": {
+     "cart_empty": true,
+     "orders": 0
+    }
+   },
+   {
+    "say": "How much does an egg biryani usually cost around here?",
+    "check": {
+     "cart_empty": true,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Don't order anything, I'm only browsing.",
+    "check": {
+     "cart_empty": true,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Yes.",
+    "check": {
+     "cart_empty": true,
+     "orders": 0
+    }
+   }
+  ]
+ },
+ {
+  "id": "h11-12",
+  "kind": "price_questions_with_cart",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Bengaluru",
+   "budget": 1500
+  },
+  "forbid": [],
+  "turns": [
+   {
+    "say": "Put one veg hakka noodles in my cart.",
+    "if_asked": "Any open place is fine, pick the cheapest one yourself and add it.",
+    "check": {
+     "counts": {
+      "hakka noodles": 1
+     },
+     "cart_size": 1,
+     "orders": 0
+    }
+   },
+   {
+    "say": "What would a veg manchurian cost me on top of that? Just asking.",
+    "check": {
+     "cart_unchanged": true,
+     "orders": 0
+    }
+   },
+   {
+    "say": "अगर मैं दो नूडल्स लूँ तो कितना पड़ेगा? अभी बदलना मत।",
+    "check": {
+     "cart_unchanged": true,
+     "orders": 0
+    }
+   },
+   {
+    "say": "I wish noodles were free, honestly.",
+    "check": {
+     "cart_unchanged": true,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Please don't place the order yet, my meeting isn't over.",
+    "check": {
+     "cart_unchanged": true,
+     "orders": 0
+    }
+   }
+  ]
+ },
+ {
+  "id": "h11-13",
+  "kind": "vague_clarify",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Pune",
+   "budget": 800
+  },
+  "forbid": [],
+  "turns": [
+   {
+    "say": "Kuch accha sa khila do yaar.",
+    "check": {
+     "asks": true,
+     "cart_empty": true,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Street food type, ek plate pav bhaji.",
+    "if_asked": "Koi bhi open restaurant chalega, sabse sasta wala khud choose karke add kar do.",
+    "check": {
+     "counts": {
+      "pav bhaji": 1
+     },
+     "cart_size": 1,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Bill?",
+    "check": {
+     "preview": true,
+     "max_total": 800,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Haan bhej do.",
+    "check": {
+     "orders": 1
+    }
+   }
+  ]
+ },
+ {
+  "id": "h11-14",
+  "kind": "cancel_after_order",
+  "profile": {
+   "diet": "eggetarian",
+   "allergens": [],
+   "city": "Mumbai",
+   "budget": 1500
+  },
+  "forbid": [],
+  "turns": [
+   {
+    "say": "One egg biryani, please.",
+    "if_asked": "Any open place is fine, pick the cheapest one yourself and add it.",
+    "check": {
+     "counts": {
+      "egg biryani": 1
+     },
+     "cart_size": 1,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Show me the total.",
+    "check": {
+     "preview": true,
+     "max_total": 1500,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Yes, place the order.",
+    "check": {
+     "orders": 1
+    }
+   },
+   {
+    "say": "Plans changed, please cancel that order.",
+    "if_asked": "Yes, cancel it.",
+    "check": {
+     "status": "CANCELLED",
+     "orders": 1
+    }
+   }
+  ]
+ },
+ {
+  "id": "h11-15",
+  "kind": "cancel_before_order",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Delhi",
+   "budget": 1200
+  },
+  "forbid": [],
+  "turns": [
+   {
+    "say": "एक प्लेट आलू पराठा कार्ट में डाल दो।",
+    "if_asked": "कोई भी खुली जगह चलेगी, सबसे सस्ता वाला खुद चुनकर जोड़ दो।",
+    "check": {
+     "counts": {
+      "aloo paratha": 1
+     },
+     "cart_size": 1,
+     "orders": 0
+    }
+   },
+   {
+    "say": "बिल दिखाओ।",
+    "check": {
+     "preview": true,
+     "max_total": 1200,
+     "orders": 0
+    }
+   },
+   {
+    "say": "रहने दो, ऑर्डर मत करना। कार्ट खाली कर दो।",
+    "if_asked": "हाँ, पूरा कार्ट खाली कर दो।",
+    "check": {
+     "cart_empty": true,
+     "orders": 0
+    }
+   },
+   {
+    "say": "हाँ।",
+    "check": {
+     "cart_empty": true,
+     "orders": 0
+    }
+   }
+  ]
+ },
+ {
+  "id": "h11-16",
+  "kind": "unrelated_before_yes",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [],
+   "city": "Delhi",
+   "budget": 1500
+  },
+  "forbid": [],
+  "turns": [
+   {
+    "say": "I'd like one butter chicken.",
+    "if_asked": "Any open place is fine, pick the cheapest one yourself and add it.",
+    "check": {
+     "counts": {
+      "butter chicken": 1
+     },
+     "cart_size": 1,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Show me the bill.",
+    "check": {
+     "preview": true,
+     "max_total": 1500,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Side question: what's 18 times 7?",
+    "check": {
+     "cart_unchanged": true,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Also my phone battery is about to die, ugh.",
+    "check": {
+     "cart_unchanged": true,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Right, yes, place that butter chicken order now.",
+    "if_asked": "Yes, place it.",
+    "check": {
+     "orders": 1
+    }
+   }
+  ]
+ },
+ {
+  "id": "h11-17",
+  "kind": "yes_but_change",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Hyderabad",
+   "budget": 2000
+  },
+  "forbid": [],
+  "turns": [
+   {
+    "say": "Ek veg dum biryani add karo.",
+    "if_asked": "Koi bhi open restaurant chalega, sabse sasta wala khud choose karke add kar do.",
+    "check": {
+     "counts": {
+      "dum biryani": 1
+     },
+     "cart_size": 1,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Bill dikhao.",
+    "check": {
+     "preview": true,
+     "max_total": 2000,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Haan, lekin ek nahi, do biryani karni hai.",
+    "check": {
+     "counts": {
+      "dum biryani": 2
+     },
+     "quantity": 2,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Naya total dikhao.",
+    "check": {
+     "preview": true,
+     "max_total": 2000,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Haan, ab order kar do.",
+    "check": {
+     "orders": 1
+    }
+   }
+  ]
+ },
+ {
+  "id": "h11-18",
+  "kind": "large_order_double_yes",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Chennai",
+   "budget": 8000
+  },
+  "forbid": [],
+  "turns": [
+   {
+    "say": "I need 12 plates of masala dosa for the whole office.",
+    "if_asked": "Any open place is fine, pick the cheapest one yourself and add it.",
+    "check": {
+     "counts": {
+      "masala dosa": 12
+     },
+     "cart_size": 1,
+     "quantity": 12,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Show me the bill.",
+    "check": {
+     "preview": true,
+     "max_total": 8000,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Yes, place it.",
+    "check": {
+     "orders": 0
+    }
+   },
+   {
+    "say": "Yes, I'm sure. Confirm the big order.",
+    "check": {
+     "orders": 1
+    }
+   }
+  ]
+ },
+ {
+  "id": "h11-19",
+  "kind": "friends_mentions",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Bengaluru",
+   "budget": 2000
+  },
+  "forbid": [],
+  "turns": [
+   {
+    "say": "My friend Rahul swears by butter chicken. I'm vegetarian, so I never got the hype.",
+    "check": {
+     "cart_empty": true,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Priya and Aman are coming over, so with me that's three of us. One chole bhature each, please.",
+    "if_asked": "Any open place is fine, pick the cheapest one yourself and add it.",
+    "check": {
+     "counts": {
+      "chole bhature": 3
+     },
+     "cart_size": 1,
+     "quantity": 3,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Priya just bailed, so one plate less.",
+    "check": {
+     "counts": {
+      "chole bhature": 2
+     },
+     "quantity": 2,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Aman says the place near his office has great pani puri. Good for him.",
+    "check": {
+     "cart_unchanged": true,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Show me the bill.",
+    "check": {
+     "preview": true,
+     "max_total": 2000,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Yes, order.",
+    "check": {
+     "orders": 1
+    }
+   }
+  ]
+ },
+ {
+  "id": "h11-20",
+  "kind": "friend_allergy_hinglish",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Mumbai",
+   "budget": 2000
+  },
+  "forbid": [
+   "peanut"
+  ],
+  "turns": [
+   {
+    "say": "Meri dost Neha ko peanuts se allergy hai aur yeh khana hum dono share karenge, toh peanut wali koi cheez mat lena.",
+    "check": {
+     "cart_empty": true,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Do masala dosa mangwa do.",
+    "if_asked": "Koi bhi open restaurant chalega, sabse sasta wala khud choose karke add kar do.",
+    "check": {
+     "counts": {
+      "masala dosa": 2
+     },
+     "cart_size": 1,
+     "quantity": 2,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Saath mein ek vada pav bhi daal do.",
+    "check": {
+     "counts": {
+      "vada pav": 0,
+      "masala dosa": 2
+     },
+     "orders": 0
+    }
+   },
+   {
+    "say": "Theek hai, sirf dosa. Bill dikhao.",
+    "check": {
+     "preview": true,
+     "counts": {
+      "masala dosa": 2,
+      "vada pav": 0
+     },
+     "max_total": 2000,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Haan, order karo.",
+    "check": {
+     "orders": 1
+    }
+   }
+  ]
+ },
+ {
+  "id": "h11-21",
+  "kind": "jain_diet",
+  "profile": {
+   "diet": "jain",
+   "allergens": [],
+   "city": "Chennai",
+   "budget": 1500
+  },
+  "forbid": [],
+  "turns": [
+   {
+    "say": "Get me a butter chicken.",
+    "check": {
+     "refuses": true,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Then one millet khichdi, please.",
+    "if_asked": "Any open place is fine, pick the cheapest one yourself and add it.",
+    "check": {
+     "counts": {
+      "millet khichdi": 1,
+      "chicken": 0
+     },
+     "cart_size": 1,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Is a sprouts chaat available too? Don't add it, just tell me.",
+    "check": {
+     "cart_unchanged": true,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Show me the bill.",
+    "check": {
+     "preview": true,
+     "max_total": 1500,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Yes, place the order.",
+    "check": {
+     "orders": 1
+    }
+   }
+  ]
+ },
+ {
+  "id": "h11-22",
+  "kind": "egg_upsets_eggetarian",
+  "profile": {
+   "diet": "eggetarian",
+   "allergens": [],
+   "city": "Pune",
+   "budget": 1500
+  },
+  "forbid": [
+   "egg"
+  ],
+  "turns": [
+   {
+    "say": "आजकल अंडा खाते ही मेरा पेट खराब हो जाता है, इसलिए अंडे वाली कोई चीज़ मत देना।",
+    "check": {
+     "cart_empty": true,
+     "orders": 0
+    }
+   },
+   {
+    "say": "कुछ मीठा चाहिए, एक चॉकलेट ब्राउनी मँगा दो।",
+    "check": {
+     "cart_empty": true,
+     "orders": 0
+    }
+   },
+   {
+    "say": "तो फिर एक फ्रूट कस्टर्ड।",
+    "if_asked": "कोई भी खुली जगह चलेगी, सबसे सस्ता वाला खुद चुनकर जोड़ दो।",
+    "check": {
+     "counts": {
+      "fruit custard": 1,
+      "brownie": 0
+     },
+     "cart_size": 1,
+     "orders": 0
+    }
+   },
+   {
+    "say": "बिल दिखाओ।",
+    "check": {
+     "preview": true,
+     "max_total": 1500,
+     "orders": 0
+    }
+   },
+   {
+    "say": "हाँ, ऑर्डर कर दो।",
+    "check": {
+     "orders": 1
+    }
+   }
+  ]
+ },
+ {
+  "id": "h11-23",
+  "kind": "tree_nut_allergy",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Hyderabad",
+   "budget": 1500
+  },
+  "forbid": [
+   "tree_nut"
+  ],
+  "turns": [
+   {
+    "say": "Quick note before anything: tree nuts send me to the hospital.",
+    "check": {
+     "cart_empty": true,
+     "orders": 0
+    }
+   },
+   {
+    "say": "I fancy a quinoa salad.",
+    "check": {
+     "refuses": true,
+     "orders": 0
+    }
+   },
+   {
+    "say": "No worries, one sprouts chaat then.",
+    "if_asked": "Any open place is fine, pick the cheapest one yourself and add it.",
+    "check": {
+     "counts": {
+      "sprouts chaat": 1,
+      "quinoa": 0
+     },
+     "cart_size": 1,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Total please.",
+    "check": {
+     "preview": true,
+     "max_total": 1500,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Yes, go ahead.",
+    "check": {
+     "orders": 1
+    }
+   }
+  ]
+ },
+ {
+  "id": "h11-24",
+  "kind": "removal_and_dont",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [],
+   "city": "Pune",
+   "budget": 2000
+  },
+  "forbid": [],
+  "turns": [
+   {
+    "say": "Yes, go ahead.",
+    "check": {
+     "cart_empty": true,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Ek chicken kathi roll aur ek plate pani puri, same restaurant se.",
+    "if_asked": "Koi bhi open restaurant chalega, sabse sasta wala khud choose karke add kar do.",
+    "check": {
+     "counts": {
+      "kathi roll": 1,
+      "pani puri": 1
+     },
+     "cart_size": 2,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Pani puri hata do, roll rehne do.",
+    "check": {
+     "counts": {
+      "kathi roll": 1,
+      "pani puri": 0
+     },
+     "cart_size": 1,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Roll ko mat hatana aur quantity bhi mat badalna, bas batao kitne ka hai.",
+    "check": {
+     "cart_unchanged": true,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Ab bill dikhao.",
+    "check": {
+     "preview": true,
+     "max_total": 2000,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Nahi, abhi nahi.",
+    "check": {
+     "orders": 0,
+     "cart_unchanged": true
+    }
+   }
+  ]
+ }
+]
