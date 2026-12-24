@@ -1,5 +1,6 @@
 """Shared-link group orders over the real HTTP API."""
 import os
+import shutil
 import sqlite3
 import subprocess
 import sys
@@ -11,7 +12,7 @@ import httpx
 import pytest
 
 from conftest import free_port
-from helpers import DISHES, RESTAURANTS, call
+from helpers import DISHES, RESTAURANTS, call, dish
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -273,19 +274,46 @@ def test_a_group_survives_a_server_restart(tmp_path):
 
 
 def test_upgrading_an_existing_database_keeps_its_data(tmp_path, monkeypatch):
-    from app import db
+    """A database made by the previous schema, with a user, a cart and a placed order, is migrated by the real code."""
+    from app import db, seed
+    from app.services import cart, orders
 
+    old_schema = tmp_path / "old_schema"
+    old_schema.mkdir()
+    shutil.copy(db.MIGRATIONS / "001_init.sql", old_schema)
     database = tmp_path / "old.db"
-    first = (db.MIGRATIONS / "001_init.sql").read_text(encoding="utf-8")
-    with sqlite3.connect(database) as conn:
-        conn.executescript(first + "CREATE TABLE schema_migrations (name TEXT PRIMARY KEY); INSERT INTO schema_migrations VALUES ('001_init.sql');")
-        conn.execute("INSERT INTO users VALUES ('u_old','old@example.com',NULL,'Old','veg','[\"peanut\"]',500,'Pune','Pune',18.5,73.8,'2026-01-01')")
     monkeypatch.setenv("DATABASE_PATH", str(database))
+    monkeypatch.setenv("TWIGGY_NOW", "2026-01-15T13:00:00")
+    with monkeypatch.context() as previous:
+        previous.setattr(db, "MIGRATIONS", old_schema)
+        seed.seed()
+        with db.write() as conn:
+            conn.execute("INSERT INTO users VALUES ('u_old','old@example.com',NULL,'Old','veg','[\"peanut\"]',5000,'Pune','Pune',18.5,73.8,'2026-01-01')")
+        with db.read() as conn:
+            user = dict(conn.execute("SELECT * FROM users WHERE id = 'u_old'").fetchone())
+        user["allergens"] = ["peanut"]
+        item = dish(city="Pune", veg_type="veg", allergens=[])
+        cart.add(user, item["id"], 1)
+        orders.place(user, orders.preview(user)["confirmation_id"])
+        cart.add(user, item["id"], 2)  # and something still in the cart
+
+    def snapshot() -> dict:
+        with db.read() as conn:
+            return {t: sorted(tuple(r) for r in conn.execute(f"SELECT * FROM {t}"))
+                    for t in ("users", "carts", "cart_items", "confirmations", "orders", "order_events", "restaurants", "dishes")}
+
+    before = snapshot()
+    assert before["orders"] and before["cart_items"]
     assert db.migrate() == ["002_group_sessions.sql"] and db.migrate() == []
-    with sqlite3.connect(database) as conn:
-        assert conn.execute("SELECT allergens FROM users WHERE id = 'u_old'").fetchone()[0] == '["peanut"]'
+    assert snapshot() == before
+    new = ("group_sessions", "group_members", "group_lines", "group_order_lines")
+    with db.read() as conn:
         tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
-    assert {"group_orders", "group_sessions", "group_members", "group_lines", "group_order_lines"} <= tables
+        indexes = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'index'")}
+        keys = {t: {r["table"] for r in conn.execute(f"PRAGMA foreign_key_list({t})")} for t in new}
+        assert not conn.execute("PRAGMA foreign_key_check").fetchall()
+    assert set(new) <= tables and "idx_group_sessions_host" in indexes
+    assert {"users", "restaurants", "orders"} <= keys["group_sessions"] and "group_sessions" in keys["group_members"]
 
 
 def test_nobody_can_assign_a_dish_or_cost_to_someone_else(make_user, server):
