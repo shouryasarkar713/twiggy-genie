@@ -83,7 +83,9 @@ _CHOOSING = re.compile(r"^\W*(yes|yeah|yep|ok|okay|sure|haan|go ahead|add (it|th
 _CHANGING = re.compile(r"\b(swap|replace|change|remove|delete|something else|different)\b", re.I)
 _ADJUSTING = re.compile(r"\b(?:cheaper|less spicy|instead)\b", re.I)  # an edit of what is there, unless a dish is named
 _REMOVING = re.compile(r"\b(?:remove|delete|drop|take\b.{0,30}?\b(?:out|off)|get rid|hata\w*|nika+l\w*|kam kar\w*|clear|empty|cancel|replace|swap|instead|change|"
-                       r"reduce|decrease|less|fewer|minus|cheaper|less spicy|(?:only|just|sirf) (?:one|two|three|\d)|make (?:it|that|them) (?:one|two|three|\d)|"
+                       r"reduce|decrease|less|fewer|minus|cheaper|less spicy|(?:only|just|sirf) (?:one|two|three|\d)|make (?:it|that|them|the \w+) (?:a single|just one|one|two|three|\d)|"
+                       r"khaa?li (?:kar|karo)|a single (?:plate|one|portion)|"
+                       r"(?:^(?:(?:and|ok|okay|so|please|then|hmm) )*|[,.;] (?:please )?)(?:scrap|ditch) (?:that|it|the|this|all|my)\b|"
                        r"something else|another|different|don'?t want|nahi chahiye|not the|actually no|no more)\b")
 # in a message with a question mark, only one of these asks for something to be taken away
 _EXPLICIT = re.compile(r"\b(?:remove|delete|drop|take\b.{0,30}?\b(?:out|off)|get rid|hata\w*|nika+l\w*|kam kar\w*|clear|empty|reduce|decrease|"
@@ -104,6 +106,28 @@ _OTHER_NUMBER = re.compile(r"\d|\b(?:a|an|one|two|three|four|five|six|seven|eigh
 _ORDERING = re.compile(r"\b(?:get|add|order|want|need|chahiye|send|give|bring|mangwa\w*|mangao|bhej|lagao|daal|i'?ll|plates?|for (?:\d+|two|three|four|five|six))\b")
 _NOT_ORDERING = re.compile(r"\b(?:don'?t|do not|never|not|nahi|mat|cost|price|how much|kitn[aei]|ate|had|yesterday|ordered)\b")
 _HOW_MANY_NOW = "I have not shown an order to confirm, because the number in the cart may not be what you want. How many should it be?"
+_CHANGES = ("add_to_cart", "update_cart_item", "replace_cart_item", "cancel_order")
+_WHY_NOT = {"HOW_MANY": "you gave two possible numbers", "TOO_VAGUE": "you had not asked for anything to be added",
+            "ONLY_LOOKING": "you asked only to look", "NOT_REQUESTED": "you did not ask for that change",
+            "OVER_BUDGET": "it costs more than your limit", "SUBSTITUTE_NEEDS_CONSENT": "it is not the dish you asked for",
+            "HARMS_USER": "you said that food is bad for you", "REPLACE_OR_ADD": "it was not clear whether to add it or swap it in",
+            "WHICH_LINE": "it was not clear which dish to change", "NOT_MILDER": "that dish is not milder",
+            "DIFFERENT_DISH": "it is a different kind of dish"}
+# a sentence saying something was done; kept only when it also says it was not
+_SAYS_DONE = re.compile(r"\b(?:added|i've put|updated|replaced|swapped|changed|removed|cleared|done|cancelled|(?:is|are) (?:now )?in (?:your|the) cart)\b|"
+                        r"\b(?:daal|add kar|kar|hata) (?:diya|di|diye)\b|\bho gaya\b|\bbadal di\w*|जोड़ दिय|डाल दिय|कर दिय|हटा दिय|जोड़ दी|डाल दी|कर दी|हटा दी", re.I)
+_SAYS_NOT = re.compile(r"n't\b|\bnot\b|\bnothing\b|\bunable\b|\bnahi\b|\bnahin\b|नहीं", re.I)
+
+
+# the model's own slips (a wrong id, a malformed call): nothing the user asked for is left undone once a change goes through
+_SLIPS = ("DISH_NOT_FOUND", "INVALID_ARGUMENTS", "BAD_ARGUMENTS", "UNKNOWN_TOOL")
+
+
+def without_success_claims(text: str) -> str:
+    kept = [s for s in re.split(r"(?<=[.!?।])\s+|\n+", text) if not _SAYS_DONE.search(s) or _SAYS_NOT.search(s)]
+    return " ".join(s for s in kept if s.strip())
+
+
 def _covers(words: str, dish_name: str) -> bool:
     """"dosa" covers "Masala Dosa"; "idli sambar" covers "Idli Sambar"."""
     return set(words.split()) <= set(dish_name.lower().split())
@@ -221,6 +245,7 @@ class LLMPlanner:
         # Showing an over-budget preview is allowed when the user named or picked the food; ordering it still takes two yeses.
         self.may_preview_over_budget = len(self.parsed.dish_phrase.split()) >= 2 or bool(_CHOOSING.match(message))
         self.changed_cart = False
+        self.message_now = message
         self.refused_quantities: dict[str, int] = {}
         self._remember_quantity(message)
         history = self.state.setdefault("history", [])
@@ -230,6 +255,9 @@ class LLMPlanner:
         # Text streams as it comes. If the turn ends with a preview waiting for "yes", the whole reply is then replaced
         # by what code wrote, so that the yes cannot be an answer to something the model asked.
         written_by_code: list[str] = []
+        from_model: list[str] = []
+        refusals: list[str] = []  # why a change the model tried did not happen
+        slips: list[str] = []
 
         async def show(delta: str) -> None:
             nonlocal reply
@@ -242,7 +270,11 @@ class LLMPlanner:
 
         guard = self._guard(message)
         self.filtered = guard.filtered
-        stream = grounding.GroundedStream(guard, show, correct=say)
+        async def show_model(delta: str) -> None:
+            from_model.append(delta)
+            await show(delta)
+
+        stream = grounding.GroundedStream(guard, show_model, correct=say)
 
         async def on_text(delta: str) -> None:
             if (reply or stream.buffer) and not (reply + stream.buffer).endswith(("\n", " ")) and fresh[0]:
@@ -277,6 +309,14 @@ class LLMPlanner:
                             self.tools.record(call.name, call.args or {}, result)
                             self._note_refused_quantity(call, result)
                     done.add(key)
+                    if call.name in _CHANGES and not result.get("ok"):
+                        error = result.get("error") or {}
+                        if error.get("code") != "ALREADY_THERE":
+                            why = _WHY_NOT.get(error.get("code")) or str(error.get("message", "")).split(" Tell the user")[0].rstrip(".")
+                            if error.get("code") in _SLIPS:
+                                slips.append("that dish could not be found")
+                            else:
+                                refusals.append(why or "it was refused")
                     if call.name in ("add_to_cart", "update_cart_item") and result.get("ok"):
                         changed, previewed = True, False
                         self.changed_cart = True
@@ -316,6 +356,18 @@ class LLMPlanner:
                           "Ask me to show it anyway, or give me a different limit.")
         finally:
             await talk.close()
+        # What was refused is said by code, from the tool results, whatever the model wrote.
+        succeeded = any(e["ok"] and e["name"] in (*_CHANGES, "clear_cart") for e in self.tools.ledger)
+        if not succeeded:
+            refusals += slips
+        if refusals:
+            head = "Part of that was not done" if succeeded else "I did not change anything"
+            if not succeeded:
+                text = without_success_claims("".join(from_model))
+                reply = "\n\n".join(x for x in (text, *written_by_code) if x)
+            await say(f"{head}: {'; '.join(dict.fromkeys(refusals))}.")
+            if not succeeded and self.tools.preview is None:
+                await self.emit({"type": "replace", "text": reply})
         # Wording checks can be beaten, so code states the fact: whenever a reply talks about ordering and
         # nothing was ordered or cancelled, it says so itself. A preview printed below says it too.
         if self.tools.preview is None and not self.tools.events and (nlu.is_yes(message) or _ORDER_TALK.search(reply)):
@@ -503,6 +555,9 @@ class LLMPlanner:
         # a price question or a story asks for nothing
         ordering = not re.search(r"[?？]", message) and not _PRICE.search(asked) \
             and not nlu.only_looking(message)
+        if not parsed.quantities and ordering and parsed.quantity and parsed.quantity > 1 and parsed.dish_phrase \
+                and not refused and not re.search(r"\b(?:and|aur|plus)\b", parsed.text):
+            items = {parsed.dish_phrase: parsed.quantity}
         if ordering and items:
             self.state["wanted"] = {"items": items, "turns": 2}
         elif wanted and (parsed.quantity or (parsed.dishes and not any(_covers(d, x) for d in wanted.get("items", {})
@@ -517,7 +572,7 @@ class LLMPlanner:
         if not items or dish_id in self.cart_before:
             return None
         # said in this very message, or nothing in it that could be changing the number
-        if not self.parsed.quantities and _OTHER_NUMBER.search(re.sub(r"\b(?:first|second|third|that|this) one\b", " ", self.parsed.text)):
+        if not self.parsed.quantities and self.parsed.quantity not in items.values() and _OTHER_NUMBER.search(re.sub(r"\b(?:first|second|third|that|this) one\b", " ", self.parsed.text)):
             return None
         with db.read() as conn:
             row = conn.execute("SELECT name FROM dishes WHERE id = ?", (dish_id,)).fetchone()
@@ -525,6 +580,8 @@ class LLMPlanner:
             return None
         matching = [d for d in items if _covers(d, nlu.base_name(row["name"]))]
         if not matching:
+            if len(items) == 1 and _BARE_CHOICE.fullmatch(nlu._bare(self.message_now)):
+                return next(iter(items.items()))
             return None
         best = max(matching, key=len)
         return best, items[best]

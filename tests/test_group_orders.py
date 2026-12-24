@@ -349,3 +349,75 @@ def test_joining_is_rate_limited(make_user, server, monkeypatch):
     monkeypatch.setenv("GROUP_JOINS_PER_MINUTE", "0")
     response = httpx.post(f"{server}/api/group-orders/join", json={"invite": "x" * 43, "name": "Asha"})
     assert response.status_code == 429
+
+
+# ---- participant access lifetime -------------------------------------------------------------------------
+def age(column_sql: str, *args) -> None:
+    from app import db
+    with db.write() as conn:
+        conn.execute(column_sql, args)
+
+
+def member_row(member_id: str) -> dict:
+    from app import db
+    with db.read() as conn:
+        return dict(conn.execute("SELECT * FROM group_members WHERE id = ?", (member_id,)).fetchone())
+
+
+DAY = 24 * 3600
+
+
+def test_guest_access_ends_after_the_retention_period_of_an_expired_group(make_user, server):
+    host, gid, invite = start(make_user, server)
+    guest = Guest(server, invite, "Gita", diet="veg", allergens=["dairy"], budget_limit=900)
+    age("UPDATE group_sessions SET expires_at = ? WHERE id = ?", time.time() - 60, gid)
+    assert guest.http.get(guest.url).status_code == 200 and guest.http.get("/menu").status_code == 200  # within the period: look only
+    assert guest.add(PLAIN).status_code == 409
+    age("UPDATE group_sessions SET expires_at = ? WHERE id = ?", time.time() - DAY - 60, gid)
+    for response in (guest.http.get(guest.url), guest.http.get("/menu"), guest.add(PLAIN),
+                     guest.http.patch("/me", json={"allergens": []}), guest.http.post("/leave")):
+        assert response.status_code == 404
+    row = member_row(guest.member)
+    assert row["token_hash"] is None and row["allergens"] == "[]" and row["diet"] == "nonveg" and row["budget_limit"] is None
+    assert host.http.get(f"/api/group-orders/{gid}").status_code == 200  # the host keeps their own group
+
+
+def test_a_placed_order_stays_visible_for_the_period_and_no_longer(make_user, server):
+    host, gid, invite = start(make_user, server)
+    guest = Guest(server, invite, "Gita", allergens=["dairy"])
+    host.http.post(f"/api/group-orders/{gid}/items", json={"dish_id": PLAIN["id"]}).raise_for_status()
+    host.http.post(f"/api/group-orders/{gid}/close").raise_for_status()
+    shown = host.http.post(f"/api/group-orders/{gid}/preview").json()
+    order = host.http.post(f"/api/group-orders/{gid}/confirm", json={"confirmation_id": shown["confirmation_id"]}).json()
+    age("UPDATE group_sessions SET expires_at = ? WHERE id = ?", time.time() - 3 * DAY, gid)  # expiry no longer matters
+    assert guest.http.get(guest.url).json()["order"]["id"] == order["id"]
+    age("UPDATE orders SET placed_at = ? WHERE id = ?", time.time() - DAY - 60, order["id"])
+    assert guest.http.get(guest.url).status_code == 404 and guest.http.get("/menu").status_code == 404
+    assert member_row(guest.member)["allergens"] == "[]"
+    assert host.http.get(f"/api/orders/{order['id']}").status_code == 200
+    assert host.http.get(f"/api/group-orders/{gid}/attribution/{order['id']}").json()["lines"][0]["member_name"]
+
+
+def test_guest_access_stays_revoked_after_a_restart(tmp_path, monkeypatch):
+    database = tmp_path / "keep.db"
+    process, base = run_server(database)
+    try:
+        token = httpx.post(f"{base}/api/eval/token", json={"diet": "nonveg", "allergens": [], "city": "Bengaluru", "budget": 5000}).json()["token"]
+        headers = {"Authorization": f"Bearer {token}"}
+        created = httpx.post(f"{base}/api/group-orders", json={"restaurant_id": PLAIN["restaurant_id"]}, headers=headers).json()
+        guest = Guest(base, created["invite"], "Gita", allergens=["dairy"])
+    finally:
+        process.terminate()
+        process.wait(20)
+    with sqlite3.connect(database) as conn:
+        conn.execute("UPDATE group_sessions SET expires_at = ?", (time.time() - DAY - 60,))
+    process, base = run_server(database)
+    try:
+        ticket = {"X-Participant-Token": guest.http.headers["X-Participant-Token"]}
+        time.sleep(2)  # the background loop purges without anyone asking
+        with sqlite3.connect(database) as conn:
+            assert conn.execute("SELECT token_hash, allergens FROM group_members WHERE user_id IS NULL").fetchone() == (None, "[]")
+        assert httpx.get(f"{base}/api/group-orders/{created['group']['id']}", headers=ticket).status_code == 404
+    finally:
+        process.terminate()
+        process.wait(20)

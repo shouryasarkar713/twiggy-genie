@@ -107,15 +107,13 @@ def test_cart_from_another_city_is_refused(make_user):
     assert client.http.post("/api/cart/items", json={"dish_id": far["id"]}).json()["error"]["code"] == "OUT_OF_CITY"
 
 
-def test_group_order_checks_every_member(make_user):
-    host, friend = make_user("nonveg", budget=5000), make_user("veg", budget=5000)
-    meat = dish(veg_type="nonveg", allergens=[])
-    group = host.http.post("/api/groups", json={"restaurant_id": meat["restaurant_id"]}).json()
-    refused = friend.http.post(f"/api/groups/{group['code']}/items", json={"dish_id": meat["id"]})
-    assert refused.json()["error"]["code"] == "UNSAFE_DISH"
-    assert host.http.post(f"/api/groups/{group['code']}/items", json={"dish_id": meat["id"]}).status_code == 200
-    assert friend.http.post(f"/api/groups/{group['code']}/checkout").status_code == 403
-    assert host.http.post(f"/api/groups/{group['code']}/checkout").json()["cart"]["items"][0]["dish_id"] == meat["id"]
+def test_the_code_based_group_api_is_retired(make_user):
+    """Knowing a code used to let any account read members and add dishes."""
+    user = make_user("nonveg")
+    for method, path in (("POST", "/api/groups"), ("GET", "/api/groups/ABC"), ("POST", "/api/groups/ABC/items"),
+                         ("POST", "/api/groups/ABC/checkout")):
+        response = user.http.request(method, path, json={})
+        assert response.status_code == 410 and response.json()["error"]["code"] == "GROUP_API_RETIRED"
 
 
 def test_web_page_is_served_with_csp(server):
@@ -133,18 +131,6 @@ def test_lone_surrogate_is_refused_not_a_crash(make_user, path, body):
     client = make_user()
     response = client.http.post(path, content=body, headers={"Content-Type": "application/json"})
     assert response.status_code == 422
-
-
-def test_concurrent_group_checkout_fills_the_cart_once(make_user):
-    host = make_user(budget=5000)
-    restaurant = host.get("/api/restaurants")["restaurants"][0]
-    dish_id = restaurant["matching_dishes"][0]["id"]
-    code = host.http.post("/api/groups", json={"restaurant_id": restaurant["id"]}).json()["code"]
-    host.http.post(f"/api/groups/{code}/items", json={"dish_id": dish_id, "quantity": 1}).raise_for_status()
-    with ThreadPoolExecutor(4) as pool:
-        codes = sorted(pool.map(lambda _: host.http.post(f"/api/groups/{code}/checkout").status_code, range(4)))
-    assert codes == [200, 409, 409, 409]
-    assert [i["quantity"] for i in host.get("/api/cart")["items"]] == [1]
 
 
 def test_public_endpoints_are_rate_limited(make_user, server, monkeypatch):

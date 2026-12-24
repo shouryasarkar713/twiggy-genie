@@ -158,6 +158,8 @@ class RulesPlanner:
         if p.unsure_quantity:
             return self.ask("How many should I add?", kind="open")
 
+        if p.adverse and not _PUT_IT.search(text):
+            return self.ask(f"Noted. I will leave {', '.join(p.adverse)} off. What would you like instead?", kind="craving")
         if nlu.is_story(text):  # "the dosa was delicious": nothing is asked for
             return "Noted. Tell me if you want something added."
         named = [n.lower() for n in nlu.dish_vocabulary() if re.search(rf"\b{re.escape(n.lower())}s?\b", text)]

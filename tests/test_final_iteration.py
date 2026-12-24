@@ -665,7 +665,7 @@ def test_the_dal_sentence_saves_no_peanut_and_filters_nothing_of_peanut(make_use
     model.script = [does("add_to_cart", {"dish_id": chikki["id"]}), says("Added.")]
     turn = client.chat("Dal makes me ill, I want peanut chikki", uuid.uuid4().hex)
     assert cart(client) == [(chikki["id"], 1)]
-    assert any("I have not recorded any allergy" in e.get("message", "") for e in turn["events"])
+    assert any("It is not saved as an allergy" in e.get("message", "") for e in turn["events"])
     assert client.get("/api/me")["allergens"] == []
 
 

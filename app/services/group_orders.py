@@ -5,9 +5,14 @@ token; they need no Twiggy account. Every dish is checked against the diet and a
 everyone who will eat it, on every change and again at preview and confirmation. The host
 closes the group, previews, and confirms; the result is an ordinary order on the host's account.
 
-Secrets: invitation and participant tokens are random, shown once, and stored only as hashes."""
+Secrets: invitation and participant tokens are random, shown once, and stored only as hashes.
+
+Guest access ends a retention period after the order is placed, or after the group's expiry time if it was never
+placed. Their token is then revoked and their diet, allergies and limit are erased. The host's account access and
+order history are not affected."""
 from __future__ import annotations
 
+import functools
 import hashlib
 import json
 import math
@@ -28,6 +33,29 @@ LIVE = ("OPEN", "CLOSED")
 
 def ttl_seconds() -> int:
     return int(env("GROUP_TTL_SECONDS", str(4 * 3600)))
+
+
+def retention_seconds() -> int:
+    return max(0, int(env("GROUP_RETENTION_SECONDS", str(24 * 3600))))
+
+
+def purge() -> int:
+    """Revoke the tokens and erase the profile of every guest whose retention period is over. Returns how many."""
+    with db.write() as conn:
+        return conn.execute(
+            "UPDATE group_members SET token_hash = NULL, allergens = '[]', diet = 'nonveg', budget_limit = NULL "
+            "WHERE user_id IS NULL AND (token_hash IS NOT NULL OR allergens != '[]' OR diet != 'nonveg' OR budget_limit IS NOT NULL) "
+            "AND group_id IN (SELECT g.id FROM group_sessions g LEFT JOIN orders o ON o.id = g.order_id "
+            "WHERE COALESCE(o.placed_at, g.expires_at) + ? < ?)", (retention_seconds(), time.time())).rowcount
+
+
+def _purging(function):
+    """Every entry point a guest can reach applies the retention rule first, whatever the background loop is doing."""
+    @functools.wraps(function)
+    def wrapper(*args, **kwargs):
+        purge()
+        return function(*args, **kwargs)
+    return wrapper
 
 
 def _hash(token: str) -> str:
@@ -211,6 +239,7 @@ def _order_status(order_id: str, host_id: str) -> dict:
     return {k: order[k] for k in ("id", "status", "restaurant_name", "total", "eta_minutes", "minutes_remaining", "timeline", "cancellable")}
 
 
+@_purging
 def view(group_id: str, *, user: dict | None = None, token: str | None = None) -> dict:
     with db.write() as conn:
         _expire(conn, group_id)
@@ -251,6 +280,7 @@ def view(group_id: str, *, user: dict | None = None, token: str | None = None) -
     return out
 
 
+@_purging
 def menu(group_id: str, *, user: dict | None = None, token: str | None = None) -> list[dict]:
     """The group's restaurant menu, judged against the caller's own restrictions."""
     with db.read() as conn:
@@ -266,6 +296,7 @@ def menu(group_id: str, *, user: dict | None = None, token: str | None = None) -
     return out
 
 
+@_purging
 def mine(user: dict) -> list[dict]:
     with db.write() as conn:
         rows = conn.execute("SELECT g.id, g.status, g.created_at, g.order_id, r.name restaurant_name FROM group_sessions g "
@@ -332,6 +363,7 @@ def join(invite: str, name: str, *, diet: str = "nonveg", allergens=(), budget_l
     return {"group_id": group["id"], "member_id": member_id, "participant_token": token}
 
 
+@_purging
 def update_me(group_id: str, changes: dict, *, user: dict | None = None, token: str | None = None) -> None:
     """A guest's own diet, allergies and limit. Items already added are re-judged, not silently removed.
     Once the group is closed only tightening is allowed, so a late allergy can still be declared."""
@@ -362,6 +394,7 @@ def update_me(group_id: str, changes: dict, *, user: dict | None = None, token: 
             _touch(conn, group_id)
 
 
+@_purging
 def add_item(group_id: str, dish_id: str, quantity: int = 1, *, user: dict | None = None, token: str | None = None) -> None:
     _check_quantity(quantity)
     with db.write() as conn:
@@ -387,6 +420,7 @@ def add_item(group_id: str, dish_id: str, quantity: int = 1, *, user: dict | Non
         _touch(conn, group_id)
 
 
+@_purging
 def set_sharing(group_id: str, line_id: int, eating: bool, *, user: dict | None = None, token: str | None = None) -> None:
     """Join or leave someone else's dish. Only for yourself: nobody can put a cost or a dish on another person."""
     with db.write() as conn:
@@ -407,6 +441,7 @@ def set_sharing(group_id: str, line_id: int, eating: bool, *, user: dict | None 
         _touch(conn, group_id)
 
 
+@_purging
 def set_quantity(group_id: str, line_id: int, quantity: int, *, user: dict | None = None, token: str | None = None) -> None:
     _check_quantity(quantity)
     with db.write() as conn:
@@ -428,6 +463,7 @@ def set_quantity(group_id: str, line_id: int, quantity: int, *, user: dict | Non
         _touch(conn, group_id)
 
 
+@_purging
 def remove_item(group_id: str, line_id: int, *, user: dict | None = None, token: str | None = None) -> None:
     with db.write() as conn:
         _expire(conn, group_id)
@@ -452,6 +488,7 @@ def _drop_member(conn, group_id: str, member_id: str) -> None:
     _touch(conn, group_id)
 
 
+@_purging
 def leave(group_id: str, *, user: dict | None = None, token: str | None = None) -> None:
     with db.write() as conn:
         _expire(conn, group_id)

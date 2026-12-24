@@ -11,7 +11,7 @@ import httpx
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 
-from .. import rules
+from .. import db, rules
 from ..config import settings
 from ..services.users import issue_token
 from . import nlu
@@ -85,6 +85,39 @@ class Tools:
         if words == self.state.get("unrecorded_reaction"):
             return False
         return words not in nlu.NOT_ALLERGENS and bool(re.search(rf"(?<!\w){re.escape(words)}", self.message))
+
+    async def _avoided(self, name: str, args: dict) -> dict | None:
+        """A food the user said upsets them is neither added nor offered for confirmation."""
+        foods = self.state.get("avoid_foods") or []
+        if not foods:
+            return None
+        names = []
+        if name == "add_to_cart" or (name == "update_cart_item" and args.get("quantity") != 0) or name == "replace_cart_item":
+            wanted = args.get("new_dish_id") if name == "replace_cart_item" else args.get("dish_id")
+            with db.read() as conn:
+                row = conn.execute("SELECT name FROM dishes WHERE id = ?", (str(wanted),)).fetchone()
+            names = [row["name"]] if row else []
+        elif name == "preview_order":
+            names = [i["name"] for i in (await self.peek_cart())["items"]]
+        for food in foods:
+            for dish in names:
+                if nlu.covers_food(food, dish):
+                    return {"ok": False, "error": {"code": "AVOIDED_FOOD", "details": {}, "message":
+                            f"{dish} is left out because you said {food} upsets you. Remove it, or say \"{food} is fine\"."}}
+        return None
+
+    def _without_avoided(self, value):
+        """Searches and suggestions do not offer it either."""
+        foods = self.state.get("avoid_foods") or []
+        if not foods:
+            return value
+        if isinstance(value, list):
+            return [self._without_avoided(v) for v in value
+                    if not (isinstance(v, dict) and str(v.get("dish_id") or v.get("id") or "").startswith("D")
+                            and any(nlu.covers_food(f, str(v.get("name", ""))) for f in foods))]
+        if isinstance(value, dict):
+            return {k: (v if k in ("cart", "preview", "order", "orders") else self._without_avoided(v)) for k, v in value.items()}
+        return value
 
     def _note_turn(self, name: str, args: dict) -> None:
         """Keep what the planner passed for the rest of this turn, so a later call cannot forget it."""
@@ -179,6 +212,9 @@ class Tools:
     async def call(self, name: str, /, **args) -> dict:
         if name == "place_order" and not args.pop("_confirmed_by_user", False):
             return {"ok": False, "error": {"code": "CONFIRMATION_REQUIRED", "message": "Only the user's explicit yes can place an order.", "details": {}}}
+        if blocked := await self._avoided(name, args):
+            self.record(name, args, blocked)
+            return blocked
         self._note_turn(name, args)
         args = self._restrict(name, args)
         self.calls += 1
@@ -190,6 +226,7 @@ class Tools:
             if "quantity" in text:
                 text = "That quantity is not possible: up to 20 of one dish."
             result = {"ok": False, "error": {"code": "INVALID_ARGUMENTS", "message": text[:300], "details": {}}}
+        result = self._without_avoided(result)
         await self.emit({"type": "tool_result", "name": name, "ok": bool(result.get("ok")), "summary": summarise(name, result)})
         self.record(name, args, result)
         if result.get("ok"):

@@ -176,7 +176,15 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
                             await queue.put({"type": "restriction", "message":
                                              f"Should I avoid {names}? I am leaving it out for now because you mentioned it. "
                                              f"Say \"{asked[0]} is fine\" if you eat it."})
-                        if parsed.unrecorded_reaction:  # said, not guessed at: no allergy is invented from it
+                        avoid = [f for f in state.get("avoid_foods", []) if not nlu.food_cleared(parsed.text, f)]
+                        for food in parsed.adverse:
+                            if food not in avoid and not nlu.food_cleared(parsed.text, food):
+                                avoid.append(food)
+                                await queue.put({"type": "restriction", "message":
+                                                 f"I will leave {food} off for this chat, since you said it upsets you. It is not "
+                                                 f"saved as an allergy. Say \"{food} is fine\" to undo this."})
+                        state["avoid_foods"] = avoid
+                        if parsed.unrecorded_reaction and not parsed.adverse:  # said, not guessed at: no allergy is invented from it
                             word = parsed.unrecorded_reaction
                             await queue.put({"type": "restriction", "message":
                                              f"You said {word} makes you unwell. I have not recorded any allergy from that. If {word} is an "

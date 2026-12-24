@@ -19,7 +19,7 @@ from .errors import TwiggyError
 from .genie import agent
 from .limits import BodyLimit, client_ip, limit_attempts
 from .mcp_server import MCPEndpoint, build_mcp
-from .services import orders
+from .services import orders, group_orders
 
 WEB = ROOT / "web"
 log = logging.getLogger("twiggy")
@@ -34,6 +34,7 @@ async def _simulate():
     while True:
         try:
             await asyncio.to_thread(orders.tick)
+            await asyncio.to_thread(group_orders.purge)
         except Exception:
             log.exception("simulator tick failed")
         await asyncio.sleep(1)
