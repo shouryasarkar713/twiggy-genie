@@ -1,0 +1,219 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "id": "h4-jain-less-spicy",
+  "kind": "spice adjustment",
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "tool_calls": 9,
+  "latency_ms": 11562,
+  "usage": {
+    "prompt_tokens": 34519,
+    "completion_tokens": 1225,
+    "llm_calls": 5
+  },
+  "transcript": [
+    {
+      "user": "Sabse teekha jain khana jo mil sake, ek plate lagao.",
+      "reply": "Jain khane mein sabse teekha option jo mila, woh hai **Paneer Butter Masala** from Masala Kitchen 17 (rating 4.7, spice level 3). Jain ke liye spice level 4 ya 5 ka koi dish available nahi tha, isliye yeh sabse teekha match hai. Alternative ke taur par Spice Express 89 ka Paneer Butter Masala (Regular) bhi spice level 3 hai aur thoda sasta hai.\n\nPreview upar dikh raha hai. Order confirm karne ke liye \"yes\" bolo.\n\nOrder preview from Masala Kitchen 17:\n• 1 × Paneer Butter Masala @ ₹343 = ₹343\nItems ₹343 + delivery ₹15 + platform fee ₹5 + GST ₹17 = total ₹380\nArrives in about 25 minutes to Pune city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "require_diet": "jain",
+            "min_spice_level": 3,
+            "sort_by": "rating",
+            "limit": 10,
+            "max_total": 1500
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "require_diet": "jain",
+            "min_spice_level": 4,
+            "sort_by": "rating",
+            "limit": 10,
+            "max_total": 1500
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "require_diet": "jain",
+            "min_spice_level": 5,
+            "limit": 10,
+            "max_total": 1500
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0408",
+            "require_diet": "jain",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "jain"
+          }
+        }
+      ]
+    },
+    {
+      "user": "Itna teekha nahi chalega, kam spicy wala kar do.",
+      "reply": "Replaced Paneer Butter Masala (spice 3/5, ₹343) with Paneer Butter Masala (Combo) (spice 2/5, ₹286), quantity 1.\nOrder preview from Masala Kitchen 17:\n• 1 × Paneer Butter Masala (Combo) @ ₹286 = ₹286\nItems ₹286 + delivery ₹15 + platform fee ₹5 + GST ₹14 = total ₹320\nArrives in about 25 minutes to Pune city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "get_menu",
+          "args": {
+            "restaurant_id": "R017",
+            "only_safe": true,
+            "require_diet": "jain"
+          }
+        },
+        {
+          "name": "replace_cart_item",
+          "args": {
+            "old_dish_id": "D0408",
+            "new_dish_id": "D0417",
+            "require_diet": "jain"
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "jain"
+          }
+        }
+      ]
+    },
+    {
+      "user": "Haan, ab confirm kar do.",
+      "reply": "Order placed! ord_84df21e38ad74603 from Masala Kitchen 17, total ₹320, arriving in about 25 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_KGnHkPzyIw3KGdjqZ4WDbx6yDok2l71U"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout4_scenarios_replay",
+  "case": "h4-jain-less-spicy",
+  "attempt": 1,
+  "started": "2026-12-24T08:21:08+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1997,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 302
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2960
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.02,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1266,
+        "cache_read_input_tokens": 5215,
+        "output_tokens": 280
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1546
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 546,
+        "cache_read_input_tokens": 6481,
+        "output_tokens": 274
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1864
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 605,
+        "cache_read_input_tokens": 7027,
+        "output_tokens": 59
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 922
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 5,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 522,
+        "cache_read_input_tokens": 7632,
+        "output_tokens": 310
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 2451
+    }
+  ]
+}

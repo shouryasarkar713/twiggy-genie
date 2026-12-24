@@ -1,0 +1,183 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 30,
+  "text": "jain food, gluten free",
+  "profile": {
+    "diet": "jain",
+    "allergens": [
+      "gluten"
+    ],
+    "city": "Chennai"
+  },
+  "expect": {
+    "diet_ok": true,
+    "no_allergen": "gluten"
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 2,
+  "tool_calls": 4,
+  "latency_ms": 8457,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 32776,
+    "completion_tokens": 725,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "jain food, gluten free",
+      "reply": "I added Millet Khichdi from Sweet House 6 (Jain-friendly, no gluten, rated 4.6, ETA 28 minutes). Alternatives: Idli Sambar (Regular) at Masala Junction 18 (₹460) or Medu Vada (Special) at Masala Junction 18 (₹460). Say yes to place this order.\n\nOrder preview from Sweet House 6:\n• 1 × Millet Khichdi @ ₹338 = ₹338\nItems ₹338 + delivery ₹25 + platform fee ₹5 + GST ₹17 = total ₹385\nArrives in about 28 minutes to Chennai city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "require_diet": "jain",
+            "exclude_allergens": [
+              "gluten"
+            ],
+            "sort_by": "rating",
+            "max_total": 500
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0128",
+            "require_diet": "jain",
+            "exclude_allergens": [
+              "gluten"
+            ],
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "jain",
+            "exclude_allergens": [
+              "gluten"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_6029efb6931349c1 from Sweet House 6, total ₹385, arriving in about 28 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_wHz99ikAArGVChl4E-LJc7B8rFQ88Ru-"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "intents",
+  "case": "30",
+  "attempt": 1,
+  "started": "2026-12-24T07:46:42+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1996,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 181
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2829
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.29,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 3352,
+        "cache_read_input_tokens": 5214,
+        "output_tokens": 333
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2389
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 655,
+        "cache_read_input_tokens": 8566,
+        "output_tokens": 91
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 994
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 546,
+        "cache_read_input_tokens": 9221,
+        "output_tokens": 120
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1170
+    }
+  ]
+}

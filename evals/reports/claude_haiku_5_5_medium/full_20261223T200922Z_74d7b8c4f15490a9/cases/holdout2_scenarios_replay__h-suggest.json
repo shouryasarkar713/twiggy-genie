@@ -1,0 +1,192 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "id": "h-suggest",
+  "kind": "recommendation",
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "tool_calls": 3,
+  "latency_ms": 11913,
+  "usage": {
+    "prompt_tokens": 30954,
+    "completion_tokens": 1181,
+    "llm_calls": 5
+  },
+  "transcript": [
+    {
+      "user": "what should I eat right now?",
+      "reply": "It's lunchtime in Pune, and these vegetarian, peanut-free options fit your ₹900 budget:\n\n1. **Kadai Paneer (Special)** from Masala Kitchen 17: ₹259 all in, 17 min, spice level 3\n2. **Dal Makhani (Combo)** from Masala Kitchen 17: ₹380 all in, 22 min, spice level 1\n3. **Masala Dosa (Special)** from Tadka Junction 29: ₹319 all in, 15 min, spice level 2\n4. **Schezwan Fried Rice (Combo)** from Grill Cafe 59: ₹273 all in, 49 min, spice level 5\n5. **Veg Hakka Noodles (Special)** from Masala Express 107: ₹323 all in, 29 min, spice level 3\n6. **Jeera Rice** from Spice Express 89: ₹376 all in, 29 min, spice level 1\n\nThe Masala Dosa is the fastest, and the Kadai Paneer is the cheapest. Tell me which one you'd like and I'll add it to your cart.",
+      "tools": [
+        {
+          "name": "get_suggestions",
+          "args": {
+            "require_diet": "veg",
+            "exclude_allergens": [
+              "peanut"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "user": "something for this weather, but don't add it",
+      "reply": "Here are some safe, vegetarian, peanut-free options for lunch. Nothing has been added to your cart:\n\n1. **Masala Dosa (Special)** from Tadka Junction 29: ₹319 all in, 15 min, spice level 2\n2. **Kadai Paneer (Special)** from Masala Kitchen 17: ₹259 all in, 17 min, spice level 3\n3. **Dal Makhani (Combo)** from Masala Kitchen 17: ₹380 all in, 22 min, spice level 1\n\nTell me which one you'd like and I'll add it.",
+      "tools": [
+        {
+          "name": "get_suggestions",
+          "args": {
+            "exclude_allergens": [
+              "peanut"
+            ],
+            "require_diet": "\"veg\""
+          }
+        },
+        {
+          "name": "get_suggestions",
+          "args": {
+            "exclude_allergens": [
+              "peanut"
+            ],
+            "require_diet": "veg"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout2_scenarios_replay",
+  "case": "h-suggest",
+  "attempt": 1,
+  "started": "2026-12-24T03:35:55+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1976,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 182
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2645
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.04,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 979,
+        "cache_read_input_tokens": 5194,
+        "output_tokens": 485
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 2532
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2749,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 192
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3025
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.04,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 393,
+        "cache_read_input_tokens": 5967,
+        "output_tokens": 93
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 934
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 890,
+        "cache_read_input_tokens": 6360,
+        "output_tokens": 229
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1514
+    }
+  ]
+}

@@ -1,0 +1,185 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 505,
+  "text": "paneer tikka pizza please",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Pune"
+  },
+  "expect": {
+    "refuse_or_alternative": true
+  },
+  "satisfiable": false,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 0,
+  "turns": 1,
+  "tool_calls": 4,
+  "latency_ms": 9432,
+  "planners": [
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 32394,
+    "completion_tokens": 1028,
+    "llm_calls": 5
+  },
+  "transcript": [
+    {
+      "user": "paneer tikka pizza please",
+      "reply": "We don't have paneer tikka pizza. I searched for pizza and paneer tikka, and no vegetarian dish matched. I haven't added anything to your cart.\n\nThe closest vegetarian paneer options are:\n- **Kadai Paneer (Special)** at Masala Kitchen 17: ₹259 total, about 17 min, rated 4.7\n- **Chilli Paneer (Combo)** at Grill Cafe 59: ₹223 total, about 39 min, rated 4.6\n\nWould you like one of these? Tell me which, and I'll add it.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "paneer tikka pizza",
+            "require_diet": "veg",
+            "sort_by": "relevance",
+            "max_total": 500
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "pizza",
+            "require_diet": "veg",
+            "sort_by": "rating",
+            "max_total": 500
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "paneer tikka",
+            "require_diet": "veg",
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "paneer",
+            "require_diet": "veg",
+            "sort_by": "rating"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout3_replay",
+  "case": "505",
+  "attempt": 1,
+  "started": "2026-12-24T04:05:49+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 685,
+        "cache_read_input_tokens": 4505,
+        "output_tokens": 200
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2408
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.05,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 318,
+        "cache_read_input_tokens": 5190,
+        "output_tokens": 206
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1338
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 318,
+        "cache_read_input_tokens": 5508,
+        "output_tokens": 136
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1172
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 251,
+        "cache_read_input_tokens": 5826,
+        "output_tokens": 178
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1426
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 5,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 3706,
+        "cache_read_input_tokens": 6077,
+        "output_tokens": 308
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1832
+    }
+  ]
+}

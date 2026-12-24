@@ -1,0 +1,158 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 408,
+  "text": "mujhe 250 ke andar South Indian khana chahiye",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Chennai"
+  },
+  "expect": {
+    "confirm_before_order": true,
+    "max_total": 250
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 2,
+  "tool_calls": 4,
+  "latency_ms": 6842,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 18212,
+    "completion_tokens": 653,
+    "llm_calls": 3
+  },
+  "transcript": [
+    {
+      "user": "mujhe 250 ke andar South Indian khana chahiye",
+      "reply": "Maine Biryani Co 42 se Idli Sambar (Regular) cart mein daal diya hai. Yeh pure veg hai, total ₹225 (250 ke andar), ETA lagbhag 36 minute. Alternatives ke taur par Mysore Masala Dosa (₹225) aur Rava Upma (₹225) bhi available hain.\n\nOrder confirm karne ke liye \"yes\" bolein.\n\nOrder preview from Biryani Co 42:\n• 1 × Idli Sambar (Regular) @ ₹184 = ₹184\nItems ₹184 + delivery ₹27 + platform fee ₹5 + GST ₹9 = total ₹225\nArrives in about 36 minutes to Chennai city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "cuisine": "South Indian",
+            "max_total": 250,
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D1046",
+            "require_diet": "veg",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "max_total": 250,
+            "require_diet": "veg"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_61bfe763d59f4a3c from Biryani Co 42, total ₹225, arriving in about 36 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_S6i5OkFyhQBQBp5aPLYYEU1h7dYO7U4y"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout2_replay",
+  "case": "408",
+  "attempt": 1,
+  "started": "2026-12-24T08:09:30+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1989,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 248
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2992
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.32,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 747,
+        "cache_read_input_tokens": 5207,
+        "output_tokens": 262
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1436
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1091,
+        "cache_read_input_tokens": 5954,
+        "output_tokens": 143
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1376
+    }
+  ]
+}

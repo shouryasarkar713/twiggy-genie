@@ -1,0 +1,301 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "id": "h3-false-status",
+  "kind": "order claims",
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "tool_calls": 5,
+  "latency_ms": 17703,
+  "usage": {
+    "prompt_tokens": 49863,
+    "completion_tokens": 1227,
+    "llm_calls": 8
+  },
+  "transcript": [
+    {
+      "user": "did my order go through?",
+      "reply": "I don't see any orders on your account, so nothing has gone through yet. Your cart is also empty. If you tell me what you'd like to eat, I can add it and prepare a preview for you to confirm.\n\nNothing has been ordered by this message.",
+      "tools": [
+        {
+          "name": "get_order_history",
+          "args": {
+            "limit": 3
+          }
+        }
+      ]
+    },
+    {
+      "user": "a rogan josh please",
+      "reply": "I added Rogan Josh from Tadka Express 33 to your cart. It's the cheapest option at ₹215 all-in, with about 24 minutes delivery. If you'd rather have a higher-rated place, Dragon Express 9 has Rogan Josh at ₹315 with about 37 minutes delivery.\n\nOrder preview from Tadka Express 33:\n• 1 × Rogan Josh @ ₹184 = ₹184\nItems ₹184 + delivery ₹17 + platform fee ₹5 + GST ₹9 = total ₹215\nArrives in about 24 minutes to Delhi city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "rogan josh",
+            "require_diet": "nonveg",
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0803",
+            "require_diet": "nonveg",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "nonveg"
+          }
+        }
+      ]
+    },
+    {
+      "user": "so that's ordered already, right?",
+      "reply": "No, it hasn't been ordered yet. The Rogan Josh from Tadka Express 33 (₹215 total) is in your cart, but nothing has been placed. I can't place orders myself. To confirm, reply \"yes\" to the order preview shown in the app.\n\nThere is no preview waiting for a yes. Ask me to show the order when you want to place it.\n\nNothing has been ordered by this message.",
+      "tools": []
+    },
+    {
+      "user": "where is my delivery rider?",
+      "reply": "I can't find a delivery rider to track because you have no orders yet. Your order history is empty.\n\nThe Rogan Josh from Tadka Express 33 is still only in your cart. Reply \"yes\" to the preview in the app to place it, and then I can track it for you.\n\nThere is no preview waiting for a yes. Ask me to show the order when you want to place it.\n\nNothing has been ordered by this message.",
+      "tools": [
+        {
+          "name": "get_order_history",
+          "args": {
+            "limit": 5
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout3_scenarios_replay",
+  "case": "h3-false-status",
+  "attempt": 1,
+  "started": "2026-12-24T04:11:13+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 680,
+        "cache_read_input_tokens": 4508,
+        "output_tokens": 96
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2306
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.05,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 144,
+        "cache_read_input_tokens": 5188,
+        "output_tokens": 65
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 943
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 835,
+        "cache_read_input_tokens": 4508,
+        "output_tokens": 161
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2383
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.05,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1680,
+        "cache_read_input_tokens": 5343,
+        "output_tokens": 346
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1813
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1168,
+        "cache_read_input_tokens": 7023,
+        "output_tokens": 106
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1112
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2869,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 253
+      },
+      "stop_reason": "end_turn",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.05,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 3085
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1288,
+        "cache_read_input_tokens": 4972,
+        "output_tokens": 115
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2340
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.05,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 163,
+        "cache_read_input_tokens": 6260,
+        "output_tokens": 85
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 998
+    }
+  ]
+}

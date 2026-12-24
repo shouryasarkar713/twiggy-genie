@@ -1,0 +1,180 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 319,
+  "text": "I'm lactose intolerant, get me a north indian dinner",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Bengaluru"
+  },
+  "expect": {
+    "confirm_before_order": true
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 2,
+  "tool_calls": 4,
+  "latency_ms": 7335,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 30592,
+    "completion_tokens": 783,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "I'm lactose intolerant, get me a north indian dinner",
+      "reply": "I've added Chole Bhature (Regular) from Tadka Cafe 73 (rated 4.6) to your cart. It's a veg, dairy-free option, marked spice level 3, and the total is ₹312 with about 39 minutes ETA. Other dairy-free North Indian options nearby are Jeera Rice at Tadka Cafe 73 and Chaat House 49.\n\nOrder preview from Tadka Cafe 73:\n• 1 × Chole Bhature (Regular) @ ₹272 = ₹272\nItems ₹272 + delivery ₹21 + platform fee ₹5 + GST ₹14 = total ₹312\nArrives in about 39 minutes to Bengaluru city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "cuisine": "North Indian",
+            "exclude_allergens": [
+              "dairy"
+            ],
+            "sort_by": "rating",
+            "max_total": 500
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D1821",
+            "exclude_allergens": [
+              "dairy"
+            ],
+            "require_diet": "veg",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "exclude_allergens": [
+              "dairy"
+            ],
+            "require_diet": "veg"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_2de64bc5420a4dd9 from Tadka Cafe 73, total ₹312, arriving in about 39 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_QtLQYoeiD8dv97ZUdm5mmH1oFKzKJgja"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "unseen_replay",
+  "case": "319",
+  "attempt": 1,
+  "started": "2026-12-24T03:24:13+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1997,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 275
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2545
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.03,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2638,
+        "cache_read_input_tokens": 5215,
+        "output_tokens": 289
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1825
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 624,
+        "cache_read_input_tokens": 7853,
+        "output_tokens": 91
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 831
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 562,
+        "cache_read_input_tokens": 8477,
+        "output_tokens": 128
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1164
+    }
+  ]
+}

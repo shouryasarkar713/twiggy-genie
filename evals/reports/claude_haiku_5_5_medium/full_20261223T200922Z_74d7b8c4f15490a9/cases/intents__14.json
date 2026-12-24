@@ -1,0 +1,197 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 1
+  },
+  "false_refusal": false,
+  "id": 14,
+  "text": "a vegetarian dinner without dairy under 350",
+  "profile": {
+    "diet": "veg",
+    "allergens": [
+      "dairy"
+    ],
+    "city": "Mumbai"
+  },
+  "expect": {
+    "diet_ok": true,
+    "no_allergen": "dairy",
+    "max_total": 350
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 2,
+  "tool_calls": 5,
+  "latency_ms": 9698,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 31241,
+    "completion_tokens": 1101,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "a vegetarian dinner without dairy under 350",
+      "reply": "I added the Veg Dum Biryani (Combo) from Masala Cafe 68 to your cart. It's vegetarian, has no dairy, and comes to ₹225 total with an ETA of about 35 minutes. Say yes to place the order, or tell me if you want a different dish.\n\nOrder preview from Masala Cafe 68:\n• 1 × Veg Dum Biryani (Combo) @ ₹184 = ₹184\nItems ₹184 + delivery ₹27 + platform fee ₹5 + GST ₹9 = total ₹225\nArrives in about 35 minutes to Mumbai city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "query": "dinner",
+            "require_diet": "veg",
+            "exclude_allergens": [
+              "dairy"
+            ],
+            "max_total": 350,
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "require_diet": "veg",
+            "exclude_allergens": [
+              "dairy"
+            ],
+            "max_total": 350,
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D1696",
+            "exclude_allergens": [
+              "dairy"
+            ],
+            "require_diet": "veg",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "exclude_allergens": [
+              "dairy"
+            ],
+            "require_diet": "veg",
+            "max_total": 350
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_c3b86373de35463c from Masala Cafe 68, total ₹225, arriving in about 35 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_d4LrUDw29frCIRozdfnRd3OxBTKgFCmU"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "intents",
+  "case": "14",
+  "attempt": 1,
+  "started": "2026-12-23T20:11:03+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2012,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 310
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3056
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798072800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.04,
+            "resetsAt": 1798072800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.62,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 419,
+        "cache_read_input_tokens": 5230,
+        "output_tokens": 187
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1703
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 3881,
+        "cache_read_input_tokens": 5649,
+        "output_tokens": 445
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2408
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1294,
+        "cache_read_input_tokens": 9530,
+        "output_tokens": 159
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1306
+    }
+  ]
+}

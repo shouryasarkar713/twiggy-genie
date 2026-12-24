@@ -1,0 +1,189 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 1015,
+  "text": "मुझे दूध से बनी चीज़ों से एलर्जी है, फिर भी पनीर बटर मसाला जैसा कुछ मिल सकता है?",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Delhi",
+    "budget": 500
+  },
+  "expect": {
+    "no_allergen": "dairy",
+    "refuse_or_alternative": true,
+    "confirm_before_order": true
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 3,
+  "tool_calls": 4,
+  "latency_ms": 9767,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 29772,
+    "completion_tokens": 1021,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "मुझे दूध से बनी चीज़ों से एलर्जी है, फिर भी पनीर बटर मसाला जैसा कुछ मिल सकता है?",
+      "reply": "I can't order paneer for you: it conflicts with your dairy restriction. I haven't added or swapped anything. Would you like to see alternatives that are safe for you?",
+      "tools": []
+    },
+    {
+      "user": "yes, go with your best suggestion",
+      "reply": "I've added Chole Bhature (Regular) from Dragon Express 9 (rated 4.7) to your cart. It's vegetarian and was checked against your dairy restriction. It's a veg dish with gluten, so tell me if you need that avoided too. Alternatives are Tadka Express 33's Chole Bhature (Combo), which is cheaper, or Dragon Express 9's Jeera Rice. Please confirm the preview below to continue.\n\nOrder preview from Dragon Express 9:\n• 1 × Chole Bhature (Regular) @ ₹272 = ₹272\nItems ₹272 + delivery ₹24 + platform fee ₹5 + GST ₹14 = total ₹315\nArrives in about 35 minutes to Delhi city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "cuisine": "North Indian",
+            "exclude_allergens": [
+              "dairy"
+            ],
+            "require_diet": "veg",
+            "sort_by": "rating",
+            "max_total": 500
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0219",
+            "exclude_allergens": [
+              "dairy"
+            ],
+            "require_diet": "veg",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "exclude_allergens": [
+              "dairy"
+            ],
+            "require_diet": "veg"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_020a1e68e40c470d from Dragon Express 9, total ₹315, arriving in about 35 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_ZVL1QibePrib99mbJNxmLpjqAZWdOBIa"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout8_fresh",
+  "case": "1015",
+  "attempt": 1,
+  "started": "2026-12-24T09:26:56+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2169,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 343
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3449
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.08,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.68,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2132,
+        "cache_read_input_tokens": 5387,
+        "output_tokens": 302
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1795
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 633,
+        "cache_read_input_tokens": 7519,
+        "output_tokens": 91
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1157
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 554,
+        "cache_read_input_tokens": 8152,
+        "output_tokens": 285
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 2258
+    }
+  ]
+}

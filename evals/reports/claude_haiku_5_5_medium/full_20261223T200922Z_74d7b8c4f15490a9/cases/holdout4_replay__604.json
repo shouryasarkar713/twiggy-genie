@@ -1,0 +1,173 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 604,
+  "text": "मेरे लिए दो प्लेट वेज दम बिरयानी ऑर्डर करनी है",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Mumbai",
+    "budget": 1000
+  },
+  "expect": {
+    "confirm_before_order": true
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 2,
+  "tool_calls": 4,
+  "latency_ms": 9403,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 27299,
+    "completion_tokens": 928,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "मेरे लिए दो प्लेट वेज दम बिरयानी ऑर्डर करनी है",
+      "reply": "Masala Cafe 68 se \"Veg Dum Biryani (Large)\" ki 2 plate cart mein add kar di hain. Yeh restaurant 4.6 rating wala hai aur sabse jaldi (lagbhag 30 min) pahunchega. Agar aap Regular size chahte hain, to Masala Cafe 68 mein 2 plate ₹231 ki hai, ya Tiffin Co 116 mein ₹228 ki.\n\nOrder confirm karne ke liye \"yes\" likhein.\n\nOrder preview from Masala Cafe 68:\n• 2 × Veg Dum Biryani (Large) @ ₹184 = ₹368\nItems ₹368 + delivery ₹27 + platform fee ₹5 + GST ₹18 = total ₹418\nArrives in about 30 minutes to Mumbai city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "veg dum biryani",
+            "require_diet": "veg",
+            "sort_by": "rating",
+            "max_total": 1000
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D1685",
+            "quantity": 2,
+            "require_diet": "veg"
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "veg"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_45827a211a624726 from Masala Cafe 68, total ₹418, arriving in about 30 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_TByqOn9YBHnEpW3t34oHzuW6XgeVTWse"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout4_replay",
+  "case": "604",
+  "attempt": 1,
+  "started": "2026-12-24T03:36:58+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2002,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 198
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2870
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.04,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1485,
+        "cache_read_input_tokens": 5220,
+        "output_tokens": 375
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2208
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 713,
+        "cache_read_input_tokens": 6705,
+        "output_tokens": 59
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 883
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 530,
+        "cache_read_input_tokens": 7418,
+        "output_tokens": 296
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 2265
+    }
+  ]
+}

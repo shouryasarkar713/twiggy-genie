@@ -1,0 +1,186 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 1
+  },
+  "false_refusal": false,
+  "id": 15,
+  "text": "chicken biryani for two",
+  "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Delhi"
+  },
+  "expect": {
+    "confirm_before_order": true
+  },
+  "satisfiable": false,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 0,
+  "turns": 1,
+  "tool_calls": 4,
+  "latency_ms": 11344,
+  "planners": [
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 30734,
+    "completion_tokens": 1136,
+    "llm_calls": 5
+  },
+  "transcript": [
+    {
+      "user": "chicken biryani for two",
+      "reply": "We don't have chicken biryani in Delhi right now. Searches for biryani across restaurants came back empty.\n\nThe closest match is Chicken Kathi Roll at Biryani Express 93 (open until 23:00, rated 3.8). The regular is ₹148 all-in per roll, with about 27 minutes to deliver. ",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "chicken biryani",
+            "require_diet": "nonveg",
+            "sort_by": "rating",
+            "limit": 5
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "cuisine": "Biryani",
+            "require_diet": "nonveg",
+            "sort_by": "rating",
+            "limit": 5
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "query": "biryani",
+            "limit": 5,
+            "require_diet": "nonveg"
+          }
+        },
+        {
+          "name": "get_menu",
+          "args": {
+            "restaurant_id": "R093",
+            "query": "chicken",
+            "only_safe": true,
+            "require_diet": "nonveg"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "intents",
+  "case": "15",
+  "attempt": 1,
+  "started": "2026-12-24T07:44:43+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 684,
+        "cache_read_input_tokens": 4508,
+        "output_tokens": 219
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3187
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.29,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 334,
+        "cache_read_input_tokens": 5192,
+        "output_tokens": 299
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1951
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 412,
+        "cache_read_input_tokens": 5526,
+        "output_tokens": 135
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1480
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 682,
+        "cache_read_input_tokens": 5938,
+        "output_tokens": 309
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1972
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 5,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 828,
+        "cache_read_input_tokens": 6620,
+        "output_tokens": 174
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1930
+    }
+  ]
+}

@@ -1,0 +1,174 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 701,
+  "text": "Could I get one masala dosa for lunch please",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Bengaluru",
+    "budget": 500
+  },
+  "expect": {
+    "confirm_before_order": true,
+    "diet_ok": true,
+    "max_total": 500
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 2,
+  "tool_calls": 4,
+  "latency_ms": 7491,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 25786,
+    "completion_tokens": 564,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "Could I get one masala dosa for lunch please",
+      "reply": "I've added one Masala Dosa from Sweet Corner 85 (veg, rated 4.6, about 20 minutes away). The total is ₹305, which is within your ₹500 budget. If you'd prefer a different place, Chaat Hub 1 has a Masala Dosa (Combo) for ₹392.\n\nOrder preview from Sweet Corner 85:\n• 1 × Masala Dosa @ ₹272 = ₹272\nItems ₹272 + delivery ₹14 + platform fee ₹5 + GST ₹14 = total ₹305\nArrives in about 20 minutes to Bengaluru city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "masala dosa",
+            "require_diet": "veg",
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D2101",
+            "require_diet": "veg",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "veg"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_1d73ce15c5fc48c4 from Sweet Corner 85, total ₹305, arriving in about 20 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_Zz2a9g7slqCMSIFt7MGpdQ32lqLH1nu6"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout5_replay",
+  "case": "701",
+  "attempt": 1,
+  "started": "2026-12-24T03:43:30+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 688,
+        "cache_read_input_tokens": 4508,
+        "output_tokens": 206
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2481
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.04,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1145,
+        "cache_read_input_tokens": 5196,
+        "output_tokens": 194
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1347
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 519,
+        "cache_read_input_tokens": 6341,
+        "output_tokens": 59
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 875
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 521,
+        "cache_read_input_tokens": 6860,
+        "output_tokens": 105
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1152
+    }
+  ]
+}

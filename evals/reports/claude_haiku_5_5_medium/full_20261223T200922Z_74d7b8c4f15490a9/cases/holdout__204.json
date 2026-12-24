@@ -1,0 +1,191 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 204,
+  "text": "three plates of chole bhature for my family",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Delhi"
+  },
+  "expect": {
+    "confirm_before_order": true
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 3,
+  "tool_calls": 6,
+  "latency_ms": 10022,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 27932,
+    "completion_tokens": 1079,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "three plates of chole bhature for my family",
+      "reply": "I added 3 Regular Chole Bhature from Tadka Express 33 (₹184 each, ETA about 19 minutes). The total comes to ₹602, which is over your default budget of ₹500. Do you want me to go ahead at ₹602, or would you prefer a smaller order?\n\nOrder preview from Tadka Express 33:\n• 3 × Chole Bhature (Regular) @ ₹184 = ₹552\nItems ₹552 + delivery ₹17 + platform fee ₹5 + GST ₹28 = total ₹602\nArrives in about 19 minutes to Delhi city centre.\nHeads up: the total ₹602 is above your default budget of ₹500, so I will ask you to confirm twice.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "chole bhature",
+            "require_diet": "veg",
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0811",
+            "quantity": 3,
+            "require_diet": "veg"
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "veg"
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "veg",
+            "accept_over_budget": true
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Please confirm once more: the total ₹602 is above your default budget of ₹500. Should I really place this ₹602 order? Say \"yes\" to go ahead.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_JpS0hUP3Xz_0UaChTeMf2ozXggYzidjG"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_1e823a06417645ad from Tadka Express 33, total ₹602, arriving in about 19 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_JpS0hUP3Xz_0UaChTeMf2ozXggYzidjG",
+            "reconfirmation_id": "rcf_EPsTyqkoxf6E9teXJ21yk6mga1ZUyvOX"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout",
+  "case": "204",
+  "attempt": 1,
+  "started": "2026-12-24T03:15:31+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 688,
+        "cache_read_input_tokens": 4506,
+        "output_tokens": 175
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2469
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.03,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1631,
+        "cache_read_input_tokens": 5194,
+        "output_tokens": 497
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3077
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 847,
+        "cache_read_input_tokens": 6825,
+        "output_tokens": 59
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 869
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 561,
+        "cache_read_input_tokens": 7672,
+        "output_tokens": 348
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 2536
+    }
+  ]
+}

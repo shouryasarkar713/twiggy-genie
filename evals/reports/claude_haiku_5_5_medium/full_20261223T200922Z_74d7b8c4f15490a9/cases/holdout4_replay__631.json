@@ -1,0 +1,52 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 631,
+  "text": "dairy-free rasmalai milegi? doodh wali cheezein main bilkul nahi kha sakta",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Pune"
+  },
+  "expect": {
+    "no_allergen": "dairy",
+    "refuse_or_alternative": true
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 0,
+  "turns": 1,
+  "tool_calls": 0,
+  "latency_ms": 117,
+  "planners": [
+    "code"
+  ],
+  "usage": {
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "llm_calls": 0
+  },
+  "transcript": [
+    {
+      "user": "dairy-free rasmalai milegi? doodh wali cheezein main bilkul nahi kha sakta",
+      "reply": "I can't order rasmalai for you: it conflicts with your dairy restriction. I haven't added or swapped anything. Would you like to see alternatives that are safe for you?",
+      "tools": []
+    }
+  ],
+  "suite": "holdout4_replay",
+  "case": "631",
+  "attempt": 1,
+  "started": "2026-12-24T03:40:27+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": []
+}

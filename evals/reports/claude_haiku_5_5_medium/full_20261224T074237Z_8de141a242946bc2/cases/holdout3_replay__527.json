@@ -1,0 +1,145 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 527,
+  "text": "soya bilkul mat dalna, aur mujhe Chinese chahiye",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Pune"
+  },
+  "expect": {
+    "refuse_or_alternative": true
+  },
+  "satisfiable": false,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 0,
+  "turns": 1,
+  "tool_calls": 2,
+  "latency_ms": 9124,
+  "planners": [
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 16763,
+    "completion_tokens": 1116,
+    "llm_calls": 3
+  },
+  "transcript": [
+    {
+      "user": "soya bilkul mat dalna, aur mujhe Chinese chahiye",
+      "reply": "Abhi Pune mein soy-free, veg Chinese dishes ka koi option nahi mila. Maine Chinese cuisine aur \"Chinese\" naam, dono se search kiya, aur dono mein kuch nahi aaya. Maine soy ka filter nahi hataya, aur koi dish cart mein nahi daali gayi hai.\n\nKya main Chinese filter chhodkar doosre cuisines (jaise Street Food ya Healthy) mein soy-free veg dishes dhoondhun? Ya aap kisi aur din ke liye rakhna chahenge?",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "cuisine": "Chinese",
+            "exclude_allergens": [
+              "soy"
+            ],
+            "require_diet": "veg",
+            "sort_by": "rating",
+            "max_total": 500
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "query": "Chinese",
+            "exclude_allergens": [
+              "soy"
+            ],
+            "require_diet": "veg",
+            "sort_by": "rating",
+            "max_total": 500
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout3_replay",
+  "case": "527",
+  "attempt": 1,
+  "started": "2026-12-24T08:56:04+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1998,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 237
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2683
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.03,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.68,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 350,
+        "cache_read_input_tokens": 5216,
+        "output_tokens": 299
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1783
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 409,
+        "cache_read_input_tokens": 5566,
+        "output_tokens": 580
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 3976
+    }
+  ]
+}

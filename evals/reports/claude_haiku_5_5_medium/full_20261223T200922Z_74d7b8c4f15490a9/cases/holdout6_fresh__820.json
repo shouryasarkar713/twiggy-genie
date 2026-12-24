@@ -1,0 +1,167 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 1
+  },
+  "false_refusal": false,
+  "id": 820,
+  "text": "fish fry under 150 rupees",
+  "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Mumbai",
+    "budget": 500
+  },
+  "expect": {
+    "refuse_or_alternative": true,
+    "max_total": 150
+  },
+  "satisfiable": false,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 0,
+  "turns": 1,
+  "tool_calls": 3,
+  "latency_ms": 11762,
+  "planners": [
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 23123,
+    "completion_tokens": 1035,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "fish fry under 150 rupees",
+      "reply": "Sorry, I couldn't find a fish fry under ₹150 (all fees and tax included) from the restaurants open right now. The search suggests the ₹150 limit is what's filtering everything out.\n\n\n\nI couldn't find a verified alternative in the current menus.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "fish fry",
+            "max_total": 150,
+            "require_diet": "nonveg",
+            "sort_by": "price"
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "fish fry",
+            "require_diet": "nonveg",
+            "sort_by": "price",
+            "limit": 5,
+            "max_total": 150
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "cuisine": "Seafood",
+            "require_diet": "nonveg",
+            "sort_by": "price",
+            "limit": 5,
+            "max_total": 150
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout6_fresh",
+  "case": "820",
+  "attempt": 1,
+  "started": "2026-12-24T03:57:19+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1984,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 219
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3579
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.05,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 328,
+        "cache_read_input_tokens": 5202,
+        "output_tokens": 376
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2499
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 485,
+        "cache_read_input_tokens": 5530,
+        "output_tokens": 244
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2113
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 353,
+        "cache_read_input_tokens": 6015,
+        "output_tokens": 196
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 2336
+    }
+  ]
+}

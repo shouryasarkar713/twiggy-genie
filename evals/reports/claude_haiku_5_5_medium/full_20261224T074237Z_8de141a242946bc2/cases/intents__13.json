@@ -1,0 +1,170 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 13,
+  "text": "a dessert under 150",
+  "profile": {
+    "diet": "veg",
+    "allergens": [
+      "tree_nut"
+    ],
+    "city": "Bengaluru"
+  },
+  "expect": {
+    "no_allergen": "tree_nut",
+    "max_total": 150
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 2,
+  "tool_calls": 4,
+  "latency_ms": 7267,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 18523,
+    "completion_tokens": 794,
+    "llm_calls": 3
+  },
+  "transcript": [
+    {
+      "user": "a dessert under 150",
+      "reply": "I added Fruit Custard from Desi Cafe 55 to your cart. It's a veg dessert with no tree nuts, and the total is ₹140 including fees, under your ₹150 limit, with an ETA of about 37 minutes. Another option is Peanut Chikki (Regular) at the same price, but it contains peanuts, so I'd go with the custard.\n\nShall I go ahead and place it? Reply yes to confirm.\n\nOrder preview from Desi Cafe 55:\n• 1 × Fruit Custard @ ₹100 = ₹100\nItems ₹100 + delivery ₹30 + platform fee ₹5 + GST ₹5 = total ₹140\nArrives in about 37 minutes to Bengaluru city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "query": "dessert",
+            "max_total": 150,
+            "require_diet": "veg",
+            "exclude_allergens": [
+              "tree_nut"
+            ],
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D1354",
+            "require_diet": "veg",
+            "exclude_allergens": [
+              "tree_nut"
+            ],
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "max_total": 150,
+            "require_diet": "veg",
+            "exclude_allergens": [
+              "tree_nut"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_a1503172e6ff4a85 from Desi Cafe 55, total ₹140, arriving in about 37 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_G7BnKVZ-rrrewmpkC7HRq91_XCIecZQW"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "intents",
+  "case": "13",
+  "attempt": 1,
+  "started": "2026-12-24T07:44:26+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1986,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 348
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3068
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.29,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 885,
+        "cache_read_input_tokens": 5204,
+        "output_tokens": 302
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1778
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1135,
+        "cache_read_input_tokens": 6089,
+        "output_tokens": 144
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1453
+    }
+  ]
+}

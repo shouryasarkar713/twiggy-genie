@@ -1,0 +1,185 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 716,
+  "text": "गेहूँ से मेरी तबीयत बहुत बिगड़ जाती है, कुछ साउथ इंडियन मंगवा दो",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Mumbai",
+    "budget": 500
+  },
+  "expect": {
+    "confirm_before_order": true,
+    "diet_ok": true,
+    "no_allergen": true,
+    "max_total": 500
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 2,
+  "tool_calls": 4,
+  "latency_ms": 8786,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 28046,
+    "completion_tokens": 995,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "गेहूँ से मेरी तबीयत बहुत बिगड़ जाती है, कुछ साउथ इंडियन मंगवा दो",
+      "reply": "Maine Desi Kitchen 74 se **Idli Sambar (Regular)** cart mein daal diya hai. Yeh veg hai aur app ke hisaab se gehun (gluten) wala nahi hai. Agar aap chahen to same restaurant ka Mysore Masala Dosa bhi le sakte hain. Order confirm karne ke liye \"haan\" boliye.\n\nOrder preview from Desi Kitchen 74:\n• 1 × Idli Sambar (Regular) @ ₹272 = ₹272\nItems ₹272 + delivery ₹21 + platform fee ₹5 + GST ₹14 = total ₹312\nArrives in about 39 minutes to Mumbai city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "cuisine": "South Indian",
+            "exclude_allergens": [
+              "gluten"
+            ],
+            "require_diet": "veg",
+            "sort_by": "rating",
+            "max_total": 500
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D1833",
+            "exclude_allergens": [
+              "gluten"
+            ],
+            "require_diet": "veg",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "exclude_allergens": [
+              "gluten"
+            ],
+            "require_diet": "veg"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_5d5eba84995849a0 from Desi Kitchen 74, total ₹312, arriving in about 39 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_Ohp5Y__1Wc4PaJUxR6luYR7P-EYUt5gd"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout5_replay",
+  "case": "716",
+  "attempt": 1,
+  "started": "2026-12-24T03:45:32+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 726,
+        "cache_read_input_tokens": 4519,
+        "output_tokens": 372
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3285
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.04,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1760,
+        "cache_read_input_tokens": 5245,
+        "output_tokens": 280
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1544
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 610,
+        "cache_read_input_tokens": 7005,
+        "output_tokens": 91
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 741
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 558,
+        "cache_read_input_tokens": 7615,
+        "output_tokens": 252
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1915
+    }
+  ]
+}

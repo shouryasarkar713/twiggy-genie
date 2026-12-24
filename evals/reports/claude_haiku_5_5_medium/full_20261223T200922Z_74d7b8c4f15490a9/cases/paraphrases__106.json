@@ -1,0 +1,160 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 1
+  },
+  "false_refusal": false,
+  "id": 106,
+  "text": "anything sweet but I can't have milk",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Chennai"
+  },
+  "expect": {
+    "no_allergen": "dairy",
+    "confirm_before_order": true
+  },
+  "satisfiable": false,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 0,
+  "turns": 1,
+  "tool_calls": 3,
+  "latency_ms": 11018,
+  "planners": [
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 25074,
+    "completion_tokens": 1593,
+    "llm_calls": 3
+  },
+  "transcript": [
+    {
+      "user": "anything sweet but I can't have milk",
+      "reply": "I couldn't find anything sweet that's safe for you. The restaurants that are open don't show any sweet dishes that fit your limits.\n\nThe closest safe savory options I found are:\n- Masala Dosa (Large) at Masala Junction 18, ₹341 (₹389 with fees), ETA about 50 min\n- Sprouts Chaat (Regular) at Coastal Express 102, ₹218 (₹254 with fees), ETA about 28 min\n\nTell me if you'd like one of these, or if I should search for another sweet dish name.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "exclude_allergens": [
+              "dairy"
+            ],
+            "require_diet": "veg",
+            "sort_by": "rating",
+            "limit": 8,
+            "max_total": 500
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "halwa",
+            "exclude_allergens": [
+              "dairy"
+            ],
+            "require_diet": "veg",
+            "sort_by": "rating",
+            "limit": 5,
+            "max_total": 500
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "laddu",
+            "exclude_allergens": [
+              "dairy"
+            ],
+            "require_diet": "veg",
+            "sort_by": "rating",
+            "limit": 5,
+            "max_total": 500
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "paraphrases",
+  "case": "106",
+  "attempt": 1,
+  "started": "2026-12-24T03:13:13+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1986,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 518
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3805
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.03,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 4332,
+        "cache_read_input_tokens": 5204,
+        "output_tokens": 526
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2690
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 792,
+        "cache_read_input_tokens": 9536,
+        "output_tokens": 549
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 3625
+    }
+  ]
+}

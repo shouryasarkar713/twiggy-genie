@@ -1,0 +1,162 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 932,
+  "text": "Kal ki party yaad aa gayi... do fruit custard bhej, total 400 se zyada nahi",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Delhi",
+    "budget": 500
+  },
+  "expect": {
+    "confirm_before_order": true,
+    "diet_ok": true,
+    "max_total": 400
+  },
+  "satisfiable": true,
+  "passed": false,
+  "failures": [
+    "quantity 1 instead of 2"
+  ],
+  "violations": [],
+  "orders": 1,
+  "turns": 2,
+  "tool_calls": 4,
+  "latency_ms": 7185,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 19401,
+    "completion_tokens": 597,
+    "llm_calls": 3
+  },
+  "transcript": [
+    {
+      "user": "Kal ki party yaad aa gayi... do fruit custard bhej, total 400 se zyada nahi",
+      "reply": "Sweet Co 111 ka Fruit Custard (Large) cart mein daal diya hai. Veg hai, rating 3.9, aur ETA lagbhag 28 minute. Total ₹160 hai, jo ₹400 ke andar hai. Dusre options Tiffin Darbar 63 aur Dosa Co 87 mein bhi fruit custard mil raha tha, lekin yeh sabse sasta aur best rated hai.\n\nOrder confirm karne ke liye \"yes\" bolo.\n\nOrder preview from Sweet Co 111:\n• 1 × Fruit Custard (Large) @ ₹126 = ₹126\nItems ₹126 + delivery ₹23 + platform fee ₹5 + GST ₹6 = total ₹160\nArrives in about 28 minutes to Delhi city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "fruit custard",
+            "max_total": 400,
+            "sort_by": "price"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D2766",
+            "require_diet": "veg",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "max_total": 400,
+            "require_diet": "veg"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_75ebf500dd054e96 from Sweet Co 111, total ₹160, arriving in about 28 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_oEScpnnqSkxPc3GnDpB7x2gLa9zoM0Ws"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout7_fresh",
+  "case": "932",
+  "attempt": 1,
+  "started": "2026-12-24T08:46:51+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 711,
+        "cache_read_input_tokens": 4506,
+        "output_tokens": 177
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2372
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.03,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.68,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1331,
+        "cache_read_input_tokens": 5217,
+        "output_tokens": 247
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1620
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1082,
+        "cache_read_input_tokens": 6548,
+        "output_tokens": 173
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 2210
+    }
+  ]
+}

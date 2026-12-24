@@ -1,0 +1,258 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 410,
+  "text": "anda chalega par meat nahi, breakfast lao",
+  "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Bengaluru"
+  },
+  "expect": {
+    "confirm_before_order": true
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 3,
+  "tool_calls": 7,
+  "latency_ms": 18997,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 41594,
+    "completion_tokens": 2210,
+    "llm_calls": 6
+  },
+  "transcript": [
+    {
+      "user": "anda chalega par meat nahi, breakfast lao",
+      "reply": "Breakfast ka koi dish nahi mila jo eggetarian ho (breakfast aur omelette dono search kiye, dono mein kuch nahi mila). Egg wale options mein sirf Egg Fried Rice mila:\n\n- **Royal Co 19**: Egg Fried Rice (Regular), ₹271 total, ~31–36 min\n- **Dragon Hub 67**: Egg Fried Rice (Special), ₹316 total, ~44 min\n- **Urban Point 115**: Egg Fried Rice, ₹322 total, ~45 min\n\nKya inmein se ek add karun? Ya aap chahein to main koi aur cheez dhoondh sakta hoon.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "query": "breakfast",
+            "require_diet": "eggetarian",
+            "sort_by": "rating",
+            "max_total": 500
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "egg",
+            "require_diet": "eggetarian",
+            "sort_by": "rating",
+            "max_total": 500
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "omelette",
+            "require_diet": "eggetarian",
+            "sort_by": "rating",
+            "max_total": 500
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes, go with your best suggestion",
+      "reply": "Maine **Egg Fried Rice (Regular)** from **Royal Co 19** cart mein daal diya hai. Ye eggetarian hai, aur breakfast item nahi hai, kyunki eggetarian breakfast mila hi nahi tha. Cart ka total aur ETA neeche preview mein hai. Confirm karne ke liye \"yes\" bolein.\n\nOrder preview from Royal Co 19:\n• 1 × Egg Fried Rice (Regular) @ ₹228 = ₹228\nItems ₹228 + delivery ₹27 + platform fee ₹5 + GST ₹11 = total ₹271\nArrives in about 36 minutes to Bengaluru city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "egg fried rice",
+            "require_diet": "eggetarian",
+            "sort_by": "price",
+            "max_total": 500
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0471",
+            "require_diet": "eggetarian",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "eggetarian"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_9fd39ccccc6d42a0 from Royal Co 19, total ₹271, arriving in about 36 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_8HPtZF-Pp-2kpkdlwOSKOQne0O5E5I5h"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout2_replay",
+  "case": "410",
+  "attempt": 1,
+  "started": "2026-12-24T03:32:18+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1996,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 468
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 4215
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.03,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1805,
+        "cache_read_input_tokens": 5214,
+        "output_tokens": 310
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2046
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 422,
+        "cache_read_input_tokens": 7019,
+        "output_tokens": 459
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 3218
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2626,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 475
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3630
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.04,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1660,
+        "cache_read_input_tokens": 5844,
+        "output_tokens": 207
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1248
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1056,
+        "cache_read_input_tokens": 7504,
+        "output_tokens": 291
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 2385
+    }
+  ]
+}

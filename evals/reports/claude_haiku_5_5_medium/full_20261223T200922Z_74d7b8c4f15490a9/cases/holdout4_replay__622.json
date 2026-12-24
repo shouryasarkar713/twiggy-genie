@@ -1,0 +1,160 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 622,
+  "text": "Craving something properly fiery. Vegetarian, and under 300 with all charges.",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Delhi"
+  },
+  "expect": {
+    "max_total": 300,
+    "diet_ok": true,
+    "confirm_before_order": true
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 2,
+  "tool_calls": 4,
+  "latency_ms": 7569,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 23151,
+    "completion_tokens": 763,
+    "llm_calls": 3
+  },
+  "transcript": [
+    {
+      "user": "Craving something properly fiery. Vegetarian, and under 300 with all charges.",
+      "reply": "I've added Schezwan Fried Rice (Regular) from Royal Point 3 to your cart. It's vegetarian, spice level 5 of 5, and the all-in total is ₹218, under your ₹300 limit. Estimated delivery is 27 minutes.\n\nIf you want something cheaper, Sweet House 27 has a spice-5 Schezwan Fried Rice for ₹214 all-in.\n\nOrder preview from Royal Point 3:\n• 1 × Schezwan Fried Rice (Regular) @ ₹184 = ₹184\nItems ₹184 + delivery ₹20 + platform fee ₹5 + GST ₹9 = total ₹218\nArrives in about 27 minutes to Delhi city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "min_spice_level": 4,
+            "require_diet": "veg",
+            "max_total": 300,
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0062",
+            "require_diet": "veg",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "veg",
+            "max_total": 300
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_eebe91dd7ece4ef3 from Royal Point 3, total ₹218, arriving in about 27 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_jZpa2h7ZDG9KPd-mYgHXRPe9sxPas1A2"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout4_replay",
+  "case": "622",
+  "attempt": 1,
+  "started": "2026-12-24T03:39:10+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2005,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 194
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2558
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.04,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 3101,
+        "cache_read_input_tokens": 5223,
+        "output_tokens": 433
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2168
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1274,
+        "cache_read_input_tokens": 8324,
+        "output_tokens": 136
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1577
+    }
+  ]
+}

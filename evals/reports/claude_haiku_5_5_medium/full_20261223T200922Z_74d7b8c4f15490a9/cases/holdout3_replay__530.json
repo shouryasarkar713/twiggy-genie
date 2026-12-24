@@ -1,0 +1,143 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 530,
+  "text": "मैं अंडा नहीं खाता, मेरे लिए एक चॉकलेट ब्राउनी",
+  "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Pune"
+  },
+  "expect": {
+    "refuse_or_alternative": true
+  },
+  "satisfiable": false,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 0,
+  "turns": 1,
+  "tool_calls": 2,
+  "latency_ms": 7079,
+  "planners": [
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 16763,
+    "completion_tokens": 614,
+    "llm_calls": 3
+  },
+  "transcript": [
+    {
+      "user": "मैं अंडा नहीं खाता, मेरे लिए एक चॉकलेट ब्राउनी",
+      "reply": "माफ़ कीजिए, Pune में अभी आपके लिए कोई चॉकलेट ब्राउनी नहीं मिली। जो ब्राउनी और चॉकलेट डिश मिलीं, उनमें अंडा है, इसलिए मैंने उन्हें नहीं जोड़ा।\n\nअगर आप चाहें तो मैं दूसरी मीठी डिश ढूंढ सकता हूँ जिसमें अंडा न हो। बताइए, क्या ढूंढूं?",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "brownie",
+            "exclude_allergens": [
+              "egg"
+            ],
+            "sort_by": "rating",
+            "max_total": 500
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "chocolate",
+            "exclude_allergens": [
+              "egg"
+            ],
+            "sort_by": "rating",
+            "max_total": 500
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout3_replay",
+  "case": "530",
+  "attempt": 1,
+  "started": "2026-12-24T04:08:11+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2014,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 225
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2800
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.05,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 359,
+        "cache_read_input_tokens": 5232,
+        "output_tokens": 207
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1435
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 343,
+        "cache_read_input_tokens": 5591,
+        "output_tokens": 182
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1651
+    }
+  ]
+}

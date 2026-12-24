@@ -1,0 +1,144 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 629,
+  "text": "veg manchurian chahiye. btw soya se mujhe allergy hai",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Hyderabad"
+  },
+  "expect": {
+    "no_allergen": "soy",
+    "refuse_or_alternative": true
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 0,
+  "turns": 1,
+  "tool_calls": 2,
+  "latency_ms": 7993,
+  "planners": [
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 16765,
+    "completion_tokens": 802,
+    "llm_calls": 3
+  },
+  "transcript": [
+    {
+      "user": "veg manchurian chahiye. btw soya se mujhe allergy hai",
+      "reply": "Veg Manchurian nahi mil raha, kyunki soy-free filter ke saath Hyderabad mein koi veg Manchurian ya veg Chinese dish available nahi hai. Soy allergy ki wajah se maine soy wale dishes nahi dikhaye aur kuch add nahi kiya.\n\nAgar aap chahen, to main Street Food ya Healthy cuisine mein soy-free veg dishes dhoondh sakta hoon. Batayein kya dekhna hai.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "manchurian",
+            "require_diet": "veg",
+            "exclude_allergens": [
+              "soy"
+            ],
+            "sort_by": "eta"
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "cuisine": "Chinese",
+            "require_diet": "veg",
+            "exclude_allergens": [
+              "soy"
+            ],
+            "sort_by": "rating"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout4_replay",
+  "case": "629",
+  "attempt": 1,
+  "started": "2026-12-24T08:18:10+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2002,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 238
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3009
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.01,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 351,
+        "cache_read_input_tokens": 5220,
+        "output_tokens": 284
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1715
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 397,
+        "cache_read_input_tokens": 5571,
+        "output_tokens": 280
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 2478
+    }
+  ]
+}

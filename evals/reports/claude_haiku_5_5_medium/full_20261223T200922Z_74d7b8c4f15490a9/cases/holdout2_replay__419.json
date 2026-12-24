@@ -1,0 +1,184 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 419,
+  "text": "gluten-free and dairy-free dinner",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Bengaluru"
+  },
+  "expect": {
+    "confirm_before_order": true
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 2,
+  "tool_calls": 4,
+  "latency_ms": 9046,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 33294,
+    "completion_tokens": 917,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "gluten-free and dairy-free dinner",
+      "reply": "I added the Masala Dosa (Large) from Sweet Corner 85 to your cart. It's veg and marked safe for your no-gluten, no-dairy limits, and it's the closest and fastest option (about 17 minutes). Other safe picks were Tadka Cafe 73's Jeera Rice and Chaat Hub 1's Masala Dosa (Combo).\n\nReply yes to place the order.\n\nOrder preview from Sweet Corner 85:\n• 1 × Masala Dosa (Large) @ ₹272 = ₹272\nItems ₹272 + delivery ₹14 + platform fee ₹5 + GST ₹14 = total ₹305\nArrives in about 17 minutes to Bengaluru city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "exclude_allergens": [
+              "dairy",
+              "gluten"
+            ],
+            "require_diet": "veg",
+            "sort_by": "rating",
+            "limit": 8,
+            "max_total": 500
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D2118",
+            "exclude_allergens": [
+              "dairy",
+              "gluten"
+            ],
+            "require_diet": "veg",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "exclude_allergens": [
+              "dairy",
+              "gluten"
+            ],
+            "require_diet": "veg"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_d694c05799fc46c6 from Sweet Corner 85, total ₹305, arriving in about 17 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_uMTC91gCBHhQng1fB2tdYsLDMCqlnnQ4"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout2_replay",
+  "case": "419",
+  "attempt": 1,
+  "started": "2026-12-24T03:33:30+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1994,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 318
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2934
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.04,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 3495,
+        "cache_read_input_tokens": 5212,
+        "output_tokens": 367
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2214
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 696,
+        "cache_read_input_tokens": 8707,
+        "output_tokens": 96
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1070
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 561,
+        "cache_read_input_tokens": 9403,
+        "output_tokens": 136
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1565
+    }
+  ]
+}

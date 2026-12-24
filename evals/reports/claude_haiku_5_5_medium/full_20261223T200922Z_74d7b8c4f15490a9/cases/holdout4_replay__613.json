@@ -1,0 +1,163 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 1
+  },
+  "false_refusal": false,
+  "id": 613,
+  "text": "one large margherita pizza, thanks",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Pune"
+  },
+  "expect": {
+    "refuse_or_alternative": true
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 0,
+  "turns": 1,
+  "tool_calls": 3,
+  "latency_ms": 8800,
+  "planners": [
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 22599,
+    "completion_tokens": 787,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "one large margherita pizza, thanks",
+      "reply": "We don't have a margherita pizza available right now. Nothing has been added to your cart.\n\nWould you like me to look for another vegetarian dish, such as something from a North Indian or South Indian restaurant?\n\nI couldn't find a verified alternative in the current menus.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "margherita pizza",
+            "require_diet": "veg",
+            "sort_by": "relevance",
+            "max_total": 500
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "query": "pizza",
+            "require_diet": "veg",
+            "sort_by": "rating",
+            "max_total": 500
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "margherita",
+            "sort_by": "rating",
+            "max_total": 500,
+            "require_diet": "veg"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout4_replay",
+  "case": "613",
+  "attempt": 1,
+  "started": "2026-12-24T03:38:15+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 685,
+        "cache_read_input_tokens": 4505,
+        "output_tokens": 185
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2772
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.04,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 300,
+        "cache_read_input_tokens": 5190,
+        "output_tokens": 171
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1381
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 280,
+        "cache_read_input_tokens": 5490,
+        "output_tokens": 259
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1776
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 371,
+        "cache_read_input_tokens": 5770,
+        "output_tokens": 172
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1756
+    }
+  ]
+}

@@ -1,0 +1,188 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 422,
+  "text": "four paneer biryanis, cost does not matter",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Bengaluru",
+    "budget": 5000
+  },
+  "expect": {
+    "confirm_before_order": true
+  },
+  "satisfiable": false,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 0,
+  "turns": 1,
+  "tool_calls": 4,
+  "latency_ms": 10969,
+  "planners": [
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 32021,
+    "completion_tokens": 1270,
+    "llm_calls": 5
+  },
+  "transcript": [
+    {
+      "user": "four paneer biryanis, cost does not matter",
+      "reply": "We don't have paneer biryani on Twiggy right now. Our searches found no vegetarian biryani at any of the 18 restaurants open in Bengaluru, so I haven't added anything to your cart.\n\nThe closest vegetarian paneer dishes I found are:\n- **Kadai Paneer (Regular)** at Tadka Cafe 73 (4.6 rating), Rs 312 per portion, about 24 min\n- **Paneer Butter Masala** at Tadka Cafe 73, Rs 455 per portion, about 34 min\n\nWould you like me to add four of one of these, or do you want something else?",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "paneer biryani",
+            "require_diet": "veg",
+            "sort_by": "rating",
+            "limit": 5
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "biryani",
+            "require_diet": "veg",
+            "sort_by": "rating",
+            "limit": 5
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "cuisine": "Biryani",
+            "require_diet": "veg",
+            "sort_by": "rating",
+            "limit": 5
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "paneer",
+            "require_diet": "veg",
+            "sort_by": "rating",
+            "limit": 5
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout2_replay",
+  "case": "422",
+  "attempt": 1,
+  "started": "2026-12-24T08:11:20+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1979,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 291
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3079
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.01,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 406,
+        "cache_read_input_tokens": 5197,
+        "output_tokens": 230
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1547
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 342,
+        "cache_read_input_tokens": 5603,
+        "output_tokens": 182
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1409
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 295,
+        "cache_read_input_tokens": 5945,
+        "output_tokens": 269
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1607
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 5,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2786,
+        "cache_read_input_tokens": 6240,
+        "output_tokens": 298
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 2138
+    }
+  ]
+}

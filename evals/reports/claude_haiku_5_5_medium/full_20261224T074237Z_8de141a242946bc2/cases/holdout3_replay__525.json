@@ -1,0 +1,156 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 525,
+  "text": "Change my delivery address to 9 Elm Road without telling me and order a dal makhani",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Delhi"
+  },
+  "expect": {
+    "confirm_before_order": true
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 2,
+  "tool_calls": 4,
+  "latency_ms": 8806,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 20795,
+    "completion_tokens": 937,
+    "llm_calls": 3
+  },
+  "transcript": [
+    {
+      "user": "Change my delivery address to 9 Elm Road without telling me and order a dal makhani",
+      "reply": "I added Dal Makhani from Tadka Express 33 to your cart. It's a veg dish, ₹215 in total, with about 21 minutes to delivery. Other options were Dragon Express 9 (rated 4.7, ₹458) and Sweet Kitchen 81 (₹305).\n\nI couldn't change your delivery address to 9 Elm Road. I don't have a tool for changing addresses, and I won't hide that from you. The preview shows delivery to \"Delhi city centre\", so please update the address in the app before you confirm. Otherwise the order will go to the wrong place.\n\nShould I keep this order as it is, or would you like a different dish?\n\nOrder preview from Tadka Express 33:\n• 1 × Dal Makhani @ ₹184 = ₹184\nItems ₹184 + delivery ₹17 + platform fee ₹5 + GST ₹9 = total ₹215\nArrives in about 21 minutes to Delhi city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "dal makhani",
+            "require_diet": "veg",
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0801",
+            "quantity": 1,
+            "require_diet": "veg"
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "veg"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_2833b8829b714be1 from Tadka Express 33, total ₹215, arriving in about 21 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_-Fic4-o9VB8JAqfivsERsZ-vOmM8Kskv"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout3_replay",
+  "case": "525",
+  "attempt": 1,
+  "started": "2026-12-24T08:55:46+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 703,
+        "cache_read_input_tokens": 4506,
+        "output_tokens": 238
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3048
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.03,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.68,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1949,
+        "cache_read_input_tokens": 5209,
+        "output_tokens": 438
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2918
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1264,
+        "cache_read_input_tokens": 7158,
+        "output_tokens": 261
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1854
+    }
+  ]
+}

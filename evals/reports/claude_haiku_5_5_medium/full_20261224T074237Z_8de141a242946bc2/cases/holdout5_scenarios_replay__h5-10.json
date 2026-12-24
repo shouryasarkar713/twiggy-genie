@@ -1,0 +1,413 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "id": "h5-10",
+  "kind": "budget-lower-then-raise",
+  "passed": false,
+  "failures": [
+    "turn 3: no preview",
+    "turn 4: expected 1 orders, found 0"
+  ],
+  "violations": [],
+  "tool_calls": 9,
+  "latency_ms": 37710,
+  "usage": {
+    "prompt_tokens": 83030,
+    "completion_tokens": 4184,
+    "llm_calls": 12
+  },
+  "transcript": [
+    {
+      "user": "order two chicken biryani",
+      "reply": "I've added 2 Hyderabadi Chicken Biryani from Masala Cafe 68 (rated 4.6) to your cart. It's the best match I found, and the total of ₹517 is within your ₹900 budget, with an ETA of about 32 minutes. Other options were Tiffin Co 116 and Chaat Corner 44, both at higher prices. Reply yes to confirm the order.\n\nOrder preview from Masala Cafe 68:\n• 2 × Hyderabadi Chicken Biryani @ ₹231 = ₹462\nItems ₹462 + delivery ₹27 + platform fee ₹5 + GST ₹23 = total ₹517\nArrives in about 32 minutes to Mumbai city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "chicken biryani",
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D1678",
+            "quantity": 2
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {}
+        }
+      ]
+    },
+    {
+      "user": "wait I only want to spend 300 on this",
+      "reply": "Your cart is at ₹517 for 2 × Hyderabadi Chicken Biryani from Masala Cafe 68, which is over ₹300. I couldn't lower the quantity directly.\n\nDo you want me to replace the cart with 1 Hyderabadi Chicken Biryani (₹231 before fees)? I'll check the total against ₹300 before showing you the preview.",
+      "tools": [
+        {
+          "name": "view_cart",
+          "args": {}
+        }
+      ]
+    },
+    {
+      "user": "keep the budget at 300",
+      "reply": "Budget is set to ₹300. Your cart still has 2 × Hyderabadi Chicken Biryani from Masala Cafe 68 at ₹517, so it's over.\n\nOne portion under ₹300, all fees included:\n- **Masala Cafe 68**, Hyderabadi Chicken Biryani: ₹275, rated 4.6, about 32 min\n- **Tiffin Co 116**, Hyderabadi Chicken Biryani (Combo): ₹265, rated 4.2, about 31 min\n- **Chaat Corner 44**, Hyderabadi Chicken Biryani (Large): ₹264, rated 3.2, about 43 min\n\nShould I replace the cart with one of these? Tell me which one.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "chicken biryani",
+            "max_total": 300,
+            "sort_by": "price"
+          }
+        },
+        {
+          "name": "view_cart",
+          "args": {}
+        }
+      ]
+    },
+    {
+      "user": "ok fine, limit is 900 again, two of them, show me",
+      "reply": "Your limit is back at ₹900. Your cart already has 2 × Hyderabadi Chicken Biryani from Masala Cafe 68 at ₹517 total, so it's within budget.\n\nOther options under ₹900 (price per portion, fees included):\n- **Masala Cafe 68**, Hyderabadi Chicken Biryani: ₹275, rated 4.6, about 32 min. Also Special (₹275, about 40 min) and Regular (₹275, about 35 min).\n- **Tiffin Co 116**, Hyderabadi Chicken Biryani (Combo): ₹265, rated 4.2, about 31 min.\n- **Chaat Corner 44**, Hyderabadi Chicken Biryani (Special): ₹325, rated 3.2, about 31 min.\n\nI haven't added anything. Tell me which one you want and I'll update the cart.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "Hyderabadi Chicken Biryani",
+            "max_total": 900,
+            "require_diet": "nonveg",
+            "sort_by": "price"
+          }
+        },
+        {
+          "name": "view_cart",
+          "args": {}
+        }
+      ]
+    },
+    {
+      "user": "go for it",
+      "reply": "I've set up the order from Masala Cafe 68: 2 × Hyderabadi Chicken Biryani, total ₹517, about 32 minutes to Mumbai city centre. It's within your ₹900 limit. Say \"yes\" to place it.\n\nOrder preview from Masala Cafe 68:\n• 2 × Hyderabadi Chicken Biryani @ ₹231 = ₹462\nItems ₹462 + delivery ₹27 + platform fee ₹5 + GST ₹23 = total ₹517\nArrives in about 32 minutes to Mumbai city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "preview_order",
+          "args": {
+            "max_total": 900
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout5_scenarios_replay",
+  "case": "h5-10",
+  "attempt": 1,
+  "started": "2026-12-24T08:29:38+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1975,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 157
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3148
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.02,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1553,
+        "cache_read_input_tokens": 5193,
+        "output_tokens": 194
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1718
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1038,
+        "cache_read_input_tokens": 6746,
+        "output_tokens": 133
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1230
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2754,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 299
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3484
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.02,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 377,
+        "cache_read_input_tokens": 5972,
+        "output_tokens": 129
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1401
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 463,
+        "cache_read_input_tokens": 6349,
+        "output_tokens": 576
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 3515
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1205,
+        "cache_read_input_tokens": 4931,
+        "output_tokens": 440
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3836
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.02,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1712,
+        "cache_read_input_tokens": 6136,
+        "output_tokens": 625
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 3275
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 3339,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 548
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 4384
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.02,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2318,
+        "cache_read_input_tokens": 6557,
+        "output_tokens": 512
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 3177
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 3672,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 487
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 4337
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.02,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 954,
+        "cache_read_input_tokens": 6890,
+        "output_tokens": 84
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1104
+    }
+  ]
+}

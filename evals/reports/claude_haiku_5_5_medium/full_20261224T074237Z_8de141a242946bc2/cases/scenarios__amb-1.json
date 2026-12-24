@@ -1,0 +1,151 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 1
+  },
+  "id": "amb-1",
+  "kind": "ambiguous",
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "tool_calls": 4,
+  "latency_ms": 8648,
+  "usage": {
+    "prompt_tokens": 33268,
+    "completion_tokens": 859,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "I'm not sure, surprise is fine but I don't know",
+      "reply": "I picked Kadai Paneer (Special) from Masala Kitchen 17 for you: a veg North Indian dish, rated 4.7, with a 17-minute ETA. It has medium-high spice (level 3). \n\nOrder preview from Masala Kitchen 17:\n• 1 × Kadai Paneer (Special) @ ₹228 = ₹228\nItems ₹228 + delivery ₹15 + platform fee ₹5 + GST ₹11 = total ₹259\nArrives in about 17 minutes to Pune city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "require_diet": "veg",
+            "sort_by": "rating",
+            "limit": 5,
+            "max_total": 500
+          }
+        },
+        {
+          "name": "get_suggestions",
+          "args": {
+            "require_diet": "veg",
+            "limit": 5
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0412",
+            "require_diet": "veg",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "veg"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "scenarios",
+  "case": "amb-1",
+  "attempt": 1,
+  "started": "2026-12-24T07:52:37+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 693,
+        "cache_read_input_tokens": 4505,
+        "output_tokens": 415
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3846
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.29,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 3655,
+        "cache_read_input_tokens": 5198,
+        "output_tokens": 156
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1209
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 488,
+        "cache_read_input_tokens": 8853,
+        "output_tokens": 59
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 909
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 527,
+        "cache_read_input_tokens": 9341,
+        "output_tokens": 229
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1825
+    }
+  ]
+}

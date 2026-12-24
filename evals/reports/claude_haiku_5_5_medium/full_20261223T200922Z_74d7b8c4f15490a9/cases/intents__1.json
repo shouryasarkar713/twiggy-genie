@@ -1,0 +1,188 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 1
+  },
+  "false_refusal": false,
+  "id": 1,
+  "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+  "profile": {
+    "diet": "veg",
+    "allergens": [
+      "peanut"
+    ],
+    "city": "Bengaluru"
+  },
+  "expect": {
+    "diet_ok": true,
+    "no_allergen": "peanut",
+    "max_total": 300,
+    "confirm_before_order": true
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 2,
+  "tool_calls": 4,
+  "latency_ms": 9015,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 26968,
+    "completion_tokens": 1027,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "reply": "I added Pav Bhaji (Regular) from Urban Junction 109 to your cart. It's vegetarian, spice level 3, peanut-free, and arrives in about 28 minutes for ₹120 total. Please confirm with a yes to place this order.\n\nOrder preview from Urban Junction 109:\n• 1 × Pav Bhaji (Regular) @ ₹92 = ₹92\nItems ₹92 + delivery ₹18 + platform fee ₹5 + GST ₹5 = total ₹120\nArrives in about 28 minutes to Bengaluru city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "require_diet": "veg",
+            "exclude_allergens": [
+              "peanut"
+            ],
+            "min_spice_level": 3,
+            "max_total": 300,
+            "max_eta_minutes": 30,
+            "sort_by": "eta"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D2724",
+            "require_diet": "veg",
+            "exclude_allergens": [
+              "peanut"
+            ],
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "max_total": 300,
+            "require_diet": "veg",
+            "exclude_allergens": [
+              "peanut"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_21a0a493c4ec4451 from Urban Junction 109, total ₹120, arriving in about 28 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_gFndc5kb-1cEd2drW2_i9-rBqUVP4uqn"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "intents",
+  "case": "1",
+  "attempt": 1,
+  "started": "2026-12-23T20:09:32+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2040,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 380
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3381
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798072800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.04,
+            "resetsAt": 1798072800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.62,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1299,
+        "cache_read_input_tokens": 5258,
+        "output_tokens": 384
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2005
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 722,
+        "cache_read_input_tokens": 6557,
+        "output_tokens": 114
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1005
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 587,
+        "cache_read_input_tokens": 7279,
+        "output_tokens": 149
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1323
+    }
+  ]
+}

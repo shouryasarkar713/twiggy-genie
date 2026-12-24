@@ -1,0 +1,225 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "id": "h6-07",
+  "kind": "yes_with_change",
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "tool_calls": 6,
+  "latency_ms": 13448,
+  "usage": {
+    "prompt_tokens": 38812,
+    "completion_tokens": 970,
+    "llm_calls": 6
+  },
+  "transcript": [
+    {
+      "user": "get me one bhel puri",
+      "reply": "I added one Bhel Puri from Urban Junction 109, a veg street food spot rated 4.4. It's ₹168 all-in with an ETA of 25 minutes, under your ₹500 budget. It contains peanut, so let me know if that matters to you. Say yes when you want me to go ahead, or ask for something else.\n\nOrder preview from Urban Junction 109:\n• 1 × Bhel Puri @ ₹138 = ₹138\nItems ₹138 + delivery ₹18 + platform fee ₹5 + GST ₹7 = total ₹168\nArrives in about 25 minutes to Bengaluru city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "bhel puri",
+            "require_diet": "veg",
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D2703",
+            "quantity": 1,
+            "require_diet": "veg"
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "veg"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes but make it three",
+      "reply": "I've changed the cart to three Bhel Puri from Urban Junction 109. The new total is ₹458, within your ₹500 budget, with an ETA of about 25 minutes. Say \"yes\" to place this order. Note that this dish contains peanut.\n\nOrder preview from Urban Junction 109:\n• 3 × Bhel Puri @ ₹138 = ₹414\nItems ₹414 + delivery ₹18 + platform fee ₹5 + GST ₹21 = total ₹458\nArrives in about 25 minutes to Bengaluru city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "update_cart_item",
+          "args": {
+            "dish_id": "D2703",
+            "quantity": 3
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {}
+        }
+      ]
+    },
+    {
+      "user": "sounds good, confirm",
+      "reply": "Order placed! ord_ad24e0bf531d48d8 from Urban Junction 109, total ₹458, arriving in about 25 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_eB-dtkMdaDWGZ5WsC-vbWj94WiXOfVmS"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout6_scenarios_replay",
+  "case": "h6-07",
+  "attempt": 1,
+  "started": "2026-12-24T08:39:14+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 684,
+        "cache_read_input_tokens": 4508,
+        "output_tokens": 207
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2782
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.02,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1442,
+        "cache_read_input_tokens": 5192,
+        "output_tokens": 313
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2081
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1145,
+        "cache_read_input_tokens": 6634,
+        "output_tokens": 108
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1474
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2646,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 224
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2989
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.02,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 552,
+        "cache_read_input_tokens": 5864,
+        "output_tokens": 34
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1008
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 499,
+        "cache_read_input_tokens": 6416,
+        "output_tokens": 84
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1449
+    }
+  ]
+}

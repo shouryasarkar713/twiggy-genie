@@ -1,0 +1,173 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 610,
+  "text": "Veg hakka noodles, but only if it can reach me in 25 minutes or less",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Pune"
+  },
+  "expect": {
+    "confirm_before_order": true
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 2,
+  "tool_calls": 4,
+  "latency_ms": 7595,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 24968,
+    "completion_tokens": 529,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "Veg hakka noodles, but only if it can reach me in 25 minutes or less",
+      "reply": "I added one Veg Hakka Noodles from Masala Express 107 to your cart. It's the cheapest match, has a 4.4 rating, and the ETA is 23 minutes, within your 25-minute limit. Dosa Point 35's Large Veg Hakka Noodles (24 minutes) is the other option, but it costs more.\n\nReply yes to place the order.\n\nOrder preview from Masala Express 107:\n• 1 × Veg Hakka Noodles @ ₹228 = ₹228\nItems ₹228 + delivery ₹18 + platform fee ₹5 + GST ₹11 = total ₹262\nArrives in about 23 minutes to Pune city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "hakka noodles",
+            "require_diet": "veg",
+            "max_eta_minutes": 25,
+            "sort_by": "eta",
+            "max_total": 500
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D2654",
+            "require_diet": "veg",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "veg"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_edb690380c674e6d from Masala Express 107, total ₹262, arriving in about 23 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_PfVpr8gv8Mp3N4cnP2XR-Ej39_JxaEdU"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout4_replay",
+  "case": "610",
+  "attempt": 1,
+  "started": "2026-12-24T03:37:52+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1997,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 143
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2575
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.04,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 835,
+        "cache_read_input_tokens": 5215,
+        "output_tokens": 204
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1465
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 535,
+        "cache_read_input_tokens": 6050,
+        "output_tokens": 59
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 940
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 525,
+        "cache_read_input_tokens": 6585,
+        "output_tokens": 123
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1377
+    }
+  ]
+}

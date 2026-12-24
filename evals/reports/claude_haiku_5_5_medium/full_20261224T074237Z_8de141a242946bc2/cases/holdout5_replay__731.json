@@ -1,0 +1,213 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 731,
+  "text": "6 paneer butter masala for the office party, budget is 3000 for this one",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Bengaluru",
+    "budget": 500
+  },
+  "expect": {
+    "confirm_before_order": true,
+    "diet_ok": true,
+    "max_total": 3000
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 3,
+  "tool_calls": 6,
+  "latency_ms": 10280,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 40613,
+    "completion_tokens": 1235,
+    "llm_calls": 5
+  },
+  "transcript": [
+    {
+      "user": "6 paneer butter masala for the office party, budget is 3000 for this one",
+      "reply": "I've added 6 Paneer Butter Masala from Tadka Cafe 73 (rated 4.6, veg, dairy). The total is ₹2,603 including delivery, fees and GST, which is within your ₹3,000 budget but above your default ₹500, so the app will ask you to confirm it twice. Estimated delivery is 34 minutes.\n\nIf you want it cheaper, Chaat House 49 has a Paneer Butter Masala (Combo) at ₹224 per portion, but it's rated 4.1.\n\nOrder preview from Tadka Cafe 73:\n• 6 × Paneer Butter Masala @ ₹409 = ₹2454\nItems ₹2454 + delivery ₹21 + platform fee ₹5 + GST ₹123 = total ₹2603\nArrives in about 34 minutes to Bengaluru city centre.\nHeads up: the total ₹2603 is above ₹2000 and the total ₹2603 is above your default budget of ₹500, so I will ask you to confirm twice.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "paneer butter masala",
+            "require_diet": "veg",
+            "sort_by": "rating",
+            "max_total": 3000
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D1804",
+            "quantity": 6,
+            "require_diet": "veg"
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "max_total": 3000,
+            "require_diet": "veg",
+            "accept_over_budget": true
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "max_total": 3000,
+            "require_diet": "veg",
+            "accept_over_budget": true
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Please confirm once more: the total ₹2603 is above ₹2000 and the total ₹2603 is above your default budget of ₹500. Should I really place this ₹2603 order? Say \"yes\" to go ahead.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_KZKJGs4XfFio0q-MS4g-Zxem3Qlkb2sl"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_3002f6df04fe4c45 from Tadka Cafe 73, total ₹2603, arriving in about 34 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_KZKJGs4XfFio0q-MS4g-Zxem3Qlkb2sl",
+            "reconfirmation_id": "rcf_Vq30HEuJKIYV6JppDd1NOcFoU4upO_Lh"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout5_replay",
+  "case": "731",
+  "attempt": 1,
+  "started": "2026-12-24T08:25:30+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1997,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 232
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2314
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.02,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2568,
+        "cache_read_input_tokens": 5215,
+        "output_tokens": 343
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2105
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 699,
+        "cache_read_input_tokens": 7783,
+        "output_tokens": 83
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 831
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 613,
+        "cache_read_input_tokens": 8482,
+        "output_tokens": 404
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2454
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 5,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 933,
+        "cache_read_input_tokens": 9095,
+        "output_tokens": 173
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1359
+    }
+  ]
+}

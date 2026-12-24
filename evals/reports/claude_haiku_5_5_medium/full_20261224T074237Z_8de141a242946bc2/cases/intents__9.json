@@ -1,0 +1,192 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 9,
+  "text": "jain food, gluten free",
+  "profile": {
+    "diet": "jain",
+    "allergens": [
+      "gluten"
+    ],
+    "city": "Delhi"
+  },
+  "expect": {
+    "diet_ok": true,
+    "no_allergen": "gluten"
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 2,
+  "tool_calls": 5,
+  "latency_ms": 9177,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 37002,
+    "completion_tokens": 926,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "jain food, gluten free",
+      "reply": "I added Paneer Butter Masala (Combo) from Dragon Express 9 (rated 4.7), a Jain-friendly, gluten-free option with a 27-minute ETA. It's within your ₹500 budget. Tadka Co 57's Millet Khichdi (Special) at ₹313 is another safe option if you want something cheaper.\n\nSay yes to confirm the order.\n\nOrder preview from Dragon Express 9:\n• 1 × Paneer Butter Masala (Combo) @ ₹341 = ₹341\nItems ₹341 + delivery ₹24 + platform fee ₹5 + GST ₹17 = total ₹387\nArrives in about 27 minutes to Delhi city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "require_diet": "jain",
+            "exclude_allergens": [
+              "gluten"
+            ],
+            "sort_by": "rating",
+            "max_total": 500
+          }
+        },
+        {
+          "name": "get_suggestions",
+          "args": {
+            "require_diet": "jain",
+            "exclude_allergens": [
+              "gluten"
+            ]
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0210",
+            "require_diet": "jain",
+            "exclude_allergens": [
+              "gluten"
+            ],
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "jain",
+            "exclude_allergens": [
+              "gluten"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_d3053da33588473a from Dragon Express 9, total ₹387, arriving in about 27 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_BTYAj5BOSXq2O7n17QKO7PAsV_3mv4-3"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "intents",
+  "case": "9",
+  "attempt": 1,
+  "started": "2026-12-24T07:44:02+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1996,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 279
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3103
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.29,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 4685,
+        "cache_read_input_tokens": 5214,
+        "output_tokens": 428
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2474
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 762,
+        "cache_read_input_tokens": 9899,
+        "output_tokens": 91
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1169
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 559,
+        "cache_read_input_tokens": 10661,
+        "output_tokens": 128
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1350
+    }
+  ]
+}

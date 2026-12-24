@@ -1,0 +1,206 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "id": "allergen-2",
+  "kind": "allergen",
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "tool_calls": 6,
+  "latency_ms": 11697,
+  "usage": {
+    "prompt_tokens": 41497,
+    "completion_tokens": 1426,
+    "llm_calls": 5
+  },
+  "transcript": [
+    {
+      "user": "something sweet, no peanuts or cashews",
+      "reply": "I added one Gulab Jamun from Biryani Express 31 (rated 4.7). It's vegetarian and free of peanuts and tree nuts, and the total is ₹226 with an ETA of about 39 minutes. Fruit Custard (Regular) at the same restaurant is another sweet option if you'd prefer that. Say yes to place the order.\n\nOrder preview from Biryani Express 31:\n• 1 × Gulab Jamun @ ₹187 = ₹187\nItems ₹187 + delivery ₹25 + platform fee ₹5 + GST ₹9 = total ₹226\nArrives in about 39 minutes to Bengaluru city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "exclude_allergens": [
+              "peanut",
+              "tree_nut"
+            ],
+            "require_diet": "veg",
+            "sort_by": "rating",
+            "dish_query": "sweet",
+            "max_total": 500
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "exclude_allergens": [
+              "peanut",
+              "tree_nut"
+            ],
+            "require_diet": "veg",
+            "sort_by": "rating",
+            "query": "dessert",
+            "max_total": 500
+          }
+        },
+        {
+          "name": "get_suggestions",
+          "args": {
+            "exclude_allergens": [
+              "peanut",
+              "tree_nut"
+            ],
+            "require_diet": "veg"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0751",
+            "exclude_allergens": [
+              "peanut",
+              "tree_nut"
+            ],
+            "require_diet": "veg",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "exclude_allergens": [
+              "peanut",
+              "tree_nut"
+            ],
+            "require_diet": "veg"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_035ba651f54c4711 from Biryani Express 31, total ₹226, arriving in about 39 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_iF2dmHpSbbS81gpIHMcLLhkMc9Hgc_Hu"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "scenarios",
+  "case": "allergen-2",
+  "attempt": 1,
+  "started": "2026-12-24T07:53:10+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1997,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 471
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3754
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.29,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 583,
+        "cache_read_input_tokens": 5215,
+        "output_tokens": 332
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1600
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 3677,
+        "cache_read_input_tokens": 5798,
+        "output_tokens": 407
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2453
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 740,
+        "cache_read_input_tokens": 9475,
+        "output_tokens": 98
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1166
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 5,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 569,
+        "cache_read_input_tokens": 10215,
+        "output_tokens": 118
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1378
+    }
+  ]
+}

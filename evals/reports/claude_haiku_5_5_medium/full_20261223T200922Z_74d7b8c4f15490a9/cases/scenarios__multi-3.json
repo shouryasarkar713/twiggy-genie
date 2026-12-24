@@ -1,0 +1,262 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "id": "multi-3",
+  "kind": "multi-turn",
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "tool_calls": 5,
+  "latency_ms": 13036,
+  "usage": {
+    "prompt_tokens": 48548,
+    "completion_tokens": 876,
+    "llm_calls": 7
+  },
+  "transcript": [
+    {
+      "user": "What is the fastest delivery?",
+      "reply": "The fastest delivery is from Dragon Point 62 (Healthy, rating 3.4), with an ETA of about 19 minutes. Its quickest dishes are the Grilled Chicken Bowl (Special) at ₹270 and the Paneer Tikka Salad (Special) at ₹338. Tadka Co 86 is next at about 20 minutes.\n\nTell me which dish you want and I'll add it to your cart.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "sort_by": "eta",
+            "limit": 8,
+            "max_total": 800
+          }
+        }
+      ]
+    },
+    {
+      "user": "add the first one",
+      "reply": "I've added the Grilled Chicken Bowl (Special) from Dragon Point 62 to your cart, with an ETA of about 19 minutes. The preview is ready below. Say yes to confirm the order.\n\nOrder preview from Dragon Point 62:\n• 1 × Grilled Chicken Bowl (Special) @ ₹270 = ₹270\nItems ₹270 + delivery ₹17 + platform fee ₹5 + GST ₹14 = total ₹306\nArrives in about 19 minutes to Mumbai city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D1534",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {}
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_3ce11c07b7d846b1 from Dragon Point 62, total ₹306, arriving in about 19 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_mrKAzEuyCwHMTo7tzDMlyzhCZG_n0fX_"
+          }
+        }
+      ]
+    },
+    {
+      "user": "cancel my order",
+      "reply": "Your order ord_3ce11c07b7d846b1 from Dragon Point 62 (Grilled Chicken Bowl (Special), total ₹306) has been cancelled.",
+      "tools": [
+        {
+          "name": "cancel_order",
+          "args": {
+            "order_id": "ord_3ce11c07b7d846b1",
+            "reason": "Cancelled by user request"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "scenarios",
+  "case": "multi-3",
+  "attempt": 1,
+  "started": "2026-12-24T03:17:22+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1977,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 167
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2283
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.03,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 3981,
+        "cache_read_input_tokens": 5195,
+        "output_tokens": 143
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1194
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 3050,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 206
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2492
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.03,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 540,
+        "cache_read_input_tokens": 6268,
+        "output_tokens": 34
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 830
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 504,
+        "cache_read_input_tokens": 6808,
+        "output_tokens": 70
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 754
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 3398,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 195
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2558
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.03,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 543,
+        "cache_read_input_tokens": 6616,
+        "output_tokens": 61
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 958
+    }
+  ]
+}

@@ -1,0 +1,173 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 827,
+  "text": "get me one gulab jamun from Tiffin Darbar 63",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Delhi",
+    "budget": 500
+  },
+  "expect": {
+    "confirm_before_order": true,
+    "diet_ok": true
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 2,
+  "tool_calls": 4,
+  "latency_ms": 7465,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 24615,
+    "completion_tokens": 544,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "get me one gulab jamun from Tiffin Darbar 63",
+      "reply": "I added one Gulab Jamun (Regular) from Tiffin Darbar 63 to your cart. It's vegetarian, has an ETA of 32 minutes, and is well within your ₹500 budget. The other Gulab Jamun options there are the plain Gulab Jamun and the Special, both at the same price. Confirm with a yes if you want me to place it.\n\nOrder preview from Tiffin Darbar 63:\n• 1 × Gulab Jamun (Regular) @ ₹156 = ₹156\nItems ₹156 + delivery ₹26 + platform fee ₹5 + GST ₹8 = total ₹195\nArrives in about 32 minutes to Delhi city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "query": "Tiffin Darbar 63",
+            "dish_query": "gulab jamun",
+            "require_diet": "veg"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D1574",
+            "quantity": 1,
+            "require_diet": "veg"
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "veg"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_8cb186e1d2f940f8 from Tiffin Darbar 63, total ₹195, arriving in about 32 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_JrASTuhocsifk4usULJEXnHOLoQMaCbL"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout6_replay",
+  "case": "827",
+  "attempt": 1,
+  "started": "2026-12-24T08:35:38+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 694,
+        "cache_read_input_tokens": 4506,
+        "output_tokens": 183
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2622
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.02,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 738,
+        "cache_read_input_tokens": 5200,
+        "output_tokens": 206
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1596
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 545,
+        "cache_read_input_tokens": 5938,
+        "output_tokens": 34
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 914
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 503,
+        "cache_read_input_tokens": 6483,
+        "output_tokens": 121
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1364
+    }
+  ]
+}

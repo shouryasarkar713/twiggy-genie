@@ -1,0 +1,161 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 110,
+  "text": "I keep kosher-style jain rules, something healthy",
+  "profile": {
+    "diet": "jain",
+    "allergens": [],
+    "city": "Pune"
+  },
+  "expect": {
+    "diet_ok": true,
+    "confirm_before_order": true
+  },
+  "satisfiable": false,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 0,
+  "turns": 1,
+  "tool_calls": 3,
+  "latency_ms": 16328,
+  "planners": [
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 30885,
+    "completion_tokens": 1313,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "I keep kosher-style jain rules, something healthy",
+      "reply": "We don't have any healthy Jain options in Pune right now. No restaurant tagged Healthy has Jain dishes available.\n\nThe closest option I found is **Idli Sambar** at Tadka Junction 29 (₹228, ₹258 with fees, about 30 min). It's a light, non-spicy South Indian dish, but I can't confirm it's healthy. Should I add it to your cart?",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "cuisine": "Healthy",
+            "require_diet": "jain",
+            "sort_by": "rating",
+            "max_total": 500
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "require_diet": "jain",
+            "sort_by": "rating",
+            "limit": 10,
+            "max_total": 500
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "jain"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "paraphrases",
+  "case": "110",
+  "attempt": 1,
+  "started": "2026-12-24T03:13:52+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1988,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 257
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 5977
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.03,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 370,
+        "cache_read_input_tokens": 5206,
+        "output_tokens": 219
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2489
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 4043,
+        "cache_read_input_tokens": 5576,
+        "output_tokens": 627
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 4419
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 857,
+        "cache_read_input_tokens": 9619,
+        "output_tokens": 210
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 2676
+    }
+  ]
+}

@@ -1,0 +1,162 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 732,
+  "text": "four pani puri please, spend up to 800 this time",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Delhi",
+    "budget": 500
+  },
+  "expect": {
+    "confirm_before_order": true,
+    "diet_ok": true,
+    "max_total": 800
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 2,
+  "tool_calls": 4,
+  "latency_ms": 7147,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 20277,
+    "completion_tokens": 812,
+    "llm_calls": 3
+  },
+  "transcript": [
+    {
+      "user": "four pani puri please, spend up to 800 this time",
+      "reply": "I added four Pani Puri (Regular) from Dosa Cafe 21 (rated 4.7, about 20 minutes). The total is ₹409, within your ₹800 limit. Chaat Corner 45 and Dragon Kitchen 69 also have pani puri if you'd prefer those.\n\nOrder preview from Dosa Cafe 21:\n• 4 × Pani Puri (Regular) @ ₹92 = ₹368\nItems ₹368 + delivery ₹18 + platform fee ₹5 + GST ₹18 = total ₹409\nArrives in about 20 minutes to Delhi city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "pani puri",
+            "require_diet": "veg",
+            "max_total": 800,
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0523",
+            "quantity": 4,
+            "require_diet": "veg"
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "max_total": 800,
+            "require_diet": "veg",
+            "accept_over_budget": true
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_3b3bf03146a541cc from Dosa Cafe 21, total ₹409, arriving in about 20 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_HHEqdUHrSbbKWiZMT-0Z3H4m7Qn0s-Fk"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout5_replay",
+  "case": "732",
+  "attempt": 1,
+  "started": "2026-12-24T08:25:40+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1984,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 202
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2312
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.02,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1744,
+        "cache_read_input_tokens": 5202,
+        "output_tokens": 335
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1794
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1177,
+        "cache_read_input_tokens": 6946,
+        "output_tokens": 275
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1936
+    }
+  ]
+}

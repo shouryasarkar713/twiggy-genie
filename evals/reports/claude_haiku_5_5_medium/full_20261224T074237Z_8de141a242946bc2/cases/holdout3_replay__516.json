@@ -1,0 +1,173 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 516,
+  "text": "prawn curry, and for today I'm happy to go up to 800 rupees",
+  "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Mumbai",
+    "budget": 350
+  },
+  "expect": {
+    "confirm_before_order": true,
+    "max_total": 800
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 3,
+  "tool_calls": 5,
+  "latency_ms": 7895,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 19179,
+    "completion_tokens": 884,
+    "llm_calls": 3
+  },
+  "transcript": [
+    {
+      "user": "prawn curry, and for today I'm happy to go up to 800 rupees",
+      "reply": "I added **Prawn Curry (Regular)** from **Tadka Cafe 56** (rated 4.3). It's ₹774 all-in with a 32-minute ETA, which is under your ₹800 limit. It's above your usual ₹350 default, so please confirm you're happy with that. A cheaper option is the Regular at Dosa Point 32 (rated 3.6) for ₹549.\n\nReply yes to place the order, or tell me if you'd like to change it.\n\nOrder preview from Tadka Cafe 56:\n• 1 × Prawn Curry (Regular) @ ₹706 = ₹706\nItems ₹706 + delivery ₹28 + platform fee ₹5 + GST ₹35 = total ₹774\nArrives in about 32 minutes to Mumbai city centre.\nHeads up: the total ₹774 is above your default budget of ₹350, so I will ask you to confirm twice.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "prawn curry",
+            "max_total": 800,
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D1396",
+            "require_diet": "nonveg",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "max_total": 800,
+            "require_diet": "nonveg",
+            "accept_over_budget": true
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Please confirm once more: the total ₹774 is above your default budget of ₹350. Should I really place this ₹774 order? Say \"yes\" to go ahead.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_ysHBpZ1bDz1dtq6gDUCy1t7Ob5CZLbyW"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_a9396a77beef46ac from Tadka Cafe 56, total ₹774, arriving in about 32 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_ysHBpZ1bDz1dtq6gDUCy1t7Ob5CZLbyW",
+            "reconfirmation_id": "rcf_11BepMPyBxbJiO4EXnEW2twVRg9szhRK"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout3_replay",
+  "case": "516",
+  "attempt": 1,
+  "started": "2026-12-24T08:54:42+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1997,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 171
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2355
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.03,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.68,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1124,
+        "cache_read_input_tokens": 5215,
+        "output_tokens": 371
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2107
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1280,
+        "cache_read_input_tokens": 6339,
+        "output_tokens": 342
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 2292
+    }
+  ]
+}

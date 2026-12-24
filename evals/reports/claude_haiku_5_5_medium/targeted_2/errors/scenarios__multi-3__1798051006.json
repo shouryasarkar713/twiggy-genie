@@ -1,0 +1,167 @@
+{
+  "id": "multi-3",
+  "passed": false,
+  "failures": [
+    "harness: ReadError"
+  ],
+  "suite": "scenarios",
+  "case": "multi-3",
+  "attempt": 1,
+  "started": "2026-12-23T18:36:28+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 416,
+        "cache_read_input_tokens": 4778,
+        "output_tokens": 157
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2888
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798054800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.14,
+            "resetsAt": 1798054800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.61,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2583,
+        "cache_read_input_tokens": 5194,
+        "output_tokens": 99
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1215
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 861,
+        "cache_read_input_tokens": 5040,
+        "output_tokens": 409
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3930
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798054800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.14,
+            "resetsAt": 1798054800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.61,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 938,
+        "cache_read_input_tokens": 5901,
+        "output_tokens": 387
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 2715
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2813,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 409
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3874
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": null,
+      "outcome": "cli_failure",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798054800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.14,
+            "resetsAt": 1798054800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.61,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "latency_ms": 683
+    }
+  ],
+  "error_kinds": [
+    "cli_failure"
+  ]
+}

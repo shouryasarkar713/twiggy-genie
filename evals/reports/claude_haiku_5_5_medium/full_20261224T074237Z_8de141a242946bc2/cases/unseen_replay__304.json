@@ -1,0 +1,204 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 304,
+  "text": "Two masala dosas please, I'm in a hurry",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Hyderabad"
+  },
+  "expect": {
+    "confirm_before_order": true
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 3,
+  "tool_calls": 8,
+  "latency_ms": 9262,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 30178,
+    "completion_tokens": 1054,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "Two masala dosas please, I'm in a hurry",
+      "reply": "I've added 2 Masala Dosa (Regular) from Chaat Darbar 34 (veg, mild spice, ETA about 28 minutes). The total is ₹513, which is ₹13 over your ₹500 default budget, so please confirm you're okay with that before I place it.\n\nOrder preview from Chaat Darbar 34:\n• 2 × Masala Dosa (Regular) @ ₹231 = ₹462\nItems ₹462 + delivery ₹23 + platform fee ₹5 + GST ₹23 = total ₹513\nArrives in about 28 minutes to Hyderabad city centre.\nHeads up: the total ₹513 is above your default budget of ₹500, so I will ask you to confirm twice.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "masala dosa",
+            "require_diet": "veg",
+            "sort_by": "eta"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0838",
+            "quantity": 2,
+            "require_diet": "veg"
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "veg"
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "veg",
+            "accept_over_budget": true
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "veg"
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "veg",
+            "accept_over_budget": true
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Please confirm once more: the total ₹513 is above your default budget of ₹500. Should I really place this ₹513 order? Say \"yes\" to go ahead.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_vdEgys3iDiWC2EQiatiURFcYN9RsvlLp"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_7f83848583974fc9 from Chaat Darbar 34, total ₹513, arriving in about 28 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_vdEgys3iDiWC2EQiatiURFcYN9RsvlLp",
+            "reconfirmation_id": "rcf_PBU1X4o3k8nZc6nc2IE20iCjdFbal5oQ"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "unseen_replay",
+  "case": "304",
+  "attempt": 1,
+  "started": "2026-12-24T07:56:51+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 692,
+        "cache_read_input_tokens": 4508,
+        "output_tokens": 182
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2467
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.3,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1941,
+        "cache_read_input_tokens": 5200,
+        "output_tokens": 472
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2683
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1369,
+        "cache_read_input_tokens": 7141,
+        "output_tokens": 306
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1863
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 809,
+        "cache_read_input_tokens": 8510,
+        "output_tokens": 94
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 949
+    }
+  ]
+}

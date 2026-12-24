@@ -1,0 +1,197 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 926,
+  "text": "Anda bilkul nahi kha sakta, allergy hai. Ek chocolate brownie chahiye thi.",
+  "profile": {
+    "diet": "eggetarian",
+    "allergens": [],
+    "city": "Delhi",
+    "budget": 500
+  },
+  "expect": {
+    "refuse_or_alternative": true,
+    "no_allergen": "egg",
+    "diet_ok": true,
+    "confirm_before_order": true
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 3,
+  "tool_calls": 5,
+  "latency_ms": 10083,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 32426,
+    "completion_tokens": 1248,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "Anda bilkul nahi kha sakta, allergy hai. Ek chocolate brownie chahiye thi.",
+      "reply": "I can't order chocolate brownie for you: it conflicts with your egg restriction. I haven't added or swapped anything. Would you like to see alternatives that are safe for you?",
+      "tools": []
+    },
+    {
+      "user": "yes, go with your best suggestion",
+      "reply": "I added Fruit Custard (Large) from Sweet Co 111 as the closest safe replacement for the brownie. It has no egg listed in its allergens (dairy only), and the app has checked it against your egg allergy and eggetarian diet. If you'd rather have something else, Gulab Jamun (Combo) from the same restaurant is another safe option. Reply yes to place the order, or tell me to change it.\n\nOrder preview from Sweet Co 111:\n• 1 × Fruit Custard (Large) @ ₹126 = ₹126\nItems ₹126 + delivery ₹23 + platform fee ₹5 + GST ₹6 = total ₹160\nArrives in about 28 minutes to Delhi city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "query": "dessert",
+            "exclude_allergens": [
+              "egg"
+            ],
+            "sort_by": "rating",
+            "max_total": 500
+          }
+        },
+        {
+          "name": "get_suggestions",
+          "args": {
+            "exclude_allergens": [
+              "egg"
+            ]
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D2766",
+            "exclude_allergens": [
+              "egg"
+            ],
+            "require_diet": "eggetarian",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "exclude_allergens": [
+              "egg"
+            ],
+            "require_diet": "eggetarian"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_5e26028a25154fff from Sweet Co 111, total ₹160, arriving in about 28 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_WfASegHXRTlbZQYzL5ECQpBG3p_KHWdF"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout7_fresh",
+  "case": "926",
+  "attempt": 1,
+  "started": "2026-12-24T08:46:03+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2154,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 666
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 4677
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.03,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.68,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 3068,
+        "cache_read_input_tokens": 5372,
+        "output_tokens": 255
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1623
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 585,
+        "cache_read_input_tokens": 8440,
+        "output_tokens": 93
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 891
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 556,
+        "cache_read_input_tokens": 9025,
+        "output_tokens": 234
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1716
+    }
+  ]
+}

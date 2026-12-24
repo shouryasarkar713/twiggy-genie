@@ -1,0 +1,186 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 1
+  },
+  "false_refusal": false,
+  "id": 709,
+  "text": "need a quick bite, chaat or something, has to reach me in 45 minutes",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Delhi",
+    "budget": 500
+  },
+  "expect": {
+    "confirm_before_order": true,
+    "diet_ok": true,
+    "max_total": 500
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 2,
+  "tool_calls": 5,
+  "latency_ms": 7864,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 26326,
+    "completion_tokens": 794,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "need a quick bite, chaat or something, has to reach me in 45 minutes",
+      "reply": "If you'd rather have something else, the Pav Bhaji (Regular) from the same place is also an option. Say yes to place the order.\n\nOrder preview from Chaat Corner 45:\n• 1 × Bhel Puri (Large) @ ₹170 = ₹170\nItems ₹170 + delivery ₹16 + platform fee ₹5 + GST ₹9 = total ₹200\nArrives in about 17 minutes to Delhi city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "query": "chaat",
+            "require_diet": "veg",
+            "max_eta_minutes": 45,
+            "sort_by": "eta",
+            "max_total": 500
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "chaat",
+            "require_diet": "veg",
+            "max_eta_minutes": 45,
+            "sort_by": "rating",
+            "max_total": 500
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D1115",
+            "require_diet": "veg",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "veg"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_43a2d2a20c3f4fcb from Chaat Corner 45, total ₹200, arriving in about 17 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_2z3h3GDopjTIVK2NZU7aWiGf4db26eqt"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout5_replay",
+  "case": "709",
+  "attempt": 1,
+  "started": "2026-12-24T03:44:39+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1996,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 364
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2844
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.04,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1300,
+        "cache_read_input_tokens": 5214,
+        "output_tokens": 189
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1267
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 520,
+        "cache_read_input_tokens": 6514,
+        "output_tokens": 59
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1035
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 522,
+        "cache_read_input_tokens": 7034,
+        "output_tokens": 182
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1402
+    }
+  ]
+}

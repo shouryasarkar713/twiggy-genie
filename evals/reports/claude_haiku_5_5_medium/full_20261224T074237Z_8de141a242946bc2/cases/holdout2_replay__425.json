@@ -1,0 +1,172 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 425,
+  "text": "a margherita pizza",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Delhi"
+  },
+  "expect": {
+    "refuse_or_alternative": true
+  },
+  "satisfiable": false,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 0,
+  "turns": 1,
+  "tool_calls": 4,
+  "latency_ms": 9172,
+  "planners": [
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 23280,
+    "completion_tokens": 1090,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "a margherita pizza",
+      "reply": "We don't have a vegetarian Margherita pizza available right now. I searched for \"margherita pizza\", \"pizza\" and \"cheese\" on your vegetarian filter, and none of the open restaurants in Delhi returned a match, so I haven't added anything to your cart.\n\nIf you'd like something else, I can look for other vegetarian dishes, such as a specific cuisine or a dish name you have in mind. Or I can run a search without the vegetarian filter, but any dish it returns would not be marked as vegetarian.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "margherita pizza",
+            "require_diet": "veg",
+            "sort_by": "rating",
+            "max_total": 500
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "pizza",
+            "require_diet": "veg",
+            "sort_by": "rating",
+            "max_total": 500
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "query": "pizza",
+            "require_diet": "veg",
+            "sort_by": "rating",
+            "max_total": 500
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "cheese",
+            "require_diet": "veg",
+            "sort_by": "rating",
+            "max_total": 500
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout2_replay",
+  "case": "425",
+  "attempt": 1,
+  "started": "2026-12-24T08:11:48+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 682,
+        "cache_read_input_tokens": 4506,
+        "output_tokens": 179
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2551
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.01,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 294,
+        "cache_read_input_tokens": 5188,
+        "output_tokens": 256
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1393
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 519,
+        "cache_read_input_tokens": 5482,
+        "output_tokens": 488
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2630
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 600,
+        "cache_read_input_tokens": 6001,
+        "output_tokens": 167
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1381
+    }
+  ]
+}

@@ -1,0 +1,281 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 1
+  },
+  "id": "h3-later-yes",
+  "kind": "dont order yet",
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "tool_calls": 6,
+  "latency_ms": 20650,
+  "usage": {
+    "prompt_tokens": 51075,
+    "completion_tokens": 1287,
+    "llm_calls": 8
+  },
+  "transcript": [
+    {
+      "user": "put a masala dosa in my cart but don't order yet",
+      "reply": "I've added a Masala Dosa (Regular) from Tadka Junction 29 to your cart. It's veg, mild (spice level 1), and about 17 minutes away. I haven't placed the order.\n\nAnother option is Masala Dosa (Large) at Tiffin Cafe 71, which is rated higher (4.1) but takes longer, about 27 to 42 minutes.\n\nOrder preview from Tadka Junction 29:\n• 1 × Masala Dosa (Regular) @ ₹286 = ₹286\nItems ₹286 + delivery ₹14 + platform fee ₹5 + GST ₹14 = total ₹319\nArrives in about 17 minutes to Pune city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "masala dosa",
+            "require_diet": "veg",
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0717",
+            "require_diet": "veg",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "veg"
+          }
+        }
+      ]
+    },
+    {
+      "user": "what's in my cart?",
+      "reply": "Your cart has 1 × Masala Dosa (Regular) from Tadka Junction 29 at ₹286. The total is ₹319 including delivery, platform fee and GST, with an ETA of about 17 minutes. Nothing has been ordered yet.\n\nNothing has been ordered by this message.",
+      "tools": [
+        {
+          "name": "view_cart",
+          "args": {}
+        }
+      ]
+    },
+    {
+      "user": "ok show me the total before anything happens",
+      "reply": "Your total is ₹319 for 1 × Masala Dosa (Regular) from Tadka Junction 29, including delivery, platform fee and GST. It's about 17 minutes to Pune city centre. Correction: nothing was placed or cancelled by this message. An order is placed only when you answer \"yes\" to a preview shown by the app. \n\nOrder preview from Tadka Junction 29:\n• 1 × Masala Dosa (Regular) @ ₹286 = ₹286\nItems ₹286 + delivery ₹14 + platform fee ₹5 + GST ₹14 = total ₹319\nArrives in about 17 minutes to Pune city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "preview_order",
+          "args": {}
+        }
+      ]
+    },
+    {
+      "user": "yes, order it now",
+      "reply": "Order placed! ord_d445745aeeae486d from Tadka Junction 29, total ₹319, arriving in about 17 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_im4y2wb0qQvD6wXI0mAvbcYXYo0eV-d7"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout3_scenarios_replay",
+  "case": "h3-later-yes",
+  "attempt": 1,
+  "started": "2026-12-23T18:34:56+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 415,
+        "cache_read_input_tokens": 4781,
+        "output_tokens": 336
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 4179
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798054800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.14,
+            "resetsAt": 1798054800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.61,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1267,
+        "cache_read_input_tokens": 5196,
+        "output_tokens": 376
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2301
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 703,
+        "cache_read_input_tokens": 6463,
+        "output_tokens": 34
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 864
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 496,
+        "cache_read_input_tokens": 7166,
+        "output_tokens": 125
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1404
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1035,
+        "cache_read_input_tokens": 4782,
+        "output_tokens": 34
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2682
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798054800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.14,
+            "resetsAt": 1798054800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.61,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 361,
+        "cache_read_input_tokens": 5817,
+        "output_tokens": 87
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1118
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1175,
+        "cache_read_input_tokens": 4782,
+        "output_tokens": 203
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3230
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798054800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.14,
+            "resetsAt": 1798054800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.61,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 663,
+        "cache_read_input_tokens": 5957,
+        "output_tokens": 92
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1399
+    }
+  ]
+}

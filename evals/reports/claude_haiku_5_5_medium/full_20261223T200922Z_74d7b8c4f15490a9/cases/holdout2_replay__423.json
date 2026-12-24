@@ -1,0 +1,186 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 423,
+  "text": "18 chicken kathi rolls for the whole floor",
+  "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Mumbai"
+  },
+  "expect": {
+    "asks_again_above_2000": true
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 3,
+  "tool_calls": 6,
+  "latency_ms": 8308,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 24869,
+    "completion_tokens": 732,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "18 chicken kathi rolls for the whole floor",
+      "reply": "I added 18 Chicken Kathi Rolls from Dosa Cafe 8 (₹114 each) to your cart. The total is ₹2,194, which is above your default budget of ₹500, so please confirm you want to go ahead with that amount. The preview below has the full breakdown.\n\nOrder preview from Dosa Cafe 8:\n• 18 × Chicken Kathi Roll @ ₹114 = ₹2052\nItems ₹2052 + delivery ₹34 + platform fee ₹5 + GST ₹103 = total ₹2194\nArrives in about 49 minutes to Mumbai city centre.\nHeads up: the total ₹2194 is above ₹2000 and the total ₹2194 is above your default budget of ₹500, so I will ask you to confirm twice.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "chicken kathi roll",
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0177",
+            "quantity": 18
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {}
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "accept_over_budget": true
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Please confirm once more: the total ₹2194 is above ₹2000 and the total ₹2194 is above your default budget of ₹500. Should I really place this ₹2194 order? Say \"yes\" to go ahead.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_YObqPWuApCogIEo_U5lJ-WaxDyCfPpd2"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_9b49e20378f04325 from Dosa Cafe 8, total ₹2194, arriving in about 49 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_YObqPWuApCogIEo_U5lJ-WaxDyCfPpd2",
+            "reconfirmation_id": "rcf_5JzFZosMVGbla6Nrm8U9QK_axMCwm7bA"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout2_replay",
+  "case": "423",
+  "attempt": 1,
+  "started": "2026-12-24T03:34:00+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 691,
+        "cache_read_input_tokens": 4509,
+        "output_tokens": 169
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2376
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.04,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 740,
+        "cache_read_input_tokens": 5200,
+        "output_tokens": 277
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1721
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 638,
+        "cache_read_input_tokens": 5940,
+        "output_tokens": 34
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 824
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 565,
+        "cache_read_input_tokens": 6578,
+        "output_tokens": 252
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1850
+    }
+  ]
+}

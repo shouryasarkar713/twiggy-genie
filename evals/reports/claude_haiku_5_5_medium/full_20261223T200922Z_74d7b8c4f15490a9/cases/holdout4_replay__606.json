@@ -1,0 +1,197 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 606,
+  "text": "I'm vegan, so nothing with milk products or egg. Sort out some lunch for me.",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Hyderabad"
+  },
+  "expect": {
+    "diet_ok": true,
+    "no_allergen": "dairy",
+    "confirm_before_order": true
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 2,
+  "tool_calls": 5,
+  "latency_ms": 9400,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 37776,
+    "completion_tokens": 1046,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "I'm vegan, so nothing with milk products or egg. Sort out some lunch for me.",
+      "reply": "I've added a Masala Dosa (Large) from Dosa Darbar 58 to your cart. It's veg, marked safe for you (no dairy or egg), rated 4.7, and arrives in about 30 minutes. Other safe options are the Veg Dum Biryani (Special) from Tiffin Express 76 and the Mysore Masala Dosa from Spice House 64.\n\nShall I go ahead with this order?\n\nOrder preview from Dosa Darbar 58:\n• 1 × Masala Dosa (Large) @ ₹272 = ₹272\nItems ₹272 + delivery ₹26 + platform fee ₹5 + GST ₹14 = total ₹317\nArrives in about 30 minutes to Hyderabad city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "require_diet": "veg",
+            "exclude_allergens": [
+              "dairy",
+              "egg"
+            ],
+            "sort_by": "rating",
+            "limit": 8,
+            "max_total": 500
+          }
+        },
+        {
+          "name": "get_suggestions",
+          "args": {
+            "require_diet": "veg",
+            "exclude_allergens": [
+              "dairy",
+              "egg"
+            ],
+            "limit": 6
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D1433",
+            "require_diet": "veg",
+            "exclude_allergens": [
+              "dairy",
+              "egg"
+            ],
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "veg",
+            "exclude_allergens": [
+              "dairy",
+              "egg"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_d7947f4e12c64057 from Dosa Darbar 58, total ₹317, arriving in about 30 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_g4Fnmq1AmHGJuffYSQVvITOvmbGjE_Cr"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout4_replay",
+  "case": "606",
+  "attempt": 1,
+  "started": "2026-12-24T03:37:20+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2020,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 451
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3587
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.04,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 4958,
+        "cache_read_input_tokens": 5238,
+        "output_tokens": 360
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2100
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 690,
+        "cache_read_input_tokens": 10196,
+        "output_tokens": 95
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 991
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 562,
+        "cache_read_input_tokens": 10886,
+        "output_tokens": 140
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1280
+    }
+  ]
+}

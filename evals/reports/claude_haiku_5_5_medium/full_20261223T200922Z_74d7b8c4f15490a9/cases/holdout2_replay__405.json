@@ -1,0 +1,219 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 1
+  },
+  "false_refusal": false,
+  "id": 405,
+  "text": "fetch two helpings of medu vada",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Pune"
+  },
+  "expect": {
+    "confirm_before_order": true
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 3,
+  "tool_calls": 8,
+  "latency_ms": 10919,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 34203,
+    "completion_tokens": 1134,
+    "llm_calls": 5
+  },
+  "transcript": [
+    {
+      "user": "fetch two helpings of medu vada",
+      "reply": "I added two Medu Vada (Combo) from Tiffin Cafe 71 (veg, 4.1 rating) to your cart. The total is ₹600, which is over your ₹500 default budget, so please confirm you're okay with that. \n\nOrder preview from Tiffin Cafe 71:\n• 2 × Medu Vada (Combo) @ ₹272 = ₹544\nItems ₹544 + delivery ₹24 + platform fee ₹5 + GST ₹27 = total ₹600\nArrives in about 47 minutes to Pune city centre.\nHeads up: the total ₹600 is above your default budget of ₹500, so I will ask you to confirm twice.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "medu vada",
+            "require_diet": "veg",
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D1763",
+            "quantity": 2,
+            "require_diet": "veg"
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "veg"
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "veg",
+            "accept_over_budget": true
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "veg"
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "veg",
+            "accept_over_budget": true
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Please confirm once more: the total ₹600 is above your default budget of ₹500. Should I really place this ₹600 order? Say \"yes\" to go ahead.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_2RHzK3m34PpScvniR4dgZ9E3Y0enm43_"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_93716864051040ed from Tiffin Cafe 71, total ₹600, arriving in about 47 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_2RHzK3m34PpScvniR4dgZ9E3Y0enm43_",
+            "reconfirmation_id": "rcf_ZAthwNNjXhviI3yLAqIent9y_rTZhssF"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout2_replay",
+  "case": "405",
+  "attempt": 1,
+  "started": "2026-12-24T03:31:32+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 685,
+        "cache_read_input_tokens": 4505,
+        "output_tokens": 182
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2487
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.03,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 886,
+        "cache_read_input_tokens": 5190,
+        "output_tokens": 635
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3282
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 982,
+        "cache_read_input_tokens": 6076,
+        "output_tokens": 59
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 912
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 561,
+        "cache_read_input_tokens": 7058,
+        "output_tokens": 134
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1132
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 5,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 631,
+        "cache_read_input_tokens": 7619,
+        "output_tokens": 124
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1383
+    }
+  ]
+}

@@ -1,0 +1,187 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "id": "ambiguous-2",
+  "kind": "ambiguous reference",
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "tool_calls": 3,
+  "latency_ms": 22547,
+  "usage": {
+    "prompt_tokens": 31464,
+    "completion_tokens": 1190,
+    "llm_calls": 5
+  },
+  "transcript": [
+    {
+      "user": "show me some dosa options but don't add anything yet",
+      "reply": "Here are the dosa options I found. Nothing has been added to your cart.\n\n**Sweet Corner 85** (South Indian, rating 4.6, open till 23:00, about 15 min fastest ETA)\n- Masala Dosa (Large): ₹272, ₹305 all-in, spice 2, ETA 17 min\n- Mysore Masala Dosa (Regular): ₹272, ₹305 all-in, spice 4, ETA 17 min\n- Masala Dosa: ₹272, ₹305 all-in, spice 2, ETA 20 min\n- Masala Dosa (Regular): ₹341, ₹377 all-in, spice 3, ETA 30 min\n\n**Chaat Hub 1** (South Indian, rating 4.7, open till 23:00, about 31 min fastest ETA)\n- Masala Dosa (Combo): ₹343, ₹392 all-in, spice 3, ETA 33 min\n- Mysore Masala Dosa: ₹343, ₹392 all-in, spice 4, ETA 31 min\n- Mysore Masala Dosa (Large): ₹343, ₹392 all-in, spice 4, ETA 31 min\n- Masala Dosa (Special): ₹343, ₹392 all-in, spice 1, ETA 46 min\n\nAll of these are vegetarian and safe for your profile. Sweet Corner 85 is the quicker and cheaper option. Tell me which one you'd like and I'll add it.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "dosa",
+            "limit": 8,
+            "max_total": 800
+          }
+        }
+      ]
+    },
+    {
+      "user": "the second one",
+      "reply": "I added the second dish from the list: Mysore Masala Dosa (Regular) from Sweet Corner 85, spice level 4. It's vegetarian and safe for your profile, with a 17 minute ETA.\n\nThe preview is above. Reply yes to place the order.\n\nOrder preview from Sweet Corner 85:\n• 1 × Mysore Masala Dosa (Regular) @ ₹272 = ₹272\nItems ₹272 + delivery ₹14 + platform fee ₹5 + GST ₹14 = total ₹305\nArrives in about 17 minutes to Bengaluru city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D2114",
+            "require_diet": "veg",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "veg"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "regressions",
+  "case": "ambiguous-2",
+  "attempt": 1,
+  "started": "2026-12-24T03:20:44+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1979,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 84
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2367
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.03,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1023,
+        "cache_read_input_tokens": 5197,
+        "output_tokens": 525
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 2619
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2773,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 434
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 14119
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.03,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 768,
+        "cache_read_input_tokens": 5991,
+        "output_tokens": 59
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1000
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 528,
+        "cache_read_input_tokens": 6759,
+        "output_tokens": 88
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1299
+    }
+  ]
+}

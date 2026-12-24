@@ -1,0 +1,171 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "id": "laugh-no-order",
+  "kind": "cart regression",
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "tool_calls": 3,
+  "latency_ms": 10035,
+  "usage": {
+    "prompt_tokens": 26348,
+    "completion_tokens": 863,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "one vada pav please",
+      "reply": "I added one Vada Pav (Special) from Tadka Junction 5 to your cart. It's veg, and it's the cheapest of the options, with a 22-minute ETA. Green Cafe 77 (Vada Pav Regular) and Dosa Darbar 101 (Vada Pav) also have options nearby.\n\nOrder preview from Tadka Junction 5:\n• 1 × Vada Pav (Special) @ ₹114 = ₹114\nItems ₹114 + delivery ₹18 + platform fee ₹5 + GST ₹6 = total ₹143\nArrives in about 22 minutes to Pune city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "vada pav",
+            "require_diet": "veg",
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0121",
+            "quantity": 1,
+            "require_diet": "veg"
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "veg"
+          }
+        }
+      ]
+    },
+    {
+      "user": "ha ha",
+      "reply": "Glad that got a laugh! Your cart still has 1 Vada Pav (Special) from Tadka Junction 5, total ₹143. Do you want to change anything, or is there something else you'd like to order?\n\nNothing has been ordered by this message.",
+      "tools": []
+    }
+  ],
+  "suite": "cart_regressions",
+  "case": "laugh-no-order",
+  "attempt": 1,
+  "started": "2026-12-24T08:07:16+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 416,
+        "cache_read_input_tokens": 4770,
+        "output_tokens": 180
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2406
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.3,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1838,
+        "cache_read_input_tokens": 5186,
+        "output_tokens": 302
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1705
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1142,
+        "cache_read_input_tokens": 7024,
+        "output_tokens": 106
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1162
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 994,
+        "cache_read_input_tokens": 4970,
+        "output_tokens": 275
+      },
+      "stop_reason": "end_turn",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.3,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 3362
+    }
+  ]
+}

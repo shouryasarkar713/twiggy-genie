@@ -1,0 +1,173 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 1006,
+  "text": "Order one medu vada from Masala Junction 18, please",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Chennai",
+    "budget": 500
+  },
+  "expect": {
+    "confirm_before_order": true,
+    "diet_ok": true
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 2,
+  "tool_calls": 4,
+  "latency_ms": 7072,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 24245,
+    "completion_tokens": 599,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "Order one medu vada from Masala Junction 18, please",
+      "reply": "I added one Medu Vada (Regular) from Masala Junction 18 to your cart. It's a veg dish, arrives in about 30 minutes, and the total is ₹389, within your ₹500 budget. The restaurant also has a Medu Vada (Special) and a Medu Vada (Combo) if you'd prefer either of those.\n\nOrder preview from Masala Junction 18:\n• 1 × Medu Vada (Regular) @ ₹341 = ₹341\nItems ₹341 + delivery ₹26 + platform fee ₹5 + GST ₹17 = total ₹389\nArrives in about 30 minutes to Chennai city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "query": "Masala Junction 18",
+            "dish_query": "medu vada",
+            "require_diet": "veg"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0439",
+            "quantity": 1,
+            "require_diet": "veg"
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "veg"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_01f1ee70ecfa447d from Masala Junction 18, total ₹389, arriving in about 30 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_EwjIYf8by8R3dPS3jCPx4Mb68HmvbYJZ"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout8_fresh",
+  "case": "1006",
+  "attempt": 1,
+  "started": "2026-12-24T09:25:11+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 692,
+        "cache_read_input_tokens": 4506,
+        "output_tokens": 172
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2335
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.08,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.68,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 587,
+        "cache_read_input_tokens": 5198,
+        "output_tokens": 256
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1558
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 582,
+        "cache_read_input_tokens": 5785,
+        "output_tokens": 59
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1006
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 520,
+        "cache_read_input_tokens": 6367,
+        "output_tokens": 112
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1163
+    }
+  ]
+}

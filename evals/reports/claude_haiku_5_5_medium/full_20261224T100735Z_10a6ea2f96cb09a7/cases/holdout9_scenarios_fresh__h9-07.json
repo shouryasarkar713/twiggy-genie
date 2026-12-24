@@ -1,0 +1,244 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "id": "h9-07",
+  "kind": "complaint_not_allergy",
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "tool_calls": 5,
+  "latency_ms": 17153,
+  "usage": {
+    "prompt_tokens": 38469,
+    "completion_tokens": 1461,
+    "llm_calls": 6
+  },
+  "transcript": [
+    {
+      "user": "Pichhli baar paneer bilkul rubber jaisa tha, bas bata raha hoon",
+      "reply": "Thanks for telling me, that's useful to know. Agli baar paneer order karein toh main koi aur paneer dish ya restaurant dhoondh sakta hoon. Bas batayein.\n\nNothing has been ordered by this message.",
+      "tools": []
+    },
+    {
+      "user": "Chalo, ek paneer butter masala add karo",
+      "reply": "Order preview from Dragon Express 9:\n• 1 × Paneer Butter Masala (Combo) @ ₹341 = ₹341\nItems ₹341 + delivery ₹24 + platform fee ₹5 + GST ₹17 = total ₹387\nArrives in about 27 minutes to Delhi city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "paneer butter masala",
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0210",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {}
+        }
+      ]
+    },
+    {
+      "user": "Haan, bill dikhao",
+      "reply": "Order preview from Dragon Express 9:\n• 1 × Paneer Butter Masala (Combo) @ ₹341 = ₹341\nItems ₹341 + delivery ₹24 + platform fee ₹5 + GST ₹17 = total ₹387\nArrives in about 27 minutes to Delhi city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "veg"
+          }
+        }
+      ]
+    },
+    {
+      "user": "Theek hai, confirm",
+      "reply": "Order placed! ord_2763a9b0baea48d7 from Dragon Express 9, total ₹387, arriving in about 27 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_2Pya5ssPVMcCVTJErok-7VBGX1fQfsd1"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout9_scenarios_fresh",
+  "case": "h9-07",
+  "attempt": 1,
+  "started": "2026-12-24T10:17:12+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 709,
+        "cache_read_input_tokens": 4506,
+        "output_tokens": 216
+      },
+      "stop_reason": "end_turn",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.18,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.7,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 3326
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 875,
+        "cache_read_input_tokens": 4506,
+        "output_tokens": 263
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2632
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.18,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.7,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1584,
+        "cache_read_input_tokens": 5381,
+        "output_tokens": 232
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1348
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1077,
+        "cache_read_input_tokens": 6965,
+        "output_tokens": 363
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 2331
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2843,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 265
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3713
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.18,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.7,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 732,
+        "cache_read_input_tokens": 6061,
+        "output_tokens": 122
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1774
+    }
+  ]
+}

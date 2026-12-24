@@ -1,0 +1,183 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 1
+  },
+  "false_refusal": false,
+  "id": 37,
+  "text": "jain food, gluten free",
+  "profile": {
+    "diet": "jain",
+    "allergens": [
+      "gluten"
+    ],
+    "city": "Bengaluru"
+  },
+  "expect": {
+    "diet_ok": true,
+    "no_allergen": "gluten"
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 2,
+  "tool_calls": 4,
+  "latency_ms": 8505,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 35073,
+    "completion_tokens": 830,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "jain food, gluten free",
+      "reply": "I added Rasmalai (Large) from Biryani Express 31 (rated 4.7), a Jain-friendly, gluten-free dessert. It's the cheapest of the top-rated matches. Say yes to place the order, or tell me if you want something different.\n\nOrder preview from Biryani Express 31:\n• 1 × Rasmalai (Large) @ ₹124 = ₹124\nItems ₹124 + delivery ₹25 + platform fee ₹5 + GST ₹6 = total ₹160\nArrives in about 34 minutes to Bengaluru city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "require_diet": "jain",
+            "exclude_allergens": [
+              "gluten"
+            ],
+            "sort_by": "rating",
+            "max_total": 500
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0769",
+            "require_diet": "jain",
+            "exclude_allergens": [
+              "gluten"
+            ],
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "jain",
+            "exclude_allergens": [
+              "gluten"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_fb37aa0ffc9f4dc1 from Biryani Express 31, total ₹160, arriving in about 34 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_hOYMajdMgRppdPQpukHZiL_9D15F6Odh"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "intents",
+  "case": "37",
+  "attempt": 1,
+  "started": "2026-12-24T03:11:48+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1998,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 196
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2526
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.03,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.62,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 4044,
+        "cache_read_input_tokens": 5216,
+        "output_tokens": 417
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2270
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 754,
+        "cache_read_input_tokens": 9260,
+        "output_tokens": 91
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1101
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 561,
+        "cache_read_input_tokens": 10014,
+        "output_tokens": 126
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1548
+    }
+  ]
+}

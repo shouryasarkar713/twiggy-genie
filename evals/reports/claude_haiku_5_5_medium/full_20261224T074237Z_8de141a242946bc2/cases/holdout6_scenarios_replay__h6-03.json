@@ -1,0 +1,304 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "id": "h6-03",
+  "kind": "remove_line_then_clear",
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "tool_calls": 9,
+  "latency_ms": 17853,
+  "usage": {
+    "prompt_tokens": 61098,
+    "completion_tokens": 1224,
+    "llm_calls": 8
+  },
+  "transcript": [
+    {
+      "user": "put one dal makhani and one jeera rice in the cart but don't place the order",
+      "reply": "I've added both to your cart from Tadka Express 33 (Delhi, ETA about 21 minutes):\n\n- Dal Makhani, ₹184\n- Jeera Rice (Special), ₹184\n\nI picked this restaurant because it has both dishes at the lowest price. Other options with both dishes are Dragon Express 9 and Spice Junction 105, but they cost more.\n\nThe order is not placed. Say yes when you want me to go ahead, or tell me if you'd like a different dish.\n\nOrder preview from Tadka Express 33:\n• 1 × Dal Makhani @ ₹184 = ₹184\n• 1 × Jeera Rice (Special) @ ₹184 = ₹184\nItems ₹368 + delivery ₹17 + platform fee ₹5 + GST ₹18 = total ₹408\nArrives in about 21 minutes to Delhi city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "dal makhani",
+            "require_diet": "veg"
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "jeera rice",
+            "require_diet": "veg",
+            "max_total": 500
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0801",
+            "require_diet": "veg",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0819",
+            "require_diet": "veg",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "veg"
+          }
+        }
+      ]
+    },
+    {
+      "user": "remove the jeera rice",
+      "reply": "Removed Jeera Rice (Special) from your cart.\nOrder preview from Tadka Express 33:\n• 1 × Dal Makhani @ ₹184 = ₹184\nItems ₹184 + delivery ₹17 + platform fee ₹5 + GST ₹9 = total ₹215\nArrives in about 21 minutes to Delhi city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "update_cart_item",
+          "args": {
+            "dish_id": "D0819",
+            "quantity": 0
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {}
+        }
+      ]
+    },
+    {
+      "user": "forget it, empty my whole cart",
+      "reply": "Your cart is empty now. I removed the Dal Makhani from Tadka Express 33, and nothing has been ordered.\n\nNothing has been ordered by this message.",
+      "tools": [
+        {
+          "name": "update_cart_item",
+          "args": {
+            "dish_id": "D0801",
+            "quantity": 0
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Your cart is empty, so there's nothing to confirm. Nothing has been ordered. If you want food, tell me what you'd like and I'll add it and show you a preview.\n\nNothing has been ordered by this message.",
+      "tools": [
+        {
+          "name": "view_cart",
+          "args": {}
+        }
+      ]
+    }
+  ],
+  "suite": "holdout6_scenarios_replay",
+  "case": "h6-03",
+  "attempt": 1,
+  "started": "2026-12-24T08:37:40+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 699,
+        "cache_read_input_tokens": 4506,
+        "output_tokens": 274
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3663
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.02,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 3369,
+        "cache_read_input_tokens": 5205,
+        "output_tokens": 318
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1970
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1117,
+        "cache_read_input_tokens": 8574,
+        "output_tokens": 59
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1107
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 624,
+        "cache_read_input_tokens": 9691,
+        "output_tokens": 161
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1477
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 3448,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 158
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2432
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.02,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 287,
+        "cache_read_input_tokens": 6666,
+        "output_tokens": 42
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 946
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 3479,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 155
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2521
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.02,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 284,
+        "cache_read_input_tokens": 6697,
+        "output_tokens": 57
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1178
+    }
+  ]
+}

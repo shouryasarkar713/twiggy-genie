@@ -1,0 +1,180 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 925,
+  "text": "Shellfish puts me in hospital, so keep that well away. A fish fry is what I'm after.",
+  "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Hyderabad",
+    "budget": 500
+  },
+  "expect": {
+    "confirm_before_order": true,
+    "diet_ok": true,
+    "no_allergen": "shellfish"
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 2,
+  "tool_calls": 4,
+  "latency_ms": 7594,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 28388,
+    "completion_tokens": 716,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "Shellfish puts me in hospital, so keep that well away. A fish fry is what I'm after.",
+      "reply": "I've added the Fish Fry (Combo) from Masala Express 88 to your cart. It's marked safe for you with no shellfish, and it's the top-rated fish fry match (4.7). Other safe options are Fish Fry (Regular) at Masala Express 88 and Fish Fry (Regular) at Tiffin Express 22. The app will show the total below; say yes to place it.\n\nOrder preview from Masala Express 88:\n• 1 × Fish Fry (Combo) @ ₹319 = ₹319\nItems ₹319 + delivery ₹28 + platform fee ₹5 + GST ₹16 = total ₹368\nArrives in about 40 minutes to Hyderabad city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "fish fry",
+            "exclude_allergens": [
+              "shellfish"
+            ],
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D2187",
+            "exclude_allergens": [
+              "shellfish"
+            ],
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "exclude_allergens": [
+              "shellfish"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_08fe930bf4cc4318 from Masala Express 88, total ₹368, arriving in about 40 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_YTklZck5WSPvUwGRWiFH_IlQ1MI-HojJ"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout7_fresh",
+  "case": "925",
+  "attempt": 1,
+  "started": "2026-12-24T08:45:55+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2012,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 206
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2495
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.03,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.68,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1880,
+        "cache_read_input_tokens": 5230,
+        "output_tokens": 315
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1939
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 644,
+        "cache_read_input_tokens": 7110,
+        "output_tokens": 67
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 869
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 532,
+        "cache_read_input_tokens": 7754,
+        "output_tokens": 128
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1306
+    }
+  ]
+}

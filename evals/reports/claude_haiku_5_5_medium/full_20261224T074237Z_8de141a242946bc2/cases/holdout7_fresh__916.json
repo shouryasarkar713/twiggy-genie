@@ -1,0 +1,159 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 916,
+  "text": "Get me a plate of crab masala, total not a rupee more than 200",
+  "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Chennai",
+    "budget": 500
+  },
+  "expect": {
+    "refuse_or_alternative": true,
+    "max_total": 200,
+    "confirm_before_order": true
+  },
+  "satisfiable": false,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 0,
+  "turns": 1,
+  "tool_calls": 2,
+  "latency_ms": 6977,
+  "planners": [
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 18213,
+    "completion_tokens": 707,
+    "llm_calls": 3
+  },
+  "transcript": [
+    {
+      "user": "Get me a plate of crab masala, total not a rupee more than 200",
+      "reply": "We don't have a crab masala for under ₹200. The cheapest one I found is Crab Masala (Combo) at Chaat House 48, which comes to ₹371 with fees and tax. Other options are Crab Masala (Combo) at Urban Darbar 24 for ₹438 and Crab Masala (Special) at Biryani Cafe 72 for ₹447. I haven't added anything to your cart.\n\nWould you like one of these, or should I look at other dishes within ₹200?",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "crab masala",
+            "max_total": 200,
+            "sort_by": "price"
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "crab",
+            "sort_by": "price"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout7_fresh",
+  "case": "916",
+  "attempt": 1,
+  "started": "2026-12-24T08:44:13+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 698,
+        "cache_read_input_tokens": 4508,
+        "output_tokens": 163
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2427
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.03,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 272,
+        "cache_read_input_tokens": 5206,
+        "output_tokens": 221
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1774
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.03,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.68,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2045,
+        "cache_read_input_tokens": 5478,
+        "output_tokens": 323
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 2126
+    }
+  ]
+}

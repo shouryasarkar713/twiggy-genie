@@ -1,0 +1,141 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "id": "show-not-add",
+  "kind": "cart regression",
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "tool_calls": 1,
+  "latency_ms": 10269,
+  "usage": {
+    "prompt_tokens": 17307,
+    "completion_tokens": 718,
+    "llm_calls": 3
+  },
+  "transcript": [
+    {
+      "user": "show me a masala dosa but don't add anything yet",
+      "reply": "Here are the masala dosas I found (all vegetarian, nothing added to your cart):\n\n**Sweet Corner 85** (4.6★, about 2 km away, ETA around 15–20 min)\n- Masala Dosa: ₹272 (₹305 with fees and tax)\n- Masala Dosa (Large): ₹272 (₹305)\n- Mysore Masala Dosa (Regular): ₹272 (₹305)\n- Masala Dosa (Regular): ₹341 (₹377)\n\n**Chaat Hub 1** (4.7★, about 9 km away, ETA around 31–46 min)\n- Masala Dosa (Combo): ₹343 (₹392)\n- Mysore Masala Dosa: ₹343 (₹392)\n- Mysore Masala Dosa (Large): ₹343 (₹392)\n- Masala Dosa (Special): ₹343 (₹392)\n\nTell me which one you'd like and how many.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "masala dosa",
+            "sort_by": "rating"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "I don't have anything in your cart or waiting for confirmation yet, so there's nothing to approve. Which masala dosa would you like, and how many? For example, Sweet Corner 85's Masala Dosa at ₹272, or Chaat Hub 1's Mysore Masala Dosa at ₹343.\n\nNothing has been ordered by this message.",
+      "tools": []
+    }
+  ],
+  "suite": "cart_regressions",
+  "case": "show-not-add",
+  "attempt": 1,
+  "started": "2026-12-23T18:28:43+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 414,
+        "cache_read_input_tokens": 4784,
+        "output_tokens": 150
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3311
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798054800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.14,
+            "resetsAt": 1798054800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.61,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1089,
+        "cache_read_input_tokens": 5198,
+        "output_tokens": 317
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1795
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1094,
+        "cache_read_input_tokens": 4722,
+        "output_tokens": 251
+      },
+      "stop_reason": "end_turn",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798054800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.14,
+            "resetsAt": 1798054800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.61,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 3824
+    }
+  ]
+}

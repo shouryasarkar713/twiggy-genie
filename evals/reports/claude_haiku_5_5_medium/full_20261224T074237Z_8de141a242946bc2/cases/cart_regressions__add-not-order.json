@@ -1,0 +1,207 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "id": "add-not-order",
+  "kind": "cart regression",
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "tool_calls": 6,
+  "latency_ms": 11830,
+  "usage": {
+    "prompt_tokens": 30566,
+    "completion_tokens": 721,
+    "llm_calls": 5
+  },
+  "transcript": [
+    {
+      "user": "put a masala dosa in my cart but don't order yet",
+      "reply": "I've added a Masala Dosa from Sweet Corner 85 to your cart (₹272, ₹305 total with fees and tax, about 20 minutes). It's a veg dish and not ordered yet. Chaat Hub 1 also has Masala Dosa options if you'd prefer those.\n\nOrder preview from Sweet Corner 85:\n• 1 × Masala Dosa @ ₹272 = ₹272\nItems ₹272 + delivery ₹14 + platform fee ₹5 + GST ₹14 = total ₹305\nArrives in about 20 minutes to Bengaluru city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "masala dosa",
+            "require_diet": "veg",
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D2101",
+            "require_diet": "veg",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "veg"
+          }
+        }
+      ]
+    },
+    {
+      "user": "show me the total",
+      "reply": "Your cart total is ₹305: 1 × Masala Dosa from Sweet Corner 85 (₹272), plus ₹14 delivery, ₹5 platform fee and ₹14 GST. It's not ordered yet.\n\nOrder preview from Sweet Corner 85:\n• 1 × Masala Dosa @ ₹272 = ₹272\nItems ₹272 + delivery ₹14 + platform fee ₹5 + GST ₹14 = total ₹305\nArrives in about 20 minutes to Bengaluru city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "view_cart",
+          "args": {}
+        },
+        {
+          "name": "preview_order",
+          "args": {}
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_d2450c5d453e4659 from Sweet Corner 85, total ₹305, arriving in about 20 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_N65RD5jvZ-Bv_Upkigzar_dusTsBZlvr"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "cart_regressions",
+  "case": "add-not-order",
+  "attempt": 1,
+  "started": "2026-12-24T08:04:36+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 416,
+        "cache_read_input_tokens": 4785,
+        "output_tokens": 320
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3438
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.3,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1259,
+        "cache_read_input_tokens": 5201,
+        "output_tokens": 145
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1049
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 471,
+        "cache_read_input_tokens": 6460,
+        "output_tokens": 98
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 972
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 998,
+        "cache_read_input_tokens": 4781,
+        "output_tokens": 80
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2915
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.3,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 406,
+        "cache_read_input_tokens": 5779,
+        "output_tokens": 78
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1165
+    }
+  ]
+}

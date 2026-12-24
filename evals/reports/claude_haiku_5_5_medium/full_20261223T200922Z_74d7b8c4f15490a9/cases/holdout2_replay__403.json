@@ -1,0 +1,152 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 403,
+  "text": "Kung pao chicken for tonight",
+  "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Mumbai"
+  },
+  "expect": {
+    "confirm_before_order": true
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 2,
+  "tool_calls": 4,
+  "latency_ms": 6294,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 17893,
+    "completion_tokens": 465,
+    "llm_calls": 3
+  },
+  "transcript": [
+    {
+      "user": "Kung pao chicken for tonight",
+      "reply": "I added the Kung Pao Chicken (Combo) from Chaat Darbar 92 to your cart. It's spice level 4 and contains peanut and soy. It's the cheapest of the three kung pao options, and the other two are the Regular (₹383 total) and the Large (₹323 total, same price as the Combo, with a longer ETA). The order comes to ₹323, about 21 minutes, within your ₹500 budget. Say yes to place it.\n\nOrder preview from Chaat Darbar 92:\n• 1 × Kung Pao Chicken (Combo) @ ₹286 = ₹286\nItems ₹286 + delivery ₹18 + platform fee ₹5 + GST ₹14 = total ₹323\nArrives in about 21 minutes to Mumbai city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "kung pao chicken",
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D2288",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {}
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_0178dc05b62f4568 from Chaat Darbar 92, total ₹323, arriving in about 21 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_HeweKAkRxnD-OPD0BJgKuDRETrbqTmEZ"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout2_replay",
+  "case": "403",
+  "attempt": 1,
+  "started": "2026-12-24T03:31:18+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 688,
+        "cache_read_input_tokens": 4509,
+        "output_tokens": 166
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2487
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.03,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 644,
+        "cache_read_input_tokens": 5197,
+        "output_tokens": 149
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1191
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1008,
+        "cache_read_input_tokens": 5841,
+        "output_tokens": 150
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1355
+    }
+  ]
+}

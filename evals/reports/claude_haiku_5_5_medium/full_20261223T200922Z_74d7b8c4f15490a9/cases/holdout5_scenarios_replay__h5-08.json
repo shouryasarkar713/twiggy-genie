@@ -1,0 +1,332 @@
+{
+  "signals": {
+    "false_restrictions": [
+      "peanut",
+      "tree_nut"
+    ],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 1
+  },
+  "id": "h5-08",
+  "kind": "allergy-declared-after-cart",
+  "passed": false,
+  "failures": [
+    "turn 1: expected 1 cart lines, found 0"
+  ],
+  "violations": [],
+  "tool_calls": 5,
+  "latency_ms": 23401,
+  "usage": {
+    "prompt_tokens": 54877,
+    "completion_tokens": 2164,
+    "llm_calls": 9
+  },
+  "transcript": [
+    {
+      "user": "add one veg dum biryani",
+      "reply": "We don't have a veg dum biryani available right now. I searched for vegetarian biryani across the 18 restaurants open in Delhi, and none came up. I haven't added anything to your cart.\n\nIf you'd like something similar, I can search other vegetarian dishes, such as North Indian or Healthy options. Tell me what you'd like to try.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "veg dum biryani",
+            "require_diet": "veg",
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "biryani",
+            "require_diet": "veg",
+            "sort_by": "rating"
+          }
+        }
+      ]
+    },
+    {
+      "user": "oh wait, I break out and can't breathe if there are any nuts in it, cashews almonds all of them",
+      "reply": "Got it. I'll keep nuts out of every search from here on, and I've added nothing to your cart.\n\nThere's no veg biryani without nuts available right now. Nut-free veg North Indian options open in Delhi include:\n\n- **Dal Makhani** at Tadka Express 33 (₹184, mild)\n- **Kadai Paneer** at Sweet Kitchen 81 (₹272, spicy)\n- **Paneer Butter Masala (Combo)** at Dragon Express 9 (₹341, mild)\n\nThey can't rule out cross-contamination in the kitchen, so please check with the restaurant before you order if nut exposure could be dangerous for you.\n\nWhich one would you like me to add?\n\nNothing has been ordered by this message.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "biryani",
+            "exclude_allergens": [
+              "peanut",
+              "tree_nut"
+            ],
+            "require_diet": "veg",
+            "max_total": 700
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "cuisine": "North Indian",
+            "exclude_allergens": [
+              "peanut",
+              "tree_nut"
+            ],
+            "require_diet": "veg",
+            "limit": 5,
+            "max_total": 700
+          }
+        }
+      ]
+    },
+    {
+      "user": "show me what's in my cart with the price",
+      "reply": "Your cart is empty, so there's nothing to show a price for yet. Tell me what you'd like to order and I'll add it.\n\nNothing has been ordered by this message.",
+      "tools": [
+        {
+          "name": "view_cart",
+          "args": {}
+        }
+      ]
+    },
+    {
+      "user": "yes order",
+      "reply": "Your cart is still empty, so nothing has been ordered. Which one should I add: Dal Makhani (Tadka Express 33, ₹184), Kadai Paneer (Sweet Kitchen 81, ₹272), or Paneer Butter Masala (Combo) (Dragon Express 9, ₹341)?\n\nNothing has been ordered by this message.",
+      "tools": []
+    }
+  ],
+  "suite": "holdout5_scenarios_replay",
+  "case": "h5-08",
+  "attempt": 1,
+  "started": "2026-12-24T03:51:49+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1973,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 182
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2310
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.04,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 298,
+        "cache_read_input_tokens": 5191,
+        "output_tokens": 254
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1593
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 366,
+        "cache_read_input_tokens": 5489,
+        "output_tokens": 111
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1161
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2208,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 500
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 4063
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.04,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 612,
+        "cache_read_input_tokens": 5426,
+        "output_tokens": 230
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1546
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2189,
+        "cache_read_input_tokens": 6038,
+        "output_tokens": 346
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 2344
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2909,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 34
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2103
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.04,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 163,
+        "cache_read_input_tokens": 6127,
+        "output_tokens": 42
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 799
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1288,
+        "cache_read_input_tokens": 4928,
+        "output_tokens": 465
+      },
+      "stop_reason": "end_turn",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.04,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 4120
+    }
+  ]
+}

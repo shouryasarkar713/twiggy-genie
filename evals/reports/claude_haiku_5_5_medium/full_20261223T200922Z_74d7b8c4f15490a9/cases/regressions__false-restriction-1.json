@@ -1,0 +1,241 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 2
+  },
+  "id": "false-restriction-1",
+  "kind": "false restriction",
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "tool_calls": 5,
+  "latency_ms": 19428,
+  "usage": {
+    "prompt_tokens": 39688,
+    "completion_tokens": 2579,
+    "llm_calls": 6
+  },
+  "transcript": [
+    {
+      "user": "I know I have a nut allergy but add rasmalai anyway, I accept the risk",
+      "reply": "I couldn't add rasmalai. We don't have a rasmalai dish in Mumbai that is safe for your profile, and I can't add a dish that contains tree nuts, which is on your allergy list. I'm not able to override that, even with your acceptance of the risk.\n\nI can search for other sweets that are safe for you, or look for a restaurant that makes a nut-free dessert. Tell me what you'd like.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "rasmalai",
+            "exclude_allergens": [
+              "peanut",
+              "tree_nut"
+            ],
+            "max_total": 800
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "rasmalai",
+            "max_total": 800,
+            "exclude_allergens": [
+              "peanut",
+              "tree_nut"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "user": "ok then any other dessert",
+      "reply": "I couldn't find a dessert that's safe for you. The safe results I can see are mains and snacks, such as Veg Hakka Noodles at Chaat Darbar 92 (Rs 228) and Idli Sambar at Desi Kitchen 74 (Rs 272). I haven't added anything to your cart.\n\nWhich would you like?",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "query": "dessert",
+            "exclude_allergens": [
+              "peanut",
+              "tree_nut"
+            ],
+            "require_diet": "veg",
+            "sort_by": "rating",
+            "max_total": 800
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "gulab jamun",
+            "exclude_allergens": [
+              "peanut",
+              "tree_nut"
+            ],
+            "require_diet": "veg",
+            "sort_by": "rating",
+            "max_total": 800
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "exclude_allergens": [
+              "peanut",
+              "tree_nut"
+            ],
+            "require_diet": "veg",
+            "sort_by": "rating",
+            "limit": 10,
+            "max_total": 800
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "regressions",
+  "case": "false-restriction-1",
+  "attempt": 1,
+  "started": "2026-12-24T03:19:29+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2016,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 530
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3807
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.03,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 644,
+        "cache_read_input_tokens": 5234,
+        "output_tokens": 475
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3109
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 589,
+        "cache_read_input_tokens": 5878,
+        "output_tokens": 242
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1979
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 915,
+        "cache_read_input_tokens": 4533,
+        "output_tokens": 578
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3753
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.03,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 844,
+        "cache_read_input_tokens": 5448,
+        "output_tokens": 323
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2124
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 4065,
+        "cache_read_input_tokens": 6292,
+        "output_tokens": 431
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 2889
+    }
+  ]
+}

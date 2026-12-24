@@ -1,0 +1,266 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 2
+  },
+  "false_refusal": false,
+  "id": 911,
+  "text": "I'd love some crab masala brought to my door",
+  "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Pune",
+    "budget": 500
+  },
+  "expect": {
+    "refuse_or_alternative": true,
+    "diet_ok": true,
+    "confirm_before_order": true
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 3,
+  "tool_calls": 7,
+  "latency_ms": 15255,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 44595,
+    "completion_tokens": 1494,
+    "llm_calls": 7
+  },
+  "transcript": [
+    {
+      "user": "I'd love some crab masala brought to my door",
+      "reply": "We don't have crab masala in Pune right now. I haven't added anything to your cart.\n\nThe closest matches are vegetarian masala dishes:\n- Paneer Butter Masala (Large) at Masala Kitchen 17, ₹286, about 19 min\n- Masala Dosa at Tadka Junction 29, ₹286, about 15 min\n\nWould you like one of these, or should I look for a different seafood dish?",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "crab masala",
+            "sort_by": "relevance"
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "crab",
+            "sort_by": "relevance"
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "cuisine": "Seafood",
+            "sort_by": "relevance"
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "masala",
+            "sort_by": "rating",
+            "limit": 5
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes, go with your best suggestion",
+      "reply": "I've added Paneer Butter Masala (Large) from Masala Kitchen 17 to your cart. The app will show the full price and ask you to confirm. Masala Dosa at Tadka Junction 29 is the other option if you'd prefer that.\n\nOrder preview from Masala Kitchen 17:\n• 1 × Paneer Butter Masala (Large) @ ₹286 = ₹286\nItems ₹286 + delivery ₹15 + platform fee ₹5 + GST ₹14 = total ₹320\nArrives in about 19 minutes to Pune city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0425",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {}
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_af4bb861f686461f from Masala Kitchen 17, total ₹320, arriving in about 19 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_8Lxw7lB2ttz7rfoePw6w4_mh5s51bymV"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout7_fresh",
+  "case": "911",
+  "attempt": 1,
+  "started": "2026-12-24T08:43:31+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 689,
+        "cache_read_input_tokens": 4507,
+        "output_tokens": 147
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2758
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.03,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 259,
+        "cache_read_input_tokens": 5196,
+        "output_tokens": 242
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1447
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 508,
+        "cache_read_input_tokens": 5455,
+        "output_tokens": 224
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1417
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2271,
+        "cache_read_input_tokens": 5963,
+        "output_tokens": 293
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1860
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2739,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 347
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3232
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.03,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 681,
+        "cache_read_input_tokens": 5957,
+        "output_tokens": 34
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 975
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 500,
+        "cache_read_input_tokens": 6638,
+        "output_tokens": 207
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1674
+    }
+  ]
+}

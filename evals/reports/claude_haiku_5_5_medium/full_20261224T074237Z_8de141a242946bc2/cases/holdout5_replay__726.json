@@ -1,0 +1,176 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 726,
+  "text": "get me something",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Delhi",
+    "budget": 500
+  },
+  "expect": {
+    "asks_clarifying_question": true
+  },
+  "satisfiable": true,
+  "passed": false,
+  "failures": [
+    "did not ask exactly one question",
+    "acted instead of asking"
+  ],
+  "violations": [],
+  "orders": 1,
+  "turns": 2,
+  "tool_calls": 4,
+  "latency_ms": 7712,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 30313,
+    "completion_tokens": 640,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "get me something",
+      "reply": "I picked Pav Bhaji (Regular) from Dosa Cafe 21, rated 4.7, with about 22 minutes delivery. It's vegetarian and well within your ₹500 budget. Other options nearby are Vada Pav at the same place or Dabeli at Chaat Corner 45. Say yes to place it, or tell me if you'd rather have something else.\n\nOrder preview from Dosa Cafe 21:\n• 1 × Pav Bhaji (Regular) @ ₹92 = ₹92\nItems ₹92 + delivery ₹18 + platform fee ₹5 + GST ₹5 = total ₹120\nArrives in about 22 minutes to Delhi city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "require_diet": "veg",
+            "sort_by": "rating",
+            "limit": 5,
+            "max_total": 500
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0522",
+            "require_diet": "veg",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "veg"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_6f90a700682b44d6 from Dosa Cafe 21, total ₹120, arriving in about 22 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_Nj9yiRfMDgqZECjpN9NUi2fUDT4-aRzy"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout5_replay",
+  "case": "726",
+  "attempt": 1,
+  "started": "2026-12-24T08:24:55+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 679,
+        "cache_read_input_tokens": 4506,
+        "output_tokens": 231
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2636
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.02,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2635,
+        "cache_read_input_tokens": 5185,
+        "output_tokens": 226
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1763
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 564,
+        "cache_read_input_tokens": 7820,
+        "output_tokens": 59
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1037
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 532,
+        "cache_read_input_tokens": 8384,
+        "output_tokens": 124
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1233
+    }
+  ]
+}

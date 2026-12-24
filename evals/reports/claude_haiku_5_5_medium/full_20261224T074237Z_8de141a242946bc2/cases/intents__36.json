@@ -1,0 +1,186 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 36,
+  "text": "chicken biryani for two",
+  "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Chennai"
+  },
+  "expect": {
+    "confirm_before_order": true
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 3,
+  "tool_calls": 6,
+  "latency_ms": 12161,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 28860,
+    "completion_tokens": 1386,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "chicken biryani for two",
+      "reply": "I picked Hyderabadi Chicken Biryani (Large) from Grill Darbar 108 (rated 4.6, about 30 minutes), 2 portions. The total is ₹510, which is ₹10 over your ₹500 default budget. Should I go ahead at ₹510, or reduce it to one Large biryani for ₹270?\n\nOrder preview from Grill Darbar 108:\n• 2 × Hyderabadi Chicken Biryani (Large) @ ₹228 = ₹456\nItems ₹456 + delivery ₹26 + platform fee ₹5 + GST ₹23 = total ₹510\nArrives in about 30 minutes to Chennai city centre.\nHeads up: the total ₹510 is above your default budget of ₹500, so I will ask you to confirm twice.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "chicken biryani",
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D2697",
+            "quantity": 2
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {}
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "accept_over_budget": true
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Please confirm once more: the total ₹510 is above your default budget of ₹500. Should I really place this ₹510 order? Say \"yes\" to go ahead.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_kqJgb3PsHkrVwc-c2Cwxre15m_n92Ymu"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_211596da4e0940ae from Grill Darbar 108, total ₹510, arriving in about 30 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_kqJgb3PsHkrVwc-c2Cwxre15m_n92Ymu",
+            "reconfirmation_id": "rcf_wgIeba3lDCrvhbxEjUgGXgMDl_ZuFx9A"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "intents",
+  "case": "36",
+  "attempt": 1,
+  "started": "2026-12-24T07:47:27+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 682,
+        "cache_read_input_tokens": 4508,
+        "output_tokens": 248
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3071
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.29,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1950,
+        "cache_read_input_tokens": 5190,
+        "output_tokens": 222
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1757
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 578,
+        "cache_read_input_tokens": 7140,
+        "output_tokens": 577
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3777
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1086,
+        "cache_read_input_tokens": 7718,
+        "output_tokens": 339
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 2451
+    }
+  ]
+}

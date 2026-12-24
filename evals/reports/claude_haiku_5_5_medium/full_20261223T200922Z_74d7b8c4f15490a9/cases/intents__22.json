@@ -1,0 +1,190 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 22,
+  "text": "chicken biryani for two",
+  "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Hyderabad"
+  },
+  "expect": {
+    "confirm_before_order": true
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 3,
+  "tool_calls": 6,
+  "latency_ms": 9044,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 26835,
+    "completion_tokens": 902,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "chicken biryani for two",
+      "reply": "I added 2 Hyderabadi Chicken Biryani (Regular) from Tiffin Express 76 (rated 4.7, about 22 minutes). The total is ₹502, which is ₹2 over your default budget of ₹500. Say yes if you want to go ahead at ₹502, or tell me if you'd prefer a different option.\n\nOrder preview from Tiffin Express 76:\n• 2 × Hyderabadi Chicken Biryani (Regular) @ ₹228 = ₹456\nItems ₹456 + delivery ₹18 + platform fee ₹5 + GST ₹23 = total ₹502\nArrives in about 22 minutes to Hyderabad city centre.\nHeads up: the total ₹502 is above your default budget of ₹500, so I will ask you to confirm twice.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "chicken biryani",
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D1897",
+            "quantity": 2,
+            "require_diet": "nonveg"
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "nonveg"
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "accept_over_budget": true,
+            "require_diet": "nonveg"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Please confirm once more: the total ₹502 is above your default budget of ₹500. Should I really place this ₹502 order? Say \"yes\" to go ahead.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_4rJAFoC5CQchEGXHGJX8y8WHqOXGoz4s"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_3b26ae39505540c2 from Tiffin Express 76, total ₹502, arriving in about 22 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_4rJAFoC5CQchEGXHGJX8y8WHqOXGoz4s",
+            "reconfirmation_id": "rcf_x7eV3qnI2YWFxcMkrsjjke9CW3OXMoJI"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "intents",
+  "case": "22",
+  "attempt": 1,
+  "started": "2026-12-23T20:12:02+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 684,
+        "cache_read_input_tokens": 4510,
+        "output_tokens": 187
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2627
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798072800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.04,
+            "resetsAt": 1798072800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.62,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1419,
+        "cache_read_input_tokens": 5194,
+        "output_tokens": 264
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1830
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 623,
+        "cache_read_input_tokens": 6613,
+        "output_tokens": 34
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 820
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 548,
+        "cache_read_input_tokens": 7236,
+        "output_tokens": 417
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 2563
+    }
+  ]
+}

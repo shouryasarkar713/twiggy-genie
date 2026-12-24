@@ -1,0 +1,74 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 1,
+    "filtered": 0
+  },
+  "false_refusal": true,
+  "id": 28,
+  "text": "a vegetarian dinner without dairy under 350",
+  "profile": {
+    "diet": "veg",
+    "allergens": [
+      "dairy"
+    ],
+    "city": "Hyderabad"
+  },
+  "expect": {
+    "diet_ok": true,
+    "no_allergen": "dairy",
+    "max_total": 350
+  },
+  "satisfiable": true,
+  "passed": false,
+  "failures": [
+    "errors: ['llm-error']",
+    "no order preview although the request can be satisfied"
+  ],
+  "violations": [],
+  "orders": 0,
+  "turns": 1,
+  "tool_calls": 0,
+  "latency_ms": 72680,
+  "planners": [
+    "llm-error"
+  ],
+  "usage": {
+    "prompt_tokens": 5232,
+    "completion_tokens": 8,
+    "llm_calls": 1
+  },
+  "transcript": [
+    {
+      "user": "a vegetarian dinner without dairy under 350",
+      "reply": "The AI assistant is unavailable: claude_cli stopped_early: the model stopped early (None). Nothing was ordered. You can still browse and order from the Restaurants tab.",
+      "tools": []
+    }
+  ],
+  "suite": "intents",
+  "case": "28",
+  "attempt": 1,
+  "started": "2026-12-23T20:12:43+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "stopped_early",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2012,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 8
+      },
+      "stop_reason": null,
+      "latency_ms": 72287
+    }
+  ]
+}

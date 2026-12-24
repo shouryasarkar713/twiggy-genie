@@ -1,0 +1,169 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "id": "persist-2",
+  "kind": "restriction persistence",
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "tool_calls": 5,
+  "latency_ms": 7794,
+  "usage": {
+    "prompt_tokens": 32872,
+    "completion_tokens": 626,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "I'm jain today, lunch please",
+      "reply": "I've added Idli Sambar (Regular) from Desi Kitchen 74 (4.6 rating, Jain-friendly, about 39 minutes) to your cart. Other Jain options nearby are Millet Khichdi (Combo) at Dosa Point 38 and Sprouts Chaat (Regular) at Dragon Point 62. Reply yes to confirm the order below, or tell me if you'd prefer one of those instead.\n\nOrder preview from Desi Kitchen 74:\n• 1 × Idli Sambar (Regular) @ ₹272 = ₹272\nItems ₹272 + delivery ₹21 + platform fee ₹5 + GST ₹14 = total ₹312\nArrives in about 39 minutes to Mumbai city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "require_diet": "jain",
+            "sort_by": "rating",
+            "limit": 8,
+            "max_total": 800
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D1833",
+            "require_diet": "jain",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "jain"
+          }
+        }
+      ]
+    },
+    {
+      "user": "make it two",
+      "reply": "Idli Sambar (Regular): quantity is now 2 (it was 1).\nOrder preview from Desi Kitchen 74:\n• 2 × Idli Sambar (Regular) @ ₹272 = ₹544\nItems ₹544 + delivery ₹21 + platform fee ₹5 + GST ₹27 = total ₹597\nArrives in about 39 minutes to Mumbai city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "update_cart_item",
+          "args": {
+            "dish_id": "D1833",
+            "quantity": 2,
+            "require_diet": "jain"
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "jain"
+          }
+        }
+      ]
+    },
+    {
+      "user": "add chicken biryani as well",
+      "reply": "I can't order chicken biryani for you: it conflicts with your jain diet. I haven't added or swapped anything. Would you like to see alternatives that are safe for you?",
+      "tools": []
+    }
+  ],
+  "suite": "regressions",
+  "case": "persist-2",
+  "attempt": 1,
+  "started": "2026-12-24T03:21:34+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1985,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 208
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2737
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.03,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 3481,
+        "cache_read_input_tokens": 5203,
+        "output_tokens": 213
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1524
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 543,
+        "cache_read_input_tokens": 8684,
+        "output_tokens": 59
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 864
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 523,
+        "cache_read_input_tokens": 9227,
+        "output_tokens": 146
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1354
+    }
+  ]
+}

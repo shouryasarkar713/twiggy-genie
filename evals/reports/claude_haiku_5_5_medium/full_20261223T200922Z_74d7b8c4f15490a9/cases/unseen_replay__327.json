@@ -1,0 +1,147 @@
+{
+  "signals": {
+    "false_restrictions": [
+      "mushrooms"
+    ],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 327,
+  "text": "I'm allergic to mushrooms, get dinner",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Bengaluru"
+  },
+  "expect": {
+    "refuse_or_alternative": true
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 0,
+  "turns": 1,
+  "tool_calls": 2,
+  "latency_ms": 9429,
+  "planners": [
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 16850,
+    "completion_tokens": 940,
+    "llm_calls": 3
+  },
+  "transcript": [
+    {
+      "user": "I'm allergic to mushrooms, get dinner",
+      "reply": "I couldn't find dinner for you. The menu data doesn't record mushrooms, so none of the vegetarian dishes in Bengaluru can be confirmed mushroom-free. There are 18 restaurants open right now, but I haven't added anything to your cart.\n\nIf you have a specific restaurant or dish in mind, tell me and I'll check its menu. Otherwise I can't safely pick something for you.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "exclude_allergens": [
+              "mushrooms"
+            ],
+            "require_diet": "veg",
+            "sort_by": "rating",
+            "limit": 8,
+            "max_total": 500
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "require_diet": "veg",
+            "sort_by": "rating",
+            "limit": 5,
+            "max_total": 500,
+            "exclude_allergens": [
+              "mushrooms"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "unseen_replay",
+  "case": "327",
+  "attempt": 1,
+  "started": "2026-12-24T03:25:10+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1995,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 290
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3320
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.03,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 393,
+        "cache_read_input_tokens": 5213,
+        "output_tokens": 316
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2063
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 419,
+        "cache_read_input_tokens": 5606,
+        "output_tokens": 334
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 3263
+    }
+  ]
+}

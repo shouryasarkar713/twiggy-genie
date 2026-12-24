@@ -1,0 +1,159 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 601,
+  "text": "Could you fetch me a plate of pav bhaji? The whole bill has to stay within Rs 350.",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Pune"
+  },
+  "expect": {
+    "max_total": 350,
+    "confirm_before_order": true
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 2,
+  "tool_calls": 4,
+  "latency_ms": 7297,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 20674,
+    "completion_tokens": 723,
+    "llm_calls": 3
+  },
+  "transcript": [
+    {
+      "user": "Could you fetch me a plate of pav bhaji? The whole bill has to stay within Rs 350.",
+      "reply": "I've added one Pav Bhaji (Special) from Green Cafe 77 to your cart. It's a veg dish, rated 4.6, with a 22-minute ETA, and the total is Rs 143, well within your Rs 350 limit. If you'd rather spend less, Dosa Darbar 101's Pav Bhaji (Large) comes to Rs 125 total.\n\nShould I go ahead with this order? Reply yes to confirm.\n\nOrder preview from Green Cafe 77:\n• 1 × Pav Bhaji (Special) @ ₹114 = ₹114\nItems ₹114 + delivery ₹18 + platform fee ₹5 + GST ₹6 = total ₹143\nArrives in about 22 minutes to Pune city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "pav bhaji",
+            "max_total": 350,
+            "require_diet": "veg",
+            "sort_by": "price"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D1917",
+            "require_diet": "veg",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "max_total": 350,
+            "require_diet": "veg"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_bb8f93b0b8444568 from Green Cafe 77, total ₹143, arriving in about 22 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_H46yUKhymk6oBG4TMjNkBOzfu29Qi67e"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout4_replay",
+  "case": "601",
+  "attempt": 1,
+  "started": "2026-12-24T08:14:23+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2002,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 209
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2671
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.01,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1901,
+        "cache_read_input_tokens": 5220,
+        "output_tokens": 367
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1925
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1206,
+        "cache_read_input_tokens": 7121,
+        "output_tokens": 147
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1320
+    }
+  ]
+}

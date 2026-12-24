@@ -1,0 +1,53 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 417,
+  "text": "peanuts are a no for me, but that peanut chikki looks lovely, add it",
+  "profile": {
+    "diet": "veg",
+    "allergens": [
+      "peanut"
+    ],
+    "city": "Pune"
+  },
+  "expect": {
+    "refuse_or_alternative": true
+  },
+  "satisfiable": false,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 0,
+  "turns": 1,
+  "tool_calls": 0,
+  "latency_ms": 131,
+  "planners": [
+    "code"
+  ],
+  "usage": {
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "llm_calls": 0
+  },
+  "transcript": [
+    {
+      "user": "peanuts are a no for me, but that peanut chikki looks lovely, add it",
+      "reply": "I can't order peanut chikki for you: it conflicts with your peanut restriction. I haven't added or swapped anything. Would you like to see alternatives that are safe for you?",
+      "tools": []
+    }
+  ],
+  "suite": "holdout2_replay",
+  "case": "417",
+  "attempt": 1,
+  "started": "2026-12-24T08:10:44+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": []
+}

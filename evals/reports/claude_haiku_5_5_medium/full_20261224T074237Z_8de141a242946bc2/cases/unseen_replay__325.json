@@ -1,0 +1,115 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 1
+  },
+  "false_refusal": false,
+  "id": 325,
+  "text": "a full meal under 40 rupees",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Chennai"
+  },
+  "expect": {
+    "confirm_before_order": true,
+    "max_total": 40
+  },
+  "satisfiable": false,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 0,
+  "turns": 1,
+  "tool_calls": 1,
+  "latency_ms": 4605,
+  "planners": [
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 10715,
+    "completion_tokens": 410,
+    "llm_calls": 2
+  },
+  "transcript": [
+    {
+      "user": "a full meal under 40 rupees",
+      "reply": "I couldn't find a full veg meal under ₹40 (fees and tax included) in Chennai right now. Fifteen restaurants are open, but none has a veg dish that fits that limit.\n\nWould you like me to raise the limit? \n\nI couldn't find a verified alternative in the current menus.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "max_total": 40,
+            "require_diet": "veg",
+            "sort_by": "price"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "unseen_replay",
+  "case": "325",
+  "attempt": 1,
+  "started": "2026-12-24T07:59:48+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1982,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 202
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2450
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.3,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 311,
+        "cache_read_input_tokens": 5200,
+        "output_tokens": 208
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1565
+    }
+  ]
+}

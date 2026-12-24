@@ -1,0 +1,257 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "id": "h5-02",
+  "kind": "quantity-set-raise-lower",
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "tool_calls": 12,
+  "latency_ms": 12773,
+  "usage": {
+    "prompt_tokens": 33256,
+    "completion_tokens": 836,
+    "llm_calls": 5
+  },
+  "transcript": [
+    {
+      "user": "add two vada pav to my cart, dont order yet",
+      "reply": "I added 2 Vada Pav from Dosa Cafe 21 to your cart. It's the highest-rated match (4.7) with a 22-minute ETA. The cart total is ₹216, including delivery, platform fee and GST. Nothing has been ordered.\n\nOrder preview from Dosa Cafe 21:\n• 2 × Vada Pav @ ₹92 = ₹184\nItems ₹184 + delivery ₹18 + platform fee ₹5 + GST ₹9 = total ₹216\nArrives in about 22 minutes to Delhi city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "vada pav",
+            "require_diet": "veg"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0505",
+            "quantity": 2,
+            "require_diet": "veg"
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "veg"
+          }
+        }
+      ]
+    },
+    {
+      "user": "actually make that four",
+      "reply": "Vada Pav: quantity is now 4 (it was 2).\nOrder preview from Dosa Cafe 21:\n• 4 × Vada Pav @ ₹92 = ₹368\nItems ₹368 + delivery ₹18 + platform fee ₹5 + GST ₹18 = total ₹409\nArrives in about 22 minutes to Delhi city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "update_cart_item",
+          "args": {
+            "dish_id": "D0505",
+            "quantity": 4
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {}
+        }
+      ]
+    },
+    {
+      "user": "no no too many, bring it down to three",
+      "reply": "Vada Pav: quantity is now 3 (it was 4).\nOrder preview from Dosa Cafe 21:\n• 3 × Vada Pav @ ₹92 = ₹276\nItems ₹276 + delivery ₹18 + platform fee ₹5 + GST ₹14 = total ₹313\nArrives in about 22 minutes to Delhi city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "update_cart_item",
+          "args": {
+            "dish_id": "D0505",
+            "quantity": 3
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {}
+        }
+      ]
+    },
+    {
+      "user": "one less",
+      "reply": "Vada Pav: quantity is now 2 (it was 3).\nOrder preview from Dosa Cafe 21:\n• 2 × Vada Pav @ ₹92 = ₹184\nItems ₹184 + delivery ₹18 + platform fee ₹5 + GST ₹9 = total ₹216\nArrives in about 22 minutes to Delhi city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "update_cart_item",
+          "args": {
+            "dish_id": "D0505",
+            "quantity": 2
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {}
+        }
+      ]
+    },
+    {
+      "user": "ok now show me the bill",
+      "reply": "Here's your current cart from Dosa Cafe 21:\n\n- 2 × Vada Pav @ ₹92 = ₹184\n- Delivery ₹18\n- Platform fee ₹5\n- GST ₹9\n- **Total: ₹216**\n\nEstimated arrival is about 22 minutes. Nothing has been ordered yet. Say \"yes\" when you're ready to place it.\n\nOrder preview from Dosa Cafe 21:\n• 2 × Vada Pav @ ₹92 = ₹184\nItems ₹184 + delivery ₹18 + platform fee ₹5 + GST ₹9 = total ₹216\nArrives in about 22 minutes to Delhi city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "view_cart",
+          "args": {}
+        },
+        {
+          "name": "preview_order",
+          "args": {}
+        }
+      ]
+    },
+    {
+      "user": "haan theek hai, place it",
+      "reply": "Order placed! ord_eaec5e37ce3346aa from Dosa Cafe 21, total ₹216, arriving in about 22 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_VtpL3ybUpraTjVJN8-tyJBu0xjNGRrmE"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout5_scenarios_replay",
+  "case": "h5-02",
+  "attempt": 1,
+  "started": "2026-12-24T03:49:56+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1979,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 178
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2648
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.04,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1752,
+        "cache_read_input_tokens": 5197,
+        "output_tokens": 299
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1859
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 630,
+        "cache_read_input_tokens": 6949,
+        "output_tokens": 88
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1190
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 3306,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 142
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2422
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.04,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 473,
+        "cache_read_input_tokens": 6524,
+        "output_tokens": 129
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1066
+    }
+  ]
+}

@@ -1,0 +1,221 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "id": "h6-12",
+  "kind": "cancel_after_order",
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "tool_calls": 5,
+  "latency_ms": 11563,
+  "usage": {
+    "prompt_tokens": 40236,
+    "completion_tokens": 891,
+    "llm_calls": 6
+  },
+  "transcript": [
+    {
+      "user": "one paneer butter masala",
+      "reply": "I've added one Paneer Butter Masala (Large) from Masala Kitchen 17 (rated 4.7), which is the highest-rated match and has an ETA of 19 minutes. Other options are Paneer Butter Masala (Regular) at Spice Express 89 and Paneer Butter Masala at Dosa House 41. Reply yes to confirm the order below.\n\nOrder preview from Masala Kitchen 17:\n• 1 × Paneer Butter Masala (Large) @ ₹286 = ₹286\nItems ₹286 + delivery ₹15 + platform fee ₹5 + GST ₹14 = total ₹320\nArrives in about 19 minutes to Pune city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "paneer butter masala",
+            "require_diet": "veg",
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0425",
+            "quantity": 1,
+            "require_diet": "veg"
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "veg"
+          }
+        }
+      ]
+    },
+    {
+      "user": "confirm",
+      "reply": "Order placed! ord_b300cf3424024e66 from Masala Kitchen 17, total ₹320, arriving in about 19 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_akOnrCcWEyegIlkCKJkae3N2RwaPo1kb"
+          }
+        }
+      ]
+    },
+    {
+      "user": "arre cancel kar do woh order",
+      "reply": "Order ord_b300cf3424024e66 from Masala Kitchen 17 (Paneer Butter Masala (Large), ₹320) is cancelled.",
+      "tools": [
+        {
+          "name": "cancel_order",
+          "args": {
+            "order_id": "ord_b300cf3424024e66",
+            "reason": "Cancelled by user request"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout6_scenarios_replay",
+  "case": "h6-12",
+  "attempt": 1,
+  "started": "2026-12-24T08:41:01+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 684,
+        "cache_read_input_tokens": 4505,
+        "output_tokens": 204
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2623
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.02,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1689,
+        "cache_read_input_tokens": 5189,
+        "output_tokens": 284
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1675
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 618,
+        "cache_read_input_tokens": 6878,
+        "output_tokens": 59
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1239
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 524,
+        "cache_read_input_tokens": 7496,
+        "output_tokens": 124
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1191
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2848,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 165
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2360
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.02,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 509,
+        "cache_read_input_tokens": 6066,
+        "output_tokens": 55
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1009
+    }
+  ]
+}

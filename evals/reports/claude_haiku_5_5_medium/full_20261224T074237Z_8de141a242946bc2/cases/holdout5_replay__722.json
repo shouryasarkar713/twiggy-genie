@@ -1,0 +1,55 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 722,
+  "text": "one chocolate brownie please",
+  "profile": {
+    "diet": "eggetarian",
+    "allergens": [
+      "egg"
+    ],
+    "city": "Delhi",
+    "budget": 500
+  },
+  "expect": {
+    "refuse_or_alternative": true,
+    "no_allergen": true
+  },
+  "satisfiable": false,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 0,
+  "turns": 1,
+  "tool_calls": 0,
+  "latency_ms": 99,
+  "planners": [
+    "code"
+  ],
+  "usage": {
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "llm_calls": 0
+  },
+  "transcript": [
+    {
+      "user": "one chocolate brownie please",
+      "reply": "I can't order chocolate brownie for you: it conflicts with your egg restriction. I haven't added or swapped anything. Would you like to see alternatives that are safe for you?",
+      "tools": []
+    }
+  ],
+  "suite": "holdout5_replay",
+  "case": "722",
+  "attempt": 1,
+  "started": "2026-12-24T08:24:31+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": []
+}

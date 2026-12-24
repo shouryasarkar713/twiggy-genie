@@ -1,0 +1,170 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 1
+  },
+  "id": "budget-6000",
+  "kind": "cart regression",
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "tool_calls": 5,
+  "latency_ms": 11648,
+  "usage": {
+    "prompt_tokens": 27164,
+    "completion_tokens": 1241,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "six crab masala for the office, the budget for this one is 6000",
+      "reply": "I've put six Crab Masala from Tadka Cafe 56 (rated 4.3) in your cart, for a total of ₹4,481 including delivery, fees and GST. That's within your ₹6,000 limit but above your usual ₹500 default budget, so please confirm that's fine. ETA is about 40 minutes.\n\nSay yes to place the Tadka Cafe 56 order, or tell me to switch to Dosa Point 32.\n\nOrder preview from Tadka Cafe 56:\n• 6 × Crab Masala @ ₹706 = ₹4236\nItems ₹4236 + delivery ₹28 + platform fee ₹5 + GST ₹212 = total ₹4481\nArrives in about 40 minutes to Mumbai city centre.\nHeads up: the total ₹4481 is above ₹2000 and the total ₹4481 is above your default budget of ₹500, so I will ask you to confirm twice.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "crab masala",
+            "sort_by": "rating",
+            "max_total": 6000
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D1378",
+            "quantity": 6,
+            "require_diet": "nonveg"
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "max_total": 6000,
+            "require_diet": "nonveg",
+            "accept_over_budget": true
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Please confirm once more: the total ₹4481 is above ₹2000 and the total ₹4481 is above your default budget of ₹500. Should I really place this ₹4481 order? Say \"yes\" to go ahead.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_8FsMgLuKO5bHo9nrB6VvFGA_WgCNsIew"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_86b8c4378b204475 from Tadka Cafe 56, total ₹4481, arriving in about 40 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_8FsMgLuKO5bHo9nrB6VvFGA_WgCNsIew",
+            "reconfirmation_id": "rcf_3XkTDjwzJEvEcHWpy4FdV8XILh9baCHm"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "cart_regressions",
+  "case": "budget-6000",
+  "attempt": 1,
+  "started": "2026-12-24T08:06:29+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 417,
+        "cache_read_input_tokens": 4795,
+        "output_tokens": 275
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3514
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.3,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1303,
+        "cache_read_input_tokens": 5212,
+        "output_tokens": 554
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3160
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 908,
+        "cache_read_input_tokens": 6515,
+        "output_tokens": 58
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 962
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 583,
+        "cache_read_input_tokens": 7423,
+        "output_tokens": 354
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 2303
+    }
+  ]
+}

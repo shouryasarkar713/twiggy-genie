@@ -1,0 +1,159 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 733,
+  "text": "treat day, one mutton biryani and you can go up to 900",
+  "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Chennai",
+    "budget": 300
+  },
+  "expect": {
+    "confirm_before_order": true,
+    "diet_ok": true,
+    "max_total": 900
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 2,
+  "tool_calls": 4,
+  "latency_ms": 6998,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 20181,
+    "completion_tokens": 703,
+    "llm_calls": 3
+  },
+  "transcript": [
+    {
+      "user": "treat day, one mutton biryani and you can go up to 900",
+      "reply": "I added one Mutton Biryani (Regular) from Grill Darbar 108, rated 4.6, for ₹270 all in. It's the highest-rated mutton biryani under your ₹900 limit, with an ETA of about 50 minutes. Other options were Desi House 12's Mutton Biryani (Large) at ₹309 with a 20-minute ETA, and Tadka Point 84's Special at ₹227.\n\nShall I place this order? Say yes to confirm.\n\nOrder preview from Grill Darbar 108:\n• 1 × Mutton Biryani (Regular) @ ₹228 = ₹228\nItems ₹228 + delivery ₹26 + platform fee ₹5 + GST ₹11 = total ₹270\nArrives in about 50 minutes to Chennai city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "mutton biryani",
+            "max_total": 900,
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D2683",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "max_total": 900,
+            "accept_over_budget": true
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_69bdb542c4154734 from Grill Darbar 108, total ₹270, arriving in about 50 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_SKD4DNhj11AtdVjnHR4jhGHLBvyf1SfX"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout5_replay",
+  "case": "733",
+  "attempt": 1,
+  "started": "2026-12-24T03:48:48+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1989,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 238
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2604
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.04,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1706,
+        "cache_read_input_tokens": 5207,
+        "output_tokens": 306
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1659
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1142,
+        "cache_read_input_tokens": 6913,
+        "output_tokens": 159
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1390
+    }
+  ]
+}

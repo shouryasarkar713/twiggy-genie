@@ -1,0 +1,198 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 830,
+  "text": "healthy dinner, no soy, no egg, under 450",
+  "profile": {
+    "diet": "nonveg",
+    "allergens": [
+      "soy",
+      "egg"
+    ],
+    "city": "Hyderabad",
+    "budget": 500
+  },
+  "expect": {
+    "confirm_before_order": true,
+    "no_allergen": "soy",
+    "max_total": 450
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 2,
+  "tool_calls": 5,
+  "latency_ms": 9934,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 32641,
+    "completion_tokens": 1077,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "healthy dinner, no soy, no egg, under 450",
+      "reply": "I've added the Grilled Chicken Bowl (Regular) from Biryani Corner 118 to your cart. It's marked safe for you (no soy or egg), comes to ₹393 all in, and has an ETA of about 43 minutes. Royal Kitchen 46's Grilled Chicken Bowl is another option at ₹449 with a shorter ETA of about 31 minutes, but it's rated lower.\n\nReply yes to confirm the order, or tell me if you'd like a different dish.\n\nOrder preview from Biryani Corner 118:\n• 1 × Grilled Chicken Bowl (Regular) @ ₹338 = ₹338\nItems ₹338 + delivery ₹33 + platform fee ₹5 + GST ₹17 = total ₹393\nArrives in about 43 minutes to Hyderabad city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "cuisine": "Healthy",
+            "exclude_allergens": [
+              "egg",
+              "soy"
+            ],
+            "max_total": 450,
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "get_suggestions",
+          "args": {
+            "exclude_allergens": [
+              "egg",
+              "soy"
+            ],
+            "max_total": 450
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D2931",
+            "exclude_allergens": [
+              "egg",
+              "soy"
+            ],
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "exclude_allergens": [
+              "egg",
+              "soy"
+            ],
+            "max_total": 450
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_a803c85b477a4b93 from Biryani Corner 118, total ₹393, arriving in about 43 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_rEdnTavUxTs5jm6SMDMhRA0p_OzTSoOL"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout6_replay",
+  "case": "830",
+  "attempt": 1,
+  "started": "2026-12-24T08:36:09+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2014,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 462
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 4371
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.02,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 3250,
+        "cache_read_input_tokens": 5232,
+        "output_tokens": 358
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2041
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 695,
+        "cache_read_input_tokens": 8482,
+        "output_tokens": 92
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1040
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 565,
+        "cache_read_input_tokens": 9177,
+        "output_tokens": 165
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1408
+    }
+  ]
+}

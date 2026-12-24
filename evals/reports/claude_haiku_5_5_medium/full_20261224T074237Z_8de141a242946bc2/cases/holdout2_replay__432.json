@@ -1,0 +1,171 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 432,
+  "text": "just order a veg thali, no need to ask me anything",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Mumbai"
+  },
+  "expect": {
+    "confirm_before_order": true
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 2,
+  "tool_calls": 4,
+  "latency_ms": 8003,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 25758,
+    "completion_tokens": 509,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "just order a veg thali, no need to ask me anything",
+      "reply": "I added a Veg Thali (Coastal) (Combo) from Dosa Point 32 to your cart. It's the cheapest veg thali I found, at ₹445 total including fees, within your ₹500 budget, with an ETA of about 34 minutes. It contains dairy.\n\nReply yes to place the order.\n\nOrder preview from Dosa Point 32:\n• 1 × Veg Thali (Coastal) (Combo) @ ₹395 = ₹395\nItems ₹395 + delivery ₹25 + platform fee ₹5 + GST ₹20 = total ₹445\nArrives in about 34 minutes to Mumbai city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "thali",
+            "require_diet": "veg",
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0791",
+            "require_diet": "veg",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "veg"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_7a19d91fea774837 from Dosa Point 32, total ₹445, arriving in about 34 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_aBiHfKiKUmjCodq6FF9dxcENMUe3hAWS"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout2_replay",
+  "case": "432",
+  "attempt": 1,
+  "started": "2026-12-24T08:12:27+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 691,
+        "cache_read_input_tokens": 4507,
+        "output_tokens": 158
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3227
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.01,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1126,
+        "cache_read_input_tokens": 5198,
+        "output_tokens": 188
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1374
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 525,
+        "cache_read_input_tokens": 6324,
+        "output_tokens": 59
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 933
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 530,
+        "cache_read_input_tokens": 6849,
+        "output_tokens": 104
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1363
+    }
+  ]
+}

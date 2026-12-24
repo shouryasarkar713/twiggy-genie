@@ -1,0 +1,188 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "id": "h-browse",
+  "kind": "browse then add",
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "tool_calls": 3,
+  "latency_ms": 11047,
+  "usage": {
+    "prompt_tokens": 30605,
+    "completion_tokens": 973,
+    "llm_calls": 5
+  },
+  "transcript": [
+    {
+      "user": "what dosa options do you have? don't add anything",
+      "reply": "Here are the vegetarian dosa options I found in Bengaluru. Nothing has been added to your cart.\n\n**Sweet Corner 85** (South Indian, rating 4.6, open now, about 15 to 30 min)\n- Masala Dosa (Large): ₹305 total\n- Mysore Masala Dosa (Regular): ₹305 total\n- Masala Dosa: ₹305 total\n- Masala Dosa (Regular): ₹377 total\n\n**Chaat Hub 1** (South Indian, rating 4.7, open now, about 31 to 46 min)\n- Masala Dosa (Combo): ₹392 total\n- Mysore Masala Dosa: ₹392 total\n- Mysore Masala Dosa (Large): ₹392 total\n- Masala Dosa (Special): ₹392 total\n\nTotals include fees and tax. Sweet Corner 85 is the cheaper and faster choice.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "dosa",
+            "require_diet": "veg",
+            "limit": 10,
+            "max_total": 900
+          }
+        }
+      ]
+    },
+    {
+      "user": "add the first one",
+      "reply": "I added the Masala Dosa (Large) from Sweet Corner 85 to your cart. It's a vegetarian dish with a spice level of 2, and it should arrive in about 17 minutes.\n\nPlease check the preview below and reply yes if you want me to place the order.\n\nOrder preview from Sweet Corner 85:\n• 1 × Masala Dosa (Large) @ ₹272 = ₹272\nItems ₹272 + delivery ₹14 + platform fee ₹5 + GST ₹14 = total ₹305\nArrives in about 17 minutes to Bengaluru city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D2118",
+            "require_diet": "veg",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "veg"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout2_scenarios_replay",
+  "case": "h-browse",
+  "attempt": 1,
+  "started": "2026-12-24T03:35:16+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1978,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 211
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2553
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.04,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1150,
+        "cache_read_input_tokens": 5196,
+        "output_tokens": 386
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1886
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2587,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 229
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2735
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.04,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 558,
+        "cache_read_input_tokens": 5805,
+        "output_tokens": 59
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1037
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 522,
+        "cache_read_input_tokens": 6363,
+        "output_tokens": 88
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1074
+    }
+  ]
+}

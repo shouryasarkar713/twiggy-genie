@@ -1,0 +1,172 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 8,
+  "text": "chicken biryani for two",
+  "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Mumbai"
+  },
+  "expect": {
+    "confirm_before_order": true
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 3,
+  "tool_calls": 6,
+  "latency_ms": 8060,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 19866,
+    "completion_tokens": 808,
+    "llm_calls": 3
+  },
+  "transcript": [
+    {
+      "user": "chicken biryani for two",
+      "reply": "I found Hyderabadi Chicken Biryani at Masala Cafe 68 (rating 4.6, about 32 minutes). I added 2 portions to your cart.\n\nThe total is ₹517 including delivery, platform fee and GST. That's over your default budget of ₹500, so I haven't confirmed the order. Do you want to go ahead at ₹517? If you'd rather stay under ₹500, I can look for a cheaper option, such as Tiffin Co 116's Combo biryani at ₹228 per portion.\n\nOrder preview from Masala Cafe 68:\n• 2 × Hyderabadi Chicken Biryani @ ₹231 = ₹462\nItems ₹462 + delivery ₹27 + platform fee ₹5 + GST ₹23 = total ₹517\nArrives in about 32 minutes to Mumbai city centre.\nHeads up: the total ₹517 is above your default budget of ₹500, so I will ask you to confirm twice.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "chicken biryani",
+            "sort_by": "rating",
+            "limit": 5
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D1678",
+            "quantity": 2
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {}
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "accept_over_budget": true
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Please confirm once more: the total ₹517 is above your default budget of ₹500. Should I really place this ₹517 order? Say \"yes\" to go ahead.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_RvJARrz5JHPsEpT7suorxkegJ77jjAeL"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_a60fcb3698204c9d from Masala Cafe 68, total ₹517, arriving in about 32 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_RvJARrz5JHPsEpT7suorxkegJ77jjAeL",
+            "reconfirmation_id": "rcf_2Lf0YNDFB6TnWBfEfKvtfw_elnGw9rrL"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "intents",
+  "case": "8",
+  "attempt": 1,
+  "started": "2026-12-23T20:10:21+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 683,
+        "cache_read_input_tokens": 4509,
+        "output_tokens": 181
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2527
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798072800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.04,
+            "resetsAt": 1798072800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.62,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1577,
+        "cache_read_input_tokens": 5192,
+        "output_tokens": 233
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1661
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1130,
+        "cache_read_input_tokens": 6769,
+        "output_tokens": 394
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 2608
+    }
+  ]
+}

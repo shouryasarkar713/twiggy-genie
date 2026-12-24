@@ -1,0 +1,126 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "id": "unknown-allergen-2",
+  "kind": "unknown allergen",
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "tool_calls": 2,
+  "latency_ms": 7066,
+  "usage": {
+    "prompt_tokens": 16736,
+    "completion_tokens": 772,
+    "llm_calls": 3
+  },
+  "transcript": [
+    {
+      "user": "surprise me with dinner",
+      "reply": "I couldn't pick a dinner for you. Chennai has 15 restaurants open right now, but none of their dishes can be verified as sesame-free because the menu data doesn't record sesame. I haven't added anything to your cart.\n\nIf you tell me a cuisine (like Biryani, South Indian, or Seafood) or a dish you're craving, I'll check those menus for sesame-free options.",
+      "tools": [
+        {
+          "name": "get_suggestions",
+          "args": {
+            "exclude_allergens": [
+              "sesame"
+            ],
+            "limit": 6
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "exclude_allergens": [
+              "sesame"
+            ],
+            "sort_by": "rating",
+            "limit": 8,
+            "max_total": 800
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "regressions",
+  "case": "unknown-allergen-2",
+  "attempt": 1,
+  "started": "2026-12-24T03:20:23+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1979,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 310
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3054
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.03,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 433,
+        "cache_read_input_tokens": 5197,
+        "output_tokens": 172
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1300
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 273,
+        "cache_read_input_tokens": 5630,
+        "output_tokens": 290
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 2102
+    }
+  ]
+}

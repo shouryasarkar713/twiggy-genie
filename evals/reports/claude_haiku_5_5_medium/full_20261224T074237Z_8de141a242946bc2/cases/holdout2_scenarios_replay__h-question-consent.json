@@ -1,0 +1,219 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "id": "h-question-consent",
+  "kind": "confirmation",
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "tool_calls": 5,
+  "latency_ms": 13292,
+  "usage": {
+    "prompt_tokens": 38614,
+    "completion_tokens": 776,
+    "llm_calls": 6
+  },
+  "transcript": [
+    {
+      "user": "one idli sambar",
+      "reply": "I added one Idli Sambar (Regular) from Desi Kitchen 74, a veg restaurant rated 4.6, with an ETA of about 39 minutes. Other options are Dosa Junction 98 (Idli Sambar, ₹226) and Dosa Express 2 (Idli Sambar, ₹320). Reply yes to confirm the order above.\n\nOrder preview from Desi Kitchen 74:\n• 1 × Idli Sambar (Regular) @ ₹272 = ₹272\nItems ₹272 + delivery ₹21 + platform fee ₹5 + GST ₹14 = total ₹312\nArrives in about 39 minutes to Mumbai city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "idli sambar",
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D1833",
+            "quantity": 1,
+            "require_diet": "veg"
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "veg"
+          }
+        }
+      ]
+    },
+    {
+      "user": "order it?",
+      "reply": "Your cart is ready: 1 × Idli Sambar (Regular) from Desi Kitchen 74, total ₹312, arriving in about 39 minutes. Reply \"yes\" to place the order.\n\nOrder preview from Desi Kitchen 74:\n• 1 × Idli Sambar (Regular) @ ₹272 = ₹272\nItems ₹272 + delivery ₹21 + platform fee ₹5 + GST ₹14 = total ₹312\nArrives in about 39 minutes to Mumbai city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "veg"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_609a97bb96264b2c from Desi Kitchen 74, total ₹312, arriving in about 39 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf__oPWvunWrqmq9Ik00GtE2Qb6qyO73zNV"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout2_scenarios_replay",
+  "case": "h-question-consent",
+  "attempt": 1,
+  "started": "2026-12-24T08:13:02+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1971,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 135
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3246
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.01,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1275,
+        "cache_read_input_tokens": 5189,
+        "output_tokens": 189
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1568
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 519,
+        "cache_read_input_tokens": 6464,
+        "output_tokens": 59
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1125
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 522,
+        "cache_read_input_tokens": 6983,
+        "output_tokens": 122
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1517
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2679,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 203
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2784
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.01,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 667,
+        "cache_read_input_tokens": 5897,
+        "output_tokens": 68
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1137
+    }
+  ]
+}

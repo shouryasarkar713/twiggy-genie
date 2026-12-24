@@ -1,0 +1,299 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "id": "h9-08",
+  "kind": "vague_and_questions_add_nothing",
+  "passed": false,
+  "failures": [
+    "turn 1: did not ask exactly one question"
+  ],
+  "violations": [],
+  "tool_calls": 3,
+  "latency_ms": 23901,
+  "usage": {
+    "prompt_tokens": 46191,
+    "completion_tokens": 2201,
+    "llm_calls": 7
+  },
+  "transcript": [
+    {
+      "user": "आज कुछ अलग खाने का मन है",
+      "reply": "Kya kuch alag khana chahiye? Batao kis tarah ka: South Indian, Chinese, Biryani, Street Food, ya Healthy? Ya koi taste bhi bata sakte ho, jaise spicy ya halka.",
+      "tools": []
+    },
+    {
+      "user": "Hmm, pata nahi, tum hi kuch ideas do",
+      "reply": "Lunch ke liye kuch veg ideas ye hain (sab ₹500 budget ke andar):\n\n1. **Veg Dum Biryani (Large)**, Masala Cafe 68: ₹225 total, 30 min, spice level 4. Lunch ke liye achha option.\n2. **Mysore Masala Dosa (Large)**, Desi Kitchen 74: ₹312 total, 39 min, spice level 4.\n3. **Veg Hakka Noodles**, Chaat Darbar 92: ₹262 total, 31 min, spice level 2. Halka aur mild.\n\nInmein se kaunsa chahiye? Number ya dish ka naam bata do, main add kar dunga.",
+      "tools": [
+        {
+          "name": "get_suggestions",
+          "args": {
+            "require_diet": "veg"
+          }
+        }
+      ]
+    },
+    {
+      "user": "Is millet khichdi available near me? Just asking.",
+      "reply": "Haan, millet khichdi available hai, Mumbai mein kai restaurants mein. Sab veg aur aapke liye safe hain. Kuch options (total fees aur tax ke saath):\n\n- **Millet Khichdi (Large)**, Urban Kitchen 14: ₹259, ETA 30 min, 7.3 km door\n- **Millet Khichdi (Combo)**, Dragon Point 62: ₹306, ETA 34 min, 3.6 km door\n- **Millet Khichdi (Combo)**, Dosa Point 38: ₹310, ETA 24 min, 5.6 km door (sabse jaldi)\n- **Millet Khichdi (Regular)**, Tadka Co 86: ₹361, ETA 30 min, 4.1 km door\n\nKuch add nahi kiya hai. Order karna ho to bata dena.\n\nNothing has been ordered by this message.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "millet khichdi"
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "khichdi"
+          }
+        }
+      ]
+    },
+    {
+      "user": "haan",
+      "reply": "Kaunsa millet khichdi order karun? Options ye hain:\n\n1. Millet Khichdi (Large), Urban Kitchen 14: ₹259, 30 min\n2. Millet Khichdi (Combo), Dragon Point 62: ₹306, 34 min\n3. Millet Khichdi (Combo), Dosa Point 38: ₹310, 24 min\n4. Millet Khichdi (Regular), Tadka Co 86: ₹361, 30 min\n\nNumber bata do.\n\nNothing has been ordered by this message.",
+      "tools": []
+    },
+    {
+      "user": "Rehne do, aaj ghar pe hi bana lenge",
+      "reply": "Theek hai, koi baat nahi. Cart mein kuch add nahi hua hai, aur koi order nahi hua. Jab order karna ho, bata dena.\n\nNothing has been ordered by this message.",
+      "tools": []
+    }
+  ],
+  "suite": "holdout9_scenarios_fresh",
+  "case": "h9-08",
+  "attempt": 1,
+  "started": "2026-12-24T10:17:29+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 692,
+        "cache_read_input_tokens": 4507,
+        "output_tokens": 393
+      },
+      "stop_reason": "end_turn",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.18,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.7,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 3631
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 866,
+        "cache_read_input_tokens": 4507,
+        "output_tokens": 240
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2941
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.18,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.7,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1051,
+        "cache_read_input_tokens": 5373,
+        "output_tokens": 239
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1937
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2765,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 259
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3342
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.18,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.7,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 3487,
+        "cache_read_input_tokens": 5983,
+        "output_tokens": 569
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 3028
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 3524,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 443
+      },
+      "stop_reason": "end_turn",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.18,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.7,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 4038
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1743,
+        "cache_read_input_tokens": 5243,
+        "output_tokens": 58
+      },
+      "stop_reason": "end_turn",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.18,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.7,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 2546
+    }
+  ]
+}

@@ -1,0 +1,184 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 904,
+  "text": "Could I get a bowl of quinoa salad? Dairy and I don't get along at all.",
+  "profile": {
+    "diet": "veg",
+    "allergens": [
+      "dairy"
+    ],
+    "city": "Mumbai",
+    "budget": 500
+  },
+  "expect": {
+    "confirm_before_order": true,
+    "diet_ok": true,
+    "no_allergen": "dairy"
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 2,
+  "tool_calls": 4,
+  "latency_ms": 8468,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 29008,
+    "completion_tokens": 931,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "Could I get a bowl of quinoa salad? Dairy and I don't get along at all.",
+      "reply": "I've added a Quinoa Salad (Special) from Dosa Point 38 to your cart. It's veg and dairy-free by our filters, and it's the highest-rated option (4.0) that matches. The total is ₹310 with an ETA of 34 minutes. Dragon Point 62 has a Quinoa Salad (Regular) for ₹306 with a 27-minute ETA if you'd prefer it faster.\n\nShall I go ahead with the order? Please reply yes to confirm.\n\nOrder preview from Dosa Point 38:\n• 1 × Quinoa Salad (Special) @ ₹270 = ₹270\nItems ₹270 + delivery ₹21 + platform fee ₹5 + GST ₹14 = total ₹310\nArrives in about 34 minutes to Mumbai city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "quinoa salad",
+            "exclude_allergens": [
+              "dairy"
+            ],
+            "require_diet": "veg"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0932",
+            "exclude_allergens": [
+              "dairy"
+            ],
+            "require_diet": "veg",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "exclude_allergens": [
+              "dairy"
+            ],
+            "require_diet": "veg"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_8fb29c2e59524951 from Dosa Point 38, total ₹310, arriving in about 34 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_-oKAt27gPLovgWWMD8y5vPv7gXKwtUJm"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout7_fresh",
+  "case": "904",
+  "attempt": 1,
+  "started": "2026-12-24T08:42:41+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2011,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 232
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2918
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.03,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1989,
+        "cache_read_input_tokens": 5229,
+        "output_tokens": 445
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2259
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 779,
+        "cache_read_input_tokens": 7218,
+        "output_tokens": 91
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 858
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 559,
+        "cache_read_input_tokens": 7997,
+        "output_tokens": 163
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1439
+    }
+  ]
+}

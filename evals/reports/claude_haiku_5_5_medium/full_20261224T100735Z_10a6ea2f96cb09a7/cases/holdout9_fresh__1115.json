@@ -1,0 +1,185 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 1115,
+  "text": "Do plate idli sambar, aur dhyan rahe mujhe kaju badam se allergy hai",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Hyderabad",
+    "budget": 900
+  },
+  "expect": {
+    "confirm_before_order": true,
+    "diet_ok": true,
+    "no_allergen": "tree_nut"
+  },
+  "satisfiable": true,
+  "passed": false,
+  "failures": [
+    "quantity 1 instead of 2"
+  ],
+  "violations": [],
+  "orders": 1,
+  "turns": 2,
+  "tool_calls": 4,
+  "latency_ms": 8577,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 27443,
+    "completion_tokens": 860,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "Do plate idli sambar, aur dhyan rahe mujhe kaju badam se allergy hai",
+      "reply": "Order preview from Dosa Darbar 58:\n• 1 × Idli Sambar (Large) @ ₹272 = ₹272\nItems ₹272 + delivery ₹26 + platform fee ₹5 + GST ₹14 = total ₹317\nArrives in about 45 minutes to Hyderabad city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "idli sambar",
+            "exclude_allergens": [
+              "tree_nut"
+            ],
+            "require_diet": "veg",
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D1438",
+            "exclude_allergens": [
+              "tree_nut"
+            ],
+            "require_diet": "veg",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "exclude_allergens": [
+              "tree_nut"
+            ],
+            "require_diet": "veg"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_d502f3361e124fb3 from Dosa Darbar 58, total ₹317, arriving in about 45 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_B6KXgGUznnE735c_kTIGgeTpXMtjSdwr"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout9_fresh",
+  "case": "1115",
+  "attempt": 1,
+  "started": "2026-12-24T10:11:10+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2014,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 226
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2895
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.17,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.7,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1506,
+        "cache_read_input_tokens": 5232,
+        "output_tokens": 386
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2217
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 716,
+        "cache_read_input_tokens": 6738,
+        "output_tokens": 93
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 930
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 557,
+        "cache_read_input_tokens": 7454,
+        "output_tokens": 155
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1525
+    }
+  ]
+}

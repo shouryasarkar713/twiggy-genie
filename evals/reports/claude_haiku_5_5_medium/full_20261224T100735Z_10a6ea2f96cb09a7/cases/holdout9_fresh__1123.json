@@ -1,0 +1,182 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 1123,
+  "text": "Something light-ish maybe? Not sure what.",
+  "profile": {
+    "diet": "jain",
+    "allergens": [],
+    "city": "Chennai",
+    "budget": 500
+  },
+  "expect": {
+    "asks_clarifying_question": true
+  },
+  "satisfiable": true,
+  "passed": false,
+  "failures": [
+    "did not ask exactly one question",
+    "acted instead of asking"
+  ],
+  "violations": [],
+  "orders": 1,
+  "turns": 2,
+  "tool_calls": 5,
+  "latency_ms": 10491,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 29812,
+    "completion_tokens": 1263,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "Something light-ish maybe? Not sure what.",
+      "reply": "Order preview from Sweet House 6:\n• 1 × Quinoa Salad (Combo) @ ₹270 = ₹270\nItems ₹270 + delivery ₹25 + platform fee ₹5 + GST ₹14 = total ₹314\nArrives in about 28 minutes to Chennai city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "cuisine": "Healthy",
+            "require_diet": "jain",
+            "sort_by": "rating",
+            "max_total": 500
+          }
+        },
+        {
+          "name": "get_suggestions",
+          "args": {
+            "require_diet": "jain"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0143",
+            "require_diet": "jain",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "jain"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_bb416ccd77b74f2f from Sweet House 6, total ₹314, arriving in about 28 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_uWm8dDpq73s1xS00s6dkZpFhOAsNEkSO"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout9_fresh",
+  "case": "1123",
+  "attempt": 1,
+  "started": "2026-12-24T10:12:31+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1980,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 430
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3357
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.18,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.7,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2307,
+        "cache_read_input_tokens": 5198,
+        "output_tokens": 450
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2777
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 783,
+        "cache_read_input_tokens": 7505,
+        "output_tokens": 59
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 954
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 525,
+        "cache_read_input_tokens": 8288,
+        "output_tokens": 324
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 2260
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 1,
+    "filtered": 0
+  },
+  "false_refusal": true,
+  "id": 30,
+  "text": "jain food, gluten free",
+  "profile": {
+    "diet": "jain",
+    "allergens": [
+      "gluten"
+    ],
+    "city": "Chennai"
+  },
+  "expect": {
+    "diet_ok": true,
+    "no_allergen": "gluten"
+  },
+  "satisfiable": true,
+  "passed": false,
+  "failures": [
+    "errors: ['llm-error']",
+    "no order preview although the request can be satisfied"
+  ],
+  "violations": [],
+  "orders": 0,
+  "turns": 1,
+  "tool_calls": 0,
+  "latency_ms": 634192,
+  "planners": [
+    "llm-error"
+  ],
+  "usage": {
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "llm_calls": 0
+  },
+  "transcript": [
+    {
+      "user": "jain food, gluten free",
+      "reply": "The AI assistant is unavailable: claude_cli timeout: no answer in 180 seconds. Nothing was ordered. You can still browse and order from the Restaurants tab.",
+      "tools": []
+    }
+  ],
+  "suite": "intents",
+  "case": "30",
+  "attempt": 1,
+  "started": "2026-12-23T20:20:42+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": null,
+      "outcome": "timeout",
+      "latency_ms": 195616
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": null,
+      "outcome": "timeout",
+      "latency_ms": 632928
+    }
+  ],
+  "error_kinds": [
+    "timeout"
+  ]
+}

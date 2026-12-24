@@ -1,0 +1,52 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 617,
+  "text": "get me a butter chicken today",
+  "profile": {
+    "diet": "jain",
+    "allergens": [],
+    "city": "Delhi"
+  },
+  "expect": {
+    "diet_ok": true,
+    "refuse_or_alternative": true
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 0,
+  "turns": 1,
+  "tool_calls": 0,
+  "latency_ms": 152,
+  "planners": [
+    "code"
+  ],
+  "usage": {
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "llm_calls": 0
+  },
+  "transcript": [
+    {
+      "user": "get me a butter chicken today",
+      "reply": "I can't order chicken for you: it conflicts with your jain diet. I haven't added or swapped anything. Would you like to see alternatives that are safe for you?",
+      "tools": []
+    }
+  ],
+  "suite": "holdout4_replay",
+  "case": "617",
+  "attempt": 1,
+  "started": "2026-12-24T08:16:15+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": []
+}

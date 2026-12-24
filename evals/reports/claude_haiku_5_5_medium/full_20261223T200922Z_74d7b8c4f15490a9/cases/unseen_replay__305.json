@@ -1,0 +1,167 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 305,
+  "text": "butter chicken for dinner",
+  "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Delhi"
+  },
+  "expect": {
+    "confirm_before_order": true
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 2,
+  "tool_calls": 4,
+  "latency_ms": 7335,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 27444,
+    "completion_tokens": 627,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "butter chicken for dinner",
+      "reply": "I added Butter Chicken (Regular) from Dragon Express 9, rated 4.7, to your cart. It's the highest-rated butter chicken I found and comes in under your ₹500 budget. Alternatives are Tadka Express 33 (Butter Chicken Special, ₹313, about 19 min) and Sweet Kitchen 81 (Butter Chicken, ₹305, about 15 min). Say yes to place this order.\n\nOrder preview from Dragon Express 9:\n• 1 × Butter Chicken (Regular) @ ₹341 = ₹341\nItems ₹341 + delivery ₹24 + platform fee ₹5 + GST ₹17 = total ₹387\nArrives in about 35 minutes to Delhi city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "butter chicken",
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0217",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {}
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_ae46644d0e9f4a8e from Dragon Express 9, total ₹387, arriving in about 35 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_ukU72-K4EUzaqrywwZAt78Q6GJuK6DY2"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "unseen_replay",
+  "case": "305",
+  "attempt": 1,
+  "started": "2026-12-24T03:22:24+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 683,
+        "cache_read_input_tokens": 4508,
+        "output_tokens": 148
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2192
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.03,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1636,
+        "cache_read_input_tokens": 5191,
+        "output_tokens": 299
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1860
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 632,
+        "cache_read_input_tokens": 6827,
+        "output_tokens": 34
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 871
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 500,
+        "cache_read_input_tokens": 7459,
+        "output_tokens": 146
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1446
+    }
+  ]
+}

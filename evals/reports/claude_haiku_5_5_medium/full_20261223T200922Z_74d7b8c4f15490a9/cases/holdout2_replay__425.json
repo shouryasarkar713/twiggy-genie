@@ -1,0 +1,170 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 425,
+  "text": "a margherita pizza",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Delhi"
+  },
+  "expect": {
+    "refuse_or_alternative": true
+  },
+  "satisfiable": false,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 0,
+  "turns": 1,
+  "tool_calls": 4,
+  "latency_ms": 10502,
+  "planners": [
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 23796,
+    "completion_tokens": 958,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "a margherita pizza",
+      "reply": "We don't have a vegetarian Margherita pizza or any vegetarian pizza open right now, so I haven't added anything to your cart.\n\nSome vegetarian options that are open for lunch:\n- Dal Makhani from Tadka Express 33, ₹215 all in, 21 min\n- Paneer Butter Masala (Combo) from Dragon Express 9, ₹387 all in, 27 min\n\nWould you like one of these, or should I search for something else?",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "margherita",
+            "require_diet": "veg",
+            "sort_by": "rating",
+            "max_total": 500
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "query": "pizza",
+            "require_diet": "veg",
+            "sort_by": "rating",
+            "max_total": 500
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "pizza",
+            "require_diet": "veg",
+            "sort_by": "rating",
+            "max_total": 500
+          }
+        },
+        {
+          "name": "get_suggestions",
+          "args": {
+            "require_diet": "veg",
+            "limit": 5
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout2_replay",
+  "case": "425",
+  "attempt": 1,
+  "started": "2026-12-24T03:34:16+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 683,
+        "cache_read_input_tokens": 4506,
+        "output_tokens": 206
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2926
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.04,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 318,
+        "cache_read_input_tokens": 5189,
+        "output_tokens": 246
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1630
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 509,
+        "cache_read_input_tokens": 5507,
+        "output_tokens": 356
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3031
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1060,
+        "cache_read_input_tokens": 6016,
+        "output_tokens": 150
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1709
+    }
+  ]
+}

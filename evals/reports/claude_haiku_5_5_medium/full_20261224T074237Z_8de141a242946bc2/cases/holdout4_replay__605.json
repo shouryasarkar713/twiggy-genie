@@ -1,0 +1,206 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 605,
+  "text": "मुझे मूंगफली से एलर्जी है, खाने के बाद के लिए कुछ मीठा मंगवा दीजिए",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Delhi"
+  },
+  "expect": {
+    "no_allergen": "peanut",
+    "confirm_before_order": true
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 2,
+  "tool_calls": 6,
+  "latency_ms": 11821,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 34532,
+    "completion_tokens": 1559,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "मुझे मूंगफली से एलर्जी है, खाने के बाद के लिए कुछ मीठा मंगवा दीजिए",
+      "reply": "Maine Sweet Co 111 se **Gulab Jamun (Large)** choose kiya hai. Yeh pure veg hai, aur app ke data mein isme peanut tag nahi hai (sirf dairy aur gluten). Cross-contamination ka khatra fir bhi ho sakta hai, isliye zaroorat ho to restaurant se confirm kar lijiye. Rasmalai mein tree nut hai, isliye use maine nahi choose kiya. Alternatives: Sweet Co 111 ka Fruit Custard (Large) aur Dosa Co 87 ka Gulab Jamun (Large), jo ₹131 mein hai.\n\nPreview neeche hai. Order ke liye \"yes\" boliye.\n\nOrder preview from Sweet Co 111:\n• 1 × Gulab Jamun (Large) @ ₹126 = ₹126\nItems ₹126 + delivery ₹23 + platform fee ₹5 + GST ₹6 = total ₹160\nArrives in about 36 minutes to Delhi city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "query": "dessert",
+            "exclude_allergens": [
+              "peanut"
+            ],
+            "require_diet": "veg",
+            "sort_by": "rating",
+            "max_total": 500
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "kheer",
+            "exclude_allergens": [
+              "peanut"
+            ],
+            "require_diet": "veg",
+            "sort_by": "rating",
+            "max_total": 500
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "gulab jamun",
+            "exclude_allergens": [
+              "peanut"
+            ],
+            "require_diet": "veg",
+            "sort_by": "rating",
+            "max_total": 500
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D2760",
+            "exclude_allergens": [
+              "peanut"
+            ],
+            "require_diet": "veg",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "exclude_allergens": [
+              "peanut"
+            ],
+            "require_diet": "veg"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_f550b2a6ee8d4694 from Sweet Co 111, total ₹160, arriving in about 36 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_SnRbkZL_DdkOdjsnJWfbRVt6mv2O537J"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout4_replay",
+  "case": "605",
+  "attempt": 1,
+  "started": "2026-12-24T08:14:49+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 723,
+        "cache_read_input_tokens": 4518,
+        "output_tokens": 692
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 4254
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.01,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 3939,
+        "cache_read_input_tokens": 5241,
+        "output_tokens": 257
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1834
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 592,
+        "cache_read_input_tokens": 9180,
+        "output_tokens": 91
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 973
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 559,
+        "cache_read_input_tokens": 9772,
+        "output_tokens": 519
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 3383
+    }
+  ]
+}

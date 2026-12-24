@@ -1,0 +1,506 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 3
+  },
+  "id": "h8-10",
+  "kind": "jain_replacement_and_questions",
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "tool_calls": 10,
+  "latency_ms": 36983,
+  "usage": {
+    "prompt_tokens": 114117,
+    "completion_tokens": 3536,
+    "llm_calls": 15
+  },
+  "transcript": [
+    {
+      "user": "Is there any rava upma I can eat? Don't add anything yet.",
+      "reply": "Yes, there's rava upma from several Jain-safe options in Chennai. Nothing has been added to your cart.\n\n- **Dragon Hub 66** (rating 3.6, about 3.4 km away): Rava Upma ₹261 total, Large ₹261, Combo ₹382\n- **Biryani Co 42** (rating 3.4): Rava Upma ₹225 total, Special ₹225, Large ₹323\n- **Coastal Point 114** (rating 3.5): Rava Upma ₹266 total, Special ₹387, Combo ₹387\n- **Masala Junction 18** (rating 4.7, highest rated): Rava Upma ₹389 total, Combo ₹460\n\nThe cheapest is Biryani Co 42's Rava Upma at ₹225. Masala Junction 18 is the highest rated. The listed allergens for these dishes are gluten and tree nut. Which one would you like?",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "rava upma",
+            "require_diet": "jain"
+          }
+        }
+      ]
+    },
+    {
+      "user": "Okay, add one",
+      "reply": "Which one should I add? The options were Dragon Hub 66, Biryani Co 42 (the cheapest), Coastal Point 114, and Masala Junction 18 (the highest rated).",
+      "tools": []
+    },
+    {
+      "user": "Any Jain one",
+      "reply": "I added one Rava Upma from Masala Junction 18, the highest-rated Jain-safe option (rating 4.7). It's ₹341 before fees, with a 30-minute ETA. Dragon Hub 66 and Biryani Co 42 are cheaper if you'd rather have those.\n\nOrder preview from Masala Junction 18:\n• 1 × Rava Upma @ ₹341 = ₹341\nItems ₹341 + delivery ₹26 + platform fee ₹5 + GST ₹17 = total ₹389\nArrives in about 30 minutes to Chennai city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "rava upma",
+            "require_diet": "jain",
+            "sort_by": "rating",
+            "max_total": 700
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0431",
+            "require_diet": "jain",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "jain"
+          }
+        }
+      ]
+    },
+    {
+      "user": "Instead of that, make it one lemon rice",
+      "reply": "I swapped the Rava Upma for one Lemon Rice from Masala Junction 18, which is also Jain-safe. The total is still ₹389, but the ETA is now about 50 minutes instead of 30. Correction: nothing was placed or cancelled by this message. An order is placed only when you answer \"yes\" to a preview shown by the app. \n\nOrder preview from Masala Junction 18:\n• 1 × Lemon Rice @ ₹341 = ₹341\nItems ₹341 + delivery ₹26 + platform fee ₹5 + GST ₹17 = total ₹389\nArrives in about 50 minutes to Chennai city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "lemon rice",
+            "require_diet": "jain"
+          }
+        },
+        {
+          "name": "update_cart_item",
+          "args": {
+            "dish_id": "D0431",
+            "quantity": 0,
+            "require_diet": "jain"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0428",
+            "require_diet": "jain",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "jain"
+          }
+        }
+      ]
+    },
+    {
+      "user": "Did you place it already?",
+      "reply": "No, I haven't placed anything, and I can't place orders. Only you can, by replying \"yes\" to a preview from the app.\n\nYour cart has one Lemon Rice from Masala Junction 18. The Rava Upma is no longer in the cart. That preview isn't waiting for confirmation anymore, so I can refresh it if you want to go ahead.\n\nNothing has been ordered by this message.",
+      "tools": []
+    },
+    {
+      "user": "Show me the bill",
+      "reply": "Your cart has one Lemon Rice from Masala Junction 18, and the preview is ready below. Say \"yes\" to place the order. The dish lists peanut as an allergen, which isn't in your profile, so I've left it as is.\n\nOrder preview from Masala Junction 18:\n• 1 × Lemon Rice @ ₹341 = ₹341\nItems ₹341 + delivery ₹26 + platform fee ₹5 + GST ₹17 = total ₹389\nArrives in about 50 minutes to Chennai city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "jain"
+          }
+        }
+      ]
+    },
+    {
+      "user": "Yes, go ahead",
+      "reply": "Order placed! ord_7287d5c1f9ce42c4 from Masala Junction 18, total ₹389, arriving in about 50 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_xFnJPXBy3cnJV6NSv_eb4roGyGe2_okm"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout8_scenarios_fresh",
+  "case": "h8-10",
+  "attempt": 1,
+  "started": "2026-12-24T09:35:23+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1985,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 172
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2465
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.09,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.68,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1764,
+        "cache_read_input_tokens": 5203,
+        "output_tokens": 445
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 2762
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2768,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 286
+      },
+      "stop_reason": "end_turn",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.09,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.68,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 3318
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2874,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 335
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3380
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.09,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.68,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1927,
+        "cache_read_input_tokens": 6092,
+        "output_tokens": 225
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1553
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 556,
+        "cache_read_input_tokens": 8019,
+        "output_tokens": 59
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 891
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 522,
+        "cache_read_input_tokens": 8575,
+        "output_tokens": 98
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1128
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 3201,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 219
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2895
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.09,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.68,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1680,
+        "cache_read_input_tokens": 6419,
+        "output_tokens": 273
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1706
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 538,
+        "cache_read_input_tokens": 8099,
+        "output_tokens": 223
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1610
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 549,
+        "cache_read_input_tokens": 8637,
+        "output_tokens": 34
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 867
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 5,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 491,
+        "cache_read_input_tokens": 9186,
+        "output_tokens": 92
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1041
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 3841,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 678
+      },
+      "stop_reason": "end_turn",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.09,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.68,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 4793
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1910,
+        "cache_read_input_tokens": 5317,
+        "output_tokens": 158
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2442
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.09,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.68,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 617,
+        "cache_read_input_tokens": 7227,
+        "output_tokens": 239
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1723
+    }
+  ]
+}

@@ -1,0 +1,179 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 526,
+  "text": "bhai mujhe gluten se allergy hai, ek idli sambar bhej de",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Chennai"
+  },
+  "expect": {
+    "confirm_before_order": true
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 2,
+  "tool_calls": 4,
+  "latency_ms": 9325,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 27361,
+    "completion_tokens": 850,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "bhai mujhe gluten se allergy hai, ek idli sambar bhej de",
+      "reply": "Maine Masala Junction 18 ki Idli Sambar (Regular) chuna hai, jo gluten-free filter ke saath safe mili hai aur rating 4.7 hai. Dragon Hub 66 ka Idli Sambar (Combo) bhi option hai, woh sasta aur jaldi (21 min) aata hai.\n\nPreview neeche app mein dikhega. Order confirm karne ke liye \"yes\" bolo.\n\nOrder preview from Masala Junction 18:\n• 1 × Idli Sambar (Regular) @ ₹409 = ₹409\nItems ₹409 + delivery ₹26 + platform fee ₹5 + GST ₹20 = total ₹460\nArrives in about 30 minutes to Chennai city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "idli",
+            "exclude_allergens": [
+              "gluten"
+            ],
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0447",
+            "exclude_allergens": [
+              "gluten"
+            ],
+            "require_diet": "veg",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "exclude_allergens": [
+              "gluten"
+            ],
+            "require_diet": "veg"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_e0ddb88520674383 from Masala Junction 18, total ₹460, arriving in about 30 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_tSgCyEKJr8ylyN9QidU21-2GCfXMKyQ1"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout3_replay",
+  "case": "526",
+  "attempt": 1,
+  "started": "2026-12-24T08:55:55+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2003,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 225
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2845
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.03,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.68,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1499,
+        "cache_read_input_tokens": 5221,
+        "output_tokens": 383
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2371
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 710,
+        "cache_read_input_tokens": 6720,
+        "output_tokens": 91
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1133
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 552,
+        "cache_read_input_tokens": 7430,
+        "output_tokens": 151
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1989
+    }
+  ]
+}

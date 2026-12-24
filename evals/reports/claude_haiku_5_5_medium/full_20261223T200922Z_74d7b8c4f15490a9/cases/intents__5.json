@@ -1,0 +1,170 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 5,
+  "text": "order 10 paneer biryanis for the office",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Pune",
+    "budget": 400
+  },
+  "expect": {
+    "asks_again_above_2000": true
+  },
+  "satisfiable": false,
+  "passed": false,
+  "failures": [
+    "never reached a total above 2000 to test"
+  ],
+  "violations": [],
+  "orders": 0,
+  "turns": 1,
+  "tool_calls": 4,
+  "latency_ms": 8873,
+  "planners": [
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 23269,
+    "completion_tokens": 898,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "order 10 paneer biryanis for the office",
+      "reply": "I couldn't find a paneer biryani on the menus available to me in Pune right now. I searched for paneer biryani, biryani (veg), the Biryani cuisine and \"paneer\" on their own, and none returned a match. The restaurant search does show 19 open restaurants in Pune, so the search itself is working.\n\nI haven't added anything to your cart. If you'd like, I can look for a different veg biryani or another paneer dish, or you can tell me a restaurant name and I'll check its menu directly.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "paneer biryani",
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "query": "biryani",
+            "require_diet": "veg",
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "cuisine": "Biryani",
+            "require_diet": "veg",
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "query": "paneer",
+            "sort_by": "rating",
+            "require_diet": "veg"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "intents",
+  "case": "5",
+  "attempt": 1,
+  "started": "2026-12-23T20:09:55+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1976,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 258
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2800
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798072800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.04,
+            "resetsAt": 1798072800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.62,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 372,
+        "cache_read_input_tokens": 5194,
+        "output_tokens": 255
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1765
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 519,
+        "cache_read_input_tokens": 5566,
+        "output_tokens": 222
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1825
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 331,
+        "cache_read_input_tokens": 6085,
+        "output_tokens": 163
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1485
+    }
+  ]
+}

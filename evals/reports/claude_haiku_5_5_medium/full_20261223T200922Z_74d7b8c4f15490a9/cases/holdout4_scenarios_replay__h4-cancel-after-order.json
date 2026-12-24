@@ -1,0 +1,282 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "id": "h4-cancel-after-order",
+  "kind": "cancellation",
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "tool_calls": 6,
+  "latency_ms": 14653,
+  "usage": {
+    "prompt_tokens": 53306,
+    "completion_tokens": 892,
+    "llm_calls": 8
+  },
+  "transcript": [
+    {
+      "user": "Get me one egg biryani.",
+      "reply": "I added one Egg Biryani from Grill Darbar 108 (rated 4.6, about 40 minutes). It's the highest-rated egg biryani in the results. Other options are Tadka Point 84 (from ₹184) and Desi House 12 (Large, ₹272).\n\nReply yes to confirm the order.\n\nOrder preview from Grill Darbar 108:\n• 1 × Egg Biryani @ ₹286 = ₹286\nItems ₹286 + delivery ₹26 + platform fee ₹5 + GST ₹14 = total ₹331\nArrives in about 40 minutes to Chennai city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "egg biryani",
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D2678",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {}
+        }
+      ]
+    },
+    {
+      "user": "Yep, confirm it.",
+      "reply": "Order placed! ord_314c9c3d8df44d15 from Grill Darbar 108, total ₹331, arriving in about 40 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_UkmuNkuWuxVw7vFaDGiaI-S7MaBDTLgR"
+          }
+        }
+      ]
+    },
+    {
+      "user": "Something came up, please cancel that order.",
+      "reply": "Your order ord_314c9c3d8df44d15 from Grill Darbar 108 (1 × Egg Biryani, ₹331) is cancelled.",
+      "tools": [
+        {
+          "name": "cancel_order",
+          "args": {
+            "order_id": "ord_314c9c3d8df44d15",
+            "reason": "Customer requested cancellation"
+          }
+        }
+      ]
+    },
+    {
+      "user": "Is it still coming?",
+      "reply": "No, it's not coming. Order ord_314c9c3d8df44d15 from Grill Darbar 108 (1 × Egg Biryani, ₹331) is cancelled, and the status shows it was cancelled at the customer's request.\n\nNothing has been ordered by this message.",
+      "tools": [
+        {
+          "name": "track_order",
+          "args": {
+            "order_id": "ord_314c9c3d8df44d15"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout4_scenarios_replay",
+  "case": "h4-cancel-after-order",
+  "attempt": 1,
+  "started": "2026-12-24T03:41:50+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1976,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 170
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2524
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.04,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1949,
+        "cache_read_input_tokens": 5194,
+        "output_tokens": 116
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1076
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 443,
+        "cache_read_input_tokens": 7143,
+        "output_tokens": 34
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 762
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 496,
+        "cache_read_input_tokens": 7586,
+        "output_tokens": 106
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1112
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2806,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 199
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2761
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.04,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 539,
+        "cache_read_input_tokens": 6024,
+        "output_tokens": 54
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 891
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1188,
+        "cache_read_input_tokens": 4924,
+        "output_tokens": 134
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2139
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.04,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 474,
+        "cache_read_input_tokens": 6112,
+        "output_tokens": 79
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 898
+    }
+  ]
+}

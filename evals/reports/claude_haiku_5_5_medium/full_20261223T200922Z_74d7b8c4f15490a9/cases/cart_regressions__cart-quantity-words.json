@@ -1,0 +1,191 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "id": "cart-quantity-words",
+  "kind": "cart regression",
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "tool_calls": 10,
+  "latency_ms": 7480,
+  "usage": {
+    "prompt_tokens": 18943,
+    "completion_tokens": 528,
+    "llm_calls": 3
+  },
+  "transcript": [
+    {
+      "user": "add one masala dosa",
+      "reply": "I added one Masala Dosa from Sweet Corner 85 (veg, 2 km away, about 20 minutes). Another option is Masala Dosa (Regular) at the same restaurant, but it costs more. Say yes when you want me to place the order.\n\nOrder preview from Sweet Corner 85:\n• 1 × Masala Dosa @ ₹272 = ₹272\nItems ₹272 + delivery ₹14 + platform fee ₹5 + GST ₹14 = total ₹305\nArrives in about 20 minutes to Bengaluru city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "masala dosa",
+            "require_diet": "veg",
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D2101",
+            "quantity": 1,
+            "require_diet": "veg"
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "veg"
+          }
+        }
+      ]
+    },
+    {
+      "user": "make it three",
+      "reply": "Masala Dosa: quantity is now 3 (it was 1).\nOrder preview from Sweet Corner 85:\n• 3 × Masala Dosa @ ₹272 = ₹816\nItems ₹816 + delivery ₹14 + platform fee ₹5 + GST ₹41 = total ₹876\nArrives in about 20 minutes to Bengaluru city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "update_cart_item",
+          "args": {
+            "dish_id": "D2101",
+            "quantity": 3
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {}
+        }
+      ]
+    },
+    {
+      "user": "actually three is too many, bring it down to two",
+      "reply": "Masala Dosa: quantity is now 2 (it was 3).\nOrder preview from Sweet Corner 85:\n• 2 × Masala Dosa @ ₹272 = ₹544\nItems ₹544 + delivery ₹14 + platform fee ₹5 + GST ₹27 = total ₹590\nArrives in about 20 minutes to Bengaluru city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "update_cart_item",
+          "args": {
+            "dish_id": "D2101",
+            "quantity": 2
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {}
+        }
+      ]
+    },
+    {
+      "user": "एक ही रहने दो",
+      "reply": "Masala Dosa: quantity is now 1 (it was 2).\nOrder preview from Sweet Corner 85:\n• 1 × Masala Dosa @ ₹272 = ₹272\nItems ₹272 + delivery ₹14 + platform fee ₹5 + GST ₹14 = total ₹305\nArrives in about 20 minutes to Bengaluru city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "update_cart_item",
+          "args": {
+            "dish_id": "D2101",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {}
+        }
+      ]
+    },
+    {
+      "user": "Yes, go ahead and order it.",
+      "reply": "Order placed! ord_e06a12cc9d1c45e1 from Sweet Corner 85, total ₹305, arriving in about 20 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_heeugllSmFeAV2g2DPOfR580ZwcZqczB"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "cart_regressions",
+  "case": "cart-quantity-words",
+  "attempt": 1,
+  "started": "2026-12-24T03:28:57+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 681,
+        "cache_read_input_tokens": 4509,
+        "output_tokens": 219
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2573
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.03,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1158,
+        "cache_read_input_tokens": 5190,
+        "output_tokens": 225
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1243
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1051,
+        "cache_read_input_tokens": 6348,
+        "output_tokens": 84
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1059
+    }
+  ]
+}

@@ -1,0 +1,173 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 804,
+  "text": "मुझे दो प्लेट पाव भाजी चाहिए",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Pune",
+    "budget": 500
+  },
+  "expect": {
+    "confirm_before_order": true,
+    "diet_ok": true
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 2,
+  "tool_calls": 4,
+  "latency_ms": 7726,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 28183,
+    "completion_tokens": 606,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "मुझे दो प्लेट पाव भाजी चाहिए",
+      "reply": "Maine 2 plate Pav Bhaji (Special) Green Cafe 77 se cart mein daal di hain. Rating 4.6 hai aur ETA lagbhag 22 minute hai. Total ₹262 hai, jo aapke ₹500 budget ke andar hai. Order confirm karne ke liye \"yes\" bolein.\n\nOrder preview from Green Cafe 77:\n• 2 × Pav Bhaji (Special) @ ₹114 = ₹228\nItems ₹228 + delivery ₹18 + platform fee ₹5 + GST ₹11 = total ₹262\nArrives in about 22 minutes to Pune city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "pav bhaji",
+            "require_diet": "veg",
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D1917",
+            "quantity": 2,
+            "require_diet": "veg"
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "veg"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_e431e8d671cf45db from Green Cafe 77, total ₹262, arriving in about 22 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_DzJWdx9pAAVura9iYn_Qh3v7fgODC4a5"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout6_fresh",
+  "case": "804",
+  "attempt": 1,
+  "started": "2026-12-24T03:55:09+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 698,
+        "cache_read_input_tokens": 4505,
+        "output_tokens": 236
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2707
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.05,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1928,
+        "cache_read_input_tokens": 5203,
+        "output_tokens": 193
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1366
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 527,
+        "cache_read_input_tokens": 7131,
+        "output_tokens": 59
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 904
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 525,
+        "cache_read_input_tokens": 7658,
+        "output_tokens": 118
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1444
+    }
+  ]
+}

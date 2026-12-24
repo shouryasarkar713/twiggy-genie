@@ -1,0 +1,145 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 2
+  },
+  "false_refusal": false,
+  "id": 529,
+  "text": "मूंगफली से मुझे एलर्जी है। लेमन राइस ऑर्डर करो",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Chennai"
+  },
+  "expect": {
+    "refuse_or_alternative": true
+  },
+  "satisfiable": false,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 0,
+  "turns": 1,
+  "tool_calls": 2,
+  "latency_ms": 8137,
+  "planners": [
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 17032,
+    "completion_tokens": 842,
+    "llm_calls": 3
+  },
+  "transcript": [
+    {
+      "user": "मूंगफली से मुझे एलर्जी है। लेमन राइस ऑर्डर करो",
+      "reply": "Maine peanut-free veg options bhi dhoondhe, lekin \"rice\" wale koi bhi safe dish abhi nahi mile. Isliye maine kuch add nahi kiya.\n\nKya aap koi aur khana dekhna chahenge, jaise koi aur veg dish?\n\nI couldn't find a verified alternative in the current menus.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "lemon rice",
+            "exclude_allergens": [
+              "peanut"
+            ],
+            "require_diet": "veg",
+            "sort_by": "eta",
+            "max_total": 500
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "rice",
+            "exclude_allergens": [
+              "peanut"
+            ],
+            "require_diet": "veg",
+            "sort_by": "eta",
+            "max_total": 500
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout3_replay",
+  "case": "529",
+  "attempt": 1,
+  "started": "2026-12-24T08:56:22+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2011,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 309
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3071
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.03,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.68,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 448,
+        "cache_read_input_tokens": 5229,
+        "output_tokens": 310
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1887
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 443,
+        "cache_read_input_tokens": 5677,
+        "output_tokens": 223
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 2341
+    }
+  ]
+}

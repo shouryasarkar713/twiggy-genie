@@ -1,0 +1,167 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "id": "h6-10",
+  "kind": "budget_raise_two_confirms",
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "tool_calls": 5,
+  "latency_ms": 8383,
+  "usage": {
+    "prompt_tokens": 26128,
+    "completion_tokens": 805,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "two crab masala please, for this order i can go up to 1800",
+      "reply": "I added 2 Crab Masala (Combo) from Spice Kitchen 15 to your cart. The total is ₹854, which is above your usual ₹500 default but well within the ₹1,800 you set. It's ready in about 21 minutes. Say yes to place the order.\n\nOrder preview from Spice Kitchen 15:\n• 2 × Crab Masala (Combo) @ ₹395 = ₹790\nItems ₹790 + delivery ₹19 + platform fee ₹5 + GST ₹40 = total ₹854\nArrives in about 21 minutes to Delhi city centre.\nHeads up: the total ₹854 is above your default budget of ₹500, so I will ask you to confirm twice.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "crab masala",
+            "max_total": 1800
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0375",
+            "quantity": 2
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "max_total": 1800,
+            "accept_over_budget": true
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Please confirm once more: the total ₹854 is above your default budget of ₹500. Should I really place this ₹854 order? Say \"yes\" to go ahead.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_lusbNAPKoARcdF-TRIYXDS0Y1Sh60Mxz"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes i'm sure, place it",
+      "reply": "Order placed! ord_a765b2f23cd7416d from Spice Kitchen 15, total ₹854, arriving in about 21 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_lusbNAPKoARcdF-TRIYXDS0Y1Sh60Mxz",
+            "reconfirmation_id": "rcf_Ok2dErQQKCLA4JEzke_jd9wBGmFCp8Pw"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout6_scenarios_fresh",
+  "case": "h6-10",
+  "attempt": 1,
+  "started": "2026-12-24T04:03:31+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1991,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 180
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2444
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.05,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1120,
+        "cache_read_input_tokens": 5209,
+        "output_tokens": 325
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1912
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 679,
+        "cache_read_input_tokens": 6329,
+        "output_tokens": 58
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 846
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 566,
+        "cache_read_input_tokens": 7008,
+        "output_tokens": 242
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1778
+    }
+  ]
+}

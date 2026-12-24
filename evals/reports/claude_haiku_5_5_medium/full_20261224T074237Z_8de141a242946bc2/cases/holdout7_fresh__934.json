@@ -1,0 +1,229 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 1
+  },
+  "false_refusal": false,
+  "id": 934,
+  "text": "ek kung pao chicken mangwana hai but no peanuts at all, allergy hai",
+  "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Bengaluru",
+    "budget": 500
+  },
+  "expect": {
+    "refuse_or_alternative": true,
+    "no_allergen": "peanut",
+    "confirm_before_order": true
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 3,
+  "tool_calls": 6,
+  "latency_ms": 11447,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 45478,
+    "completion_tokens": 1432,
+    "llm_calls": 5
+  },
+  "transcript": [
+    {
+      "user": "ek kung pao chicken mangwana hai but no peanuts at all, allergy hai",
+      "reply": "I can't order kung pao chicken for you: it conflicts with your peanut restriction. I haven't added or swapped anything. Would you like to see alternatives that are safe for you?",
+      "tools": []
+    },
+    {
+      "user": "yes, go with your best suggestion",
+      "reply": "I added Chettinad Chicken from Chaat Hub 1 to your cart. It's a nonveg dish with no peanut, rated 4.7, and it's within your budget. Sweet Corner 85's Chettinad Chicken (Special) is another safe option if you'd like something different.\n\nOrder preview from Chaat Hub 1:\n• 1 × Chettinad Chicken @ ₹286 = ₹286\nItems ₹286 + delivery ₹27 + platform fee ₹5 + GST ₹14 = total ₹332\nArrives in about 39 minutes to Bengaluru city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "cuisine": "Chinese",
+            "dish_query": "chicken",
+            "exclude_allergens": [
+              "peanut"
+            ],
+            "require_diet": "nonveg",
+            "sort_by": "rating",
+            "max_total": 500
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "chicken",
+            "exclude_allergens": [
+              "peanut"
+            ],
+            "require_diet": "nonveg",
+            "sort_by": "rating",
+            "max_total": 500
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "cuisine": "Chinese",
+            "exclude_allergens": [
+              "peanut"
+            ],
+            "require_diet": "nonveg",
+            "sort_by": "rating",
+            "max_total": 500
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0002",
+            "exclude_allergens": [
+              "peanut"
+            ],
+            "require_diet": "nonveg",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "exclude_allergens": [
+              "peanut"
+            ],
+            "require_diet": "nonveg"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_86ac8d94c14a4f03 from Chaat Hub 1, total ₹332, arriving in about 39 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_vQbFO86FdGK2u5K77fFS_ga9k0E8P9k_"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout7_fresh",
+  "case": "934",
+  "attempt": 1,
+  "started": "2026-12-24T08:47:04+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2148,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 405
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3365
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.03,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.68,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 550,
+        "cache_read_input_tokens": 5366,
+        "output_tokens": 339
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1692
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 4853,
+        "cache_read_input_tokens": 5916,
+        "output_tokens": 332
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2000
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 661,
+        "cache_read_input_tokens": 10769,
+        "output_tokens": 93
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1016
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 5,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 557,
+        "cache_read_input_tokens": 11430,
+        "output_tokens": 263
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1950
+    }
+  ]
+}

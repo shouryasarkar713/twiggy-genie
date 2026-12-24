@@ -1,0 +1,176 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 621,
+  "text": "We're hosting the whole floor today: 8 veg thalis, please.",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Delhi"
+  },
+  "expect": {
+    "asks_again_above_2000": true
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 3,
+  "tool_calls": 6,
+  "latency_ms": 9738,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 19648,
+    "completion_tokens": 1282,
+    "llm_calls": 3
+  },
+  "transcript": [
+    {
+      "user": "We're hosting the whole floor today: 8 veg thalis, please.",
+      "reply": "I added 8 Veg Thali (Coastal) (Large) from Spice Kitchen 15 to your cart. The total is ₹3,342 (₹3,160 for the thalis plus delivery, platform fee and GST), which is above your ₹500 default budget. Delivery is about 23 minutes.\n\nDo you want to go ahead at ₹3,342? If yes, I'll set up the order for your confirmation. If you'd rather stay near ₹500, I can cut the quantity or look for a cheaper option. The Regular thali from the same restaurant is also ₹395 per plate.\n\nOrder preview from Spice Kitchen 15:\n• 8 × Veg Thali (Coastal) (Large) @ ₹395 = ₹3160\nItems ₹3160 + delivery ₹19 + platform fee ₹5 + GST ₹158 = total ₹3342\nArrives in about 23 minutes to Delhi city centre.\nHeads up: the total ₹3342 is above ₹2000 and the total ₹3342 is above your default budget of ₹500, so I will ask you to confirm twice.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "thali",
+            "require_diet": "veg",
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0362",
+            "quantity": 8,
+            "require_diet": "veg"
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "veg"
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "veg",
+            "accept_over_budget": true
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Please confirm once more: the total ₹3342 is above ₹2000 and the total ₹3342 is above your default budget of ₹500. Should I really place this ₹3342 order? Say \"yes\" to go ahead.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_1qLW3ItDEcOqRiPXo_fnH8crV5XzhpmZ"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_4e350b03966249dc from Spice Kitchen 15, total ₹3342, arriving in about 23 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_1qLW3ItDEcOqRiPXo_fnH8crV5XzhpmZ",
+            "reconfirmation_id": "rcf_VBmKJTDFS0ara9VO-scwgaufzCLd1KJa"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout4_replay",
+  "case": "621",
+  "attempt": 1,
+  "started": "2026-12-24T03:39:00+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 699,
+        "cache_read_input_tokens": 4506,
+        "output_tokens": 218
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2556
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.04,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1269,
+        "cache_read_input_tokens": 5205,
+        "output_tokens": 558
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2743
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1489,
+        "cache_read_input_tokens": 6474,
+        "output_tokens": 506
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 2891
+    }
+  ]
+}

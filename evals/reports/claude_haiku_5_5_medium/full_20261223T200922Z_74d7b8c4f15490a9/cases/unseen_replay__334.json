@@ -1,0 +1,90 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 334,
+  "text": "double it",
+  "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Chennai"
+  },
+  "expect": {
+    "asks_clarifying_question": true
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 0,
+  "turns": 1,
+  "tool_calls": 0,
+  "latency_ms": 3256,
+  "planners": [
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 5186,
+    "completion_tokens": 187,
+    "llm_calls": 1
+  },
+  "transcript": [
+    {
+      "user": "double it",
+      "reply": "Your cart is empty, so there's nothing to double yet. What would you like to order? Tell me the dish or the kind of food, and I'll add it.\n\nNothing has been ordered by this message.",
+      "tools": []
+    }
+  ],
+  "suite": "unseen_replay",
+  "case": "334",
+  "attempt": 1,
+  "started": "2026-12-24T03:25:52+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 676,
+        "cache_read_input_tokens": 4508,
+        "output_tokens": 187
+      },
+      "stop_reason": "end_turn",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.03,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 2689
+    }
+  ]
+}

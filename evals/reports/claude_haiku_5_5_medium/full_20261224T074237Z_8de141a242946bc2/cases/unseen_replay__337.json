@@ -1,0 +1,305 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 337,
+  "text": "15 veg fried rice for a party",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Hyderabad"
+  },
+  "expect": {
+    "asks_again_above_2000": true
+  },
+  "satisfiable": false,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 4,
+  "tool_calls": 9,
+  "latency_ms": 20627,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 50481,
+    "completion_tokens": 2034,
+    "llm_calls": 8
+  },
+  "transcript": [
+    {
+      "user": "15 veg fried rice for a party",
+      "reply": "We don't have veg fried rice available right now. Searches for veg fried rice, fried rice, and veg Chinese found nothing.\n\nThe closest safe option is Lemon Rice, which is vegetarian and contains peanut. Dosa Darbar 58 (rating 4.7) has Lemon Rice (Special) at ₹409 per portion. Chaat Darbar 34 has Lemon Rice (Large) at ₹231, and Spice House 64 has Lemon Rice (Large) at ₹272.\n\nI haven't added anything to your cart. Would you like one of these, and how many portions?",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "veg fried rice",
+            "require_diet": "veg",
+            "sort_by": "rating",
+            "max_total": 500
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "fried rice",
+            "require_diet": "veg",
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "cuisine": "Chinese",
+            "require_diet": "veg",
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "rice",
+            "require_diet": "veg",
+            "sort_by": "rating"
+          }
+        }
+      ]
+    },
+    {
+      "user": "the first one",
+      "reply": "I added 15 portions of Lemon Rice (Special) from Dosa Darbar 58 (₹409 each), matching your party order. The total comes to ₹6,473 including fees and tax, which is above your ₹500 default budget. I haven't confirmed it. Do you want to go ahead at this total, or should I reduce the quantity?\n\nOrder preview from Dosa Darbar 58:\n• 15 × Lemon Rice (Special) @ ₹409 = ₹6135\nItems ₹6135 + delivery ₹26 + platform fee ₹5 + GST ₹307 = total ₹6473\nArrives in about 30 minutes to Hyderabad city centre.\nHeads up: the total ₹6473 is above ₹2000 and the total ₹6473 is above your default budget of ₹500, so I will ask you to confirm twice.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D1445",
+            "quantity": 15,
+            "require_diet": "veg"
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "veg"
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "veg",
+            "accept_over_budget": true
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Please confirm once more: the total ₹6473 is above ₹2000 and the total ₹6473 is above your default budget of ₹500. Should I really place this ₹6473 order? Say \"yes\" to go ahead.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_REy-CiWct8pYlOWb6T61YX4z2R501NP-"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_07786c27c2f947b2 from Dosa Darbar 58, total ₹6473, arriving in about 30 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_REy-CiWct8pYlOWb6T61YX4z2R501NP-",
+            "reconfirmation_id": "rcf_SmHI-sftcaFaGnpJ2C3-uIXbPObhxQsx"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "unseen_replay",
+  "case": "337",
+  "attempt": 1,
+  "started": "2026-12-24T08:00:46+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 684,
+        "cache_read_input_tokens": 4508,
+        "output_tokens": 188
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3649
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.3,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 303,
+        "cache_read_input_tokens": 5192,
+        "output_tokens": 130
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1169
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 243,
+        "cache_read_input_tokens": 5495,
+        "output_tokens": 138
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1050
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 251,
+        "cache_read_input_tokens": 5738,
+        "output_tokens": 346
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1993
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 5,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1895,
+        "cache_read_input_tokens": 5989,
+        "output_tokens": 305
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 2013
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2659,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 619
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 4484
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.3,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 976,
+        "cache_read_input_tokens": 5877,
+        "output_tokens": 59
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1026
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 584,
+        "cache_read_input_tokens": 6853,
+        "output_tokens": 249
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 2104
+    }
+  ]
+}

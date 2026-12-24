@@ -1,0 +1,266 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "id": "h5-14",
+  "kind": "suggest-then-pick",
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "tool_calls": 6,
+  "latency_ms": 14928,
+  "usage": {
+    "prompt_tokens": 41991,
+    "completion_tokens": 864,
+    "llm_calls": 7
+  },
+  "transcript": [
+    {
+      "user": "what can you suggest for a jain lunch? just suggest, dont add",
+      "reply": "Here are some Jain lunch options for you (nothing added to your cart):\n\n- **Millet Khichdi (Combo)** from Dosa Point 38: ₹310 all in, about 24 min, mild spice.\n- **Lemon Rice (Regular)** from Desi Kitchen 74: ₹312 all in, about 39 min, contains peanut.\n- **Quinoa Salad (Special)** from Dosa Point 38: ₹310 all in, about 34 min, contains tree nut.\n\nThe Millet Khichdi is the best fit for a light lunch. Tell me which one you'd like and I'll add it.",
+      "tools": [
+        {
+          "name": "get_suggestions",
+          "args": {
+            "require_diet": "jain"
+          }
+        }
+      ]
+    },
+    {
+      "user": "add the millet khichdi, one portion",
+      "reply": "I've added one Millet Khichdi (Combo) from Dosa Point 38 to your cart. It's a Jain-friendly veg dish with mild spice, and it's about 24 minutes away. The preview is below, and I'll place the order once you say yes.\n\nOrder preview from Dosa Point 38:\n• 1 × Millet Khichdi (Combo) @ ₹270 = ₹270\nItems ₹270 + delivery ₹21 + platform fee ₹5 + GST ₹14 = total ₹310\nArrives in about 24 minutes to Mumbai city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0933",
+            "quantity": 1,
+            "require_diet": "jain"
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "jain"
+          }
+        }
+      ]
+    },
+    {
+      "user": "price?",
+      "reply": "Your cart has 1 × Millet Khichdi (Combo) from Dosa Point 38 at ₹270. Delivery is ₹21, the platform fee is ₹5 and GST is ₹14, so the total is ₹310.\n\nOrder preview from Dosa Point 38:\n• 1 × Millet Khichdi (Combo) @ ₹270 = ₹270\nItems ₹270 + delivery ₹21 + platform fee ₹5 + GST ₹14 = total ₹310\nArrives in about 24 minutes to Mumbai city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "view_cart",
+          "args": {}
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "jain"
+          }
+        }
+      ]
+    },
+    {
+      "user": "sahi hai, confirm",
+      "reply": "Order placed! ord_d635ab994cc84b5a from Dosa Point 38, total ₹310, arriving in about 24 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_wFz15bXtsDoxJJdrJQarnTm15ysCmX2b"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout5_scenarios_replay",
+  "case": "h5-14",
+  "attempt": 1,
+  "started": "2026-12-24T08:31:19+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1992,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 118
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2525
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.02,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 569,
+        "cache_read_input_tokens": 5210,
+        "output_tokens": 205
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1582
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2445,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 203
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2635
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.02,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 532,
+        "cache_read_input_tokens": 5663,
+        "output_tokens": 59
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 919
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 525,
+        "cache_read_input_tokens": 6195,
+        "output_tokens": 85
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1233
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2765,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 115
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2816
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.02,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 444,
+        "cache_read_input_tokens": 5983,
+        "output_tokens": 79
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1155
+    }
+  ]
+}

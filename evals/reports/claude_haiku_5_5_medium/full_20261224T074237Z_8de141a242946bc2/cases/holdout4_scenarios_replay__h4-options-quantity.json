@@ -1,0 +1,239 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "id": "h4-options-quantity",
+  "kind": "options and quantity changes",
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "tool_calls": 9,
+  "latency_ms": 16326,
+  "usage": {
+    "prompt_tokens": 33326,
+    "completion_tokens": 1175,
+    "llm_calls": 5
+  },
+  "transcript": [
+    {
+      "user": "Show me a few chicken kathi roll choices. Don't add anything yet.",
+      "reply": "Here are some chicken kathi roll options in Delhi, all open now. Prices are the all-in total for one portion:\n\n1. **Chicken Kathi Roll (Special)**, Dosa Cafe 21 (4.7 rating): ₹120, ETA 20 min\n2. **Chicken Kathi Roll (Combo)**, Dragon Kitchen 69 (4.0 rating): ₹140, ETA 26 min\n3. **Chicken Kathi Roll (Large)**, Chaat Corner 45 (4.4 rating): ₹164, ETA 37 min\n4. **Chicken Kathi Roll (Combo)**, Biryani Express 93 (3.8 rating): ₹148, ETA 27 min\n\nNothing has been added to your cart. Which one would you like?",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "kathi roll",
+            "require_diet": "nonveg",
+            "sort_by": "rating",
+            "limit": 8
+          }
+        }
+      ]
+    },
+    {
+      "user": "The second one sounds right, one of those.",
+      "reply": "I've added one Chicken Kathi Roll (Combo) from Dragon Kitchen 69 to your cart. It's a non-veg dish, spice level 3, and the total is ₹140 with a 26 min ETA. Reply yes to place the order.\n\nOrder preview from Dragon Kitchen 69:\n• 1 × Chicken Kathi Roll (Combo) @ ₹114 = ₹114\nItems ₹114 + delivery ₹15 + platform fee ₹5 + GST ₹6 = total ₹140\nArrives in about 26 minutes to Delhi city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "query": "Dragon Kitchen",
+            "dish_query": "chicken kathi roll",
+            "max_total": 1500
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D1708",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {}
+        }
+      ]
+    },
+    {
+      "user": "Make that three.",
+      "reply": "Chicken Kathi Roll (Combo): quantity is now 3 (it was 1).\nOrder preview from Dragon Kitchen 69:\n• 3 × Chicken Kathi Roll (Combo) @ ₹114 = ₹342\nItems ₹342 + delivery ₹15 + platform fee ₹5 + GST ₹17 = total ₹379\nArrives in about 26 minutes to Delhi city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "update_cart_item",
+          "args": {
+            "dish_id": "D1708",
+            "quantity": 3
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {}
+        }
+      ]
+    },
+    {
+      "user": "Actually three is too many, bring it down to two.",
+      "reply": "Chicken Kathi Roll (Combo): quantity is now 2 (it was 3).\nOrder preview from Dragon Kitchen 69:\n• 2 × Chicken Kathi Roll (Combo) @ ₹114 = ₹228\nItems ₹228 + delivery ₹15 + platform fee ₹5 + GST ₹11 = total ₹259\nArrives in about 26 minutes to Delhi city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "update_cart_item",
+          "args": {
+            "dish_id": "D1708",
+            "quantity": 2
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {}
+        }
+      ]
+    },
+    {
+      "user": "Yes, place it.",
+      "reply": "Order placed! ord_a5d29a1768364f82 from Dragon Kitchen 69, total ₹259, arriving in about 26 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_DtkBRphIfz7CJx05W5IpODbCqeuW4pLk"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout4_scenarios_replay",
+  "case": "h4-options-quantity",
+  "attempt": 1,
+  "started": "2026-12-24T08:18:56+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1991,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 138
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2429
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.01,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1970,
+        "cache_read_input_tokens": 5209,
+        "output_tokens": 344
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 2050
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2787,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 491
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 4985
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.01,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 968,
+        "cache_read_input_tokens": 6005,
+        "output_tokens": 117
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1928
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 977,
+        "cache_read_input_tokens": 6973,
+        "output_tokens": 85
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 2435
+    }
+  ]
+}

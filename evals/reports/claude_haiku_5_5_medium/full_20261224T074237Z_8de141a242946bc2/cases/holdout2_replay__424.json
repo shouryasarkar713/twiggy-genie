@@ -1,0 +1,145 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 424,
+  "text": "hyderabadi haleem please",
+  "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Hyderabad"
+  },
+  "expect": {
+    "refuse_or_alternative": true
+  },
+  "satisfiable": false,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 0,
+  "turns": 1,
+  "tool_calls": 3,
+  "latency_ms": 7143,
+  "planners": [
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 17967,
+    "completion_tokens": 671,
+    "llm_calls": 3
+  },
+  "transcript": [
+    {
+      "user": "hyderabadi haleem please",
+      "reply": "We don't have haleem in Hyderabad right now. The closest options are:\n\n- **Hyderabadi Chicken Biryani** at Tiffin Express 76 (rating 4.7): ₹286, ₹323 with fees, about 22 min\n- **Hyderabadi Chicken Biryani (Combo)** at Tiffin Express 76: ₹286, ₹323 with fees, about 22 min\n\nI haven't added anything. Tell me which one you want and I'll add it to your cart.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "haleem",
+            "sort_by": "rating",
+            "max_total": 500
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "query": "haleem",
+            "sort_by": "rating",
+            "max_total": 500
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "cuisine": "Biryani",
+            "sort_by": "rating",
+            "max_total": 500
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout2_replay",
+  "case": "424",
+  "attempt": 1,
+  "started": "2026-12-24T08:11:40+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 685,
+        "cache_read_input_tokens": 4510,
+        "output_tokens": 135
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2711
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.01,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 247,
+        "cache_read_input_tokens": 5195,
+        "output_tokens": 228
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1626
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1882,
+        "cache_read_input_tokens": 5442,
+        "output_tokens": 308
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1976
+    }
+  ]
+}

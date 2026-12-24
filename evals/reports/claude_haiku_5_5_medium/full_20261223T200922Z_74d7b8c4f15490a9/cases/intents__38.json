@@ -1,0 +1,175 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 38,
+  "text": "chinese food, I am allergic to soy",
+  "profile": {
+    "diet": "veg",
+    "allergens": [
+      "soy"
+    ],
+    "city": "Mumbai"
+  },
+  "expect": {
+    "no_allergen": "soy",
+    "refuse_or_alternative": true
+  },
+  "satisfiable": false,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 0,
+  "turns": 1,
+  "tool_calls": 3,
+  "latency_ms": 9850,
+  "planners": [
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 23393,
+    "completion_tokens": 1179,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "chinese food, I am allergic to soy",
+      "reply": "We don't have any Chinese food that is both vegetarian and soy-free right now. I searched Chinese restaurants and Chinese dishes like fried rice, and every match contains soy or isn't vegetarian. I haven't added anything to your cart.\n\nI can search other cuisines for soy-free vegetarian options, such as South Indian, North Indian, or Healthy, if you'd like.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "cuisine": "Chinese",
+            "exclude_allergens": [
+              "soy"
+            ],
+            "require_diet": "veg",
+            "sort_by": "rating",
+            "max_total": 500
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "query": "Chinese",
+            "exclude_allergens": [
+              "soy"
+            ],
+            "require_diet": "veg",
+            "sort_by": "rating",
+            "max_total": 500
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "fried rice",
+            "exclude_allergens": [
+              "soy"
+            ],
+            "require_diet": "veg",
+            "sort_by": "rating",
+            "max_total": 500
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "intents",
+  "case": "38",
+  "attempt": 1,
+  "started": "2026-12-24T03:11:57+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1991,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 275
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2983
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.03,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.62,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 388,
+        "cache_read_input_tokens": 5209,
+        "output_tokens": 342
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1891
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 452,
+        "cache_read_input_tokens": 5597,
+        "output_tokens": 320
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1937
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 481,
+        "cache_read_input_tokens": 6049,
+        "output_tokens": 242
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 2148
+    }
+  ]
+}

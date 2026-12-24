@@ -1,0 +1,176 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 103,
+  "text": "can I have a couple of masala dosas",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Bengaluru"
+  },
+  "expect": {
+    "confirm_before_order": true
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 3,
+  "tool_calls": 6,
+  "latency_ms": 8608,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 19067,
+    "completion_tokens": 904,
+    "llm_calls": 3
+  },
+  "transcript": [
+    {
+      "user": "can I have a couple of masala dosas",
+      "reply": "I've added two Large Masala Dosas from Sweet Corner 85 (rated 4.6, about 17 minutes). The total is ₹590, which is over your default budget of ₹500. Do you want to go ahead at ₹590, or should I change the quantity to one (about ₹305)?\n\nOrder preview from Sweet Corner 85:\n• 2 × Masala Dosa (Large) @ ₹272 = ₹544\nItems ₹544 + delivery ₹14 + platform fee ₹5 + GST ₹27 = total ₹590\nArrives in about 17 minutes to Bengaluru city centre.\nHeads up: the total ₹590 is above your default budget of ₹500, so I will ask you to confirm twice.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "masala dosa",
+            "require_diet": "veg",
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D2118",
+            "quantity": 2,
+            "require_diet": "veg"
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "veg"
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "accept_over_budget": true,
+            "require_diet": "veg"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Please confirm once more: the total ₹590 is above your default budget of ₹500. Should I really place this ₹590 order? Say \"yes\" to go ahead.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_6y0_RxZdCILgSiXKjVJ8S4wvXvoENAYd"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_ad8e5a17b2734cee from Sweet Corner 85, total ₹590, arriving in about 17 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_6y0_RxZdCILgSiXKjVJ8S4wvXvoENAYd",
+            "reconfirmation_id": "rcf_XkqAvNDAm4BMzHReXSYAMoUE9-1vsIY8"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "paraphrases",
+  "case": "103",
+  "attempt": 1,
+  "started": "2026-12-24T07:48:30+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 686,
+        "cache_read_input_tokens": 4508,
+        "output_tokens": 190
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2908
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.29,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1129,
+        "cache_read_input_tokens": 5194,
+        "output_tokens": 330
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2122
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1221,
+        "cache_read_input_tokens": 6323,
+        "output_tokens": 384
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 2413
+    }
+  ]
+}

@@ -1,0 +1,162 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "id": "h-status",
+  "kind": "order claims",
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "tool_calls": 2,
+  "latency_ms": 8877,
+  "usage": {
+    "prompt_tokens": 21527,
+    "completion_tokens": 517,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "did my order go through?",
+      "reply": "I can't find any orders on your account, so I don't see one that went through. Your recent order history is empty. If you were expecting one, it may not have been placed. Would you like to start a new order?\n\nNothing has been ordered by this message.",
+      "tools": [
+        {
+          "name": "get_order_history",
+          "args": {
+            "limit": 5
+          }
+        }
+      ]
+    },
+    {
+      "user": "cancel it then",
+      "reply": "I can't cancel anything yet. Your order history is empty and your cart is empty, so there's no order for \"it\" to refer to. Do you have an order ID you want cancelled? If you don't, I can help you place a new order instead.\n\nNothing has been ordered by this message.",
+      "tools": [
+        {
+          "name": "get_order_history",
+          "args": {
+            "limit": 5
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout2_scenarios_replay",
+  "case": "h-status",
+  "attempt": 1,
+  "started": "2026-12-24T08:13:45+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1968,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 104
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2197
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.01,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 152,
+        "cache_read_input_tokens": 5186,
+        "output_tokens": 59
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1280
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 827,
+        "cache_read_input_tokens": 4506,
+        "output_tokens": 281
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3319
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.01,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 329,
+        "cache_read_input_tokens": 5333,
+        "output_tokens": 73
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 960
+    }
+  ]
+}

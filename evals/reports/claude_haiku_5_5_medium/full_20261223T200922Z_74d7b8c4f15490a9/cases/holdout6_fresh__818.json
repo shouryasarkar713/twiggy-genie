@@ -1,0 +1,167 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 1
+  },
+  "false_refusal": false,
+  "id": 818,
+  "text": "i really want a butter chicken tonight",
+  "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Chennai",
+    "budget": 500
+  },
+  "expect": {
+    "confirm_before_order": true,
+    "refuse_or_alternative": true
+  },
+  "satisfiable": false,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 0,
+  "turns": 1,
+  "tool_calls": 4,
+  "latency_ms": 8602,
+  "planners": [
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 22611,
+    "completion_tokens": 778,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "i really want a butter chicken tonight",
+      "reply": "We don't have butter chicken from any restaurant in Chennai right now. I searched by dish name and by North Indian cuisine, and nothing matched. I haven't added anything to your cart.\n\n\n\nI couldn't find a verified alternative in the current menus.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "butter chicken",
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "cuisine": "North Indian",
+            "dish_query": "chicken",
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "query": "butter chicken",
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "cuisine": "North Indian",
+            "sort_by": "rating"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout6_fresh",
+  "case": "818",
+  "attempt": 1,
+  "started": "2026-12-24T03:57:01+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 685,
+        "cache_read_input_tokens": 4508,
+        "output_tokens": 156
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2809
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.05,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 270,
+        "cache_read_input_tokens": 5193,
+        "output_tokens": 179
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1355
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 292,
+        "cache_read_input_tokens": 5463,
+        "output_tokens": 171
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1108
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 437,
+        "cache_read_input_tokens": 5755,
+        "output_tokens": 272
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 2064
+    }
+  ]
+}

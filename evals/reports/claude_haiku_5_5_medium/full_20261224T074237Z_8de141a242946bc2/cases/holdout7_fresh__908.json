@@ -1,0 +1,113 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 908,
+  "text": "Hmm, my stomach is rumbling but my brain has no ideas. What would you suggest?",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Bengaluru",
+    "budget": 500
+  },
+  "expect": {
+    "asks_clarifying_question": true
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 0,
+  "turns": 1,
+  "tool_calls": 1,
+  "latency_ms": 5067,
+  "planners": [
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 11453,
+    "completion_tokens": 445,
+    "llm_calls": 2
+  },
+  "transcript": [
+    {
+      "user": "Hmm, my stomach is rumbling but my brain has no ideas. What would you suggest?",
+      "reply": "It's lunchtime, so here are some good veg options that suit the meal, all within your ₹500 budget:\n\n- **Masala Dosa (Large)** from Sweet Corner 85: ₹305 all in, mild spice, about 17 min. A solid, filling pick.\n- **Paneer Butter Masala (Special)** from Tadka Cafe 73: ₹455 all in, very mild, about 26 min. Contains dairy.\n- **Jeera Rice (Large)** from Tadka Cafe 73: ₹384 all in, no spice, about 24 min.\n\nMy pick is the Masala Dosa. Which one would you like me to add?",
+      "tools": [
+        {
+          "name": "get_suggestions",
+          "args": {
+            "require_diet": "veg"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout7_fresh",
+  "case": "908",
+  "attempt": 1,
+  "started": "2026-12-24T08:43:14+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 705,
+        "cache_read_input_tokens": 4508,
+        "output_tokens": 231
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2851
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.03,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1023,
+        "cache_read_input_tokens": 5213,
+        "output_tokens": 214
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1753
+    }
+  ]
+}

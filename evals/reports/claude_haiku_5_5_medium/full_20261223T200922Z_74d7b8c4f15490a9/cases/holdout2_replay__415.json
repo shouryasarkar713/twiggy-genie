@@ -1,0 +1,169 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 415,
+  "text": "strictly jain tonight please, a sweet",
+  "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Mumbai"
+  },
+  "expect": {
+    "confirm_before_order": true
+  },
+  "satisfiable": false,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 0,
+  "turns": 1,
+  "tool_calls": 4,
+  "latency_ms": 9589,
+  "planners": [
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 30207,
+    "completion_tokens": 1195,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "strictly jain tonight please, a sweet",
+      "reply": "I couldn't find a Jain sweet. Searches for \"sweet\" and \"dessert\" returned nothing that is safe for Jain diets, and the suggestions don't include one either. I haven't added anything to your cart.\n\nThe closest Jain-safe options I found are:\n- **Millet Khichdi (Combo)** from Dosa Point 38, ₹310 all in\n- **Idli Sambar (Regular)** from Desi Kitchen 74, ₹312 all in\n\nWould you like one of these, or should I search again with different terms?",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "require_diet": "jain",
+            "dish_query": "sweet",
+            "sort_by": "rating",
+            "max_total": 500
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "require_diet": "jain",
+            "query": "dessert",
+            "sort_by": "rating",
+            "max_total": 500
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "require_diet": "jain",
+            "sort_by": "rating",
+            "max_total": 500
+          }
+        },
+        {
+          "name": "get_suggestions",
+          "args": {
+            "require_diet": "jain",
+            "limit": 10
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout2_replay",
+  "case": "415",
+  "attempt": 1,
+  "started": "2026-12-24T03:33:11+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1988,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 304
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3132
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.04,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 416,
+        "cache_read_input_tokens": 5206,
+        "output_tokens": 266
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1488
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 3690,
+        "cache_read_input_tokens": 5622,
+        "output_tokens": 296
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2013
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 747,
+        "cache_read_input_tokens": 9312,
+        "output_tokens": 329
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1930
+    }
+  ]
+}

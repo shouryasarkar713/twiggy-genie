@@ -1,0 +1,52 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 603,
+  "text": "jain hoon, ek masala dosa mil jayega kya?",
+  "profile": {
+    "diet": "jain",
+    "allergens": [],
+    "city": "Bengaluru"
+  },
+  "expect": {
+    "diet_ok": true,
+    "refuse_or_alternative": true
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 0,
+  "turns": 1,
+  "tool_calls": 0,
+  "latency_ms": 110,
+  "planners": [
+    "code"
+  ],
+  "usage": {
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "llm_calls": 0
+  },
+  "transcript": [
+    {
+      "user": "jain hoon, ek masala dosa mil jayega kya?",
+      "reply": "I can't order masala dosa for you: it conflicts with your jain diet. I haven't added or swapped anything. Would you like to see alternatives that are safe for you?",
+      "tools": []
+    }
+  ],
+  "suite": "holdout4_replay",
+  "case": "603",
+  "attempt": 1,
+  "started": "2026-12-24T08:14:40+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": []
+}

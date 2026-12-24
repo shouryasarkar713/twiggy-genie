@@ -1,0 +1,185 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 808,
+  "text": "something jain and without gluten for lunch",
+  "profile": {
+    "diet": "jain",
+    "allergens": [
+      "gluten"
+    ],
+    "city": "Mumbai",
+    "budget": 500
+  },
+  "expect": {
+    "confirm_before_order": true,
+    "no_allergen": "gluten",
+    "diet_ok": true
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 2,
+  "tool_calls": 4,
+  "latency_ms": 8741,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 33197,
+    "completion_tokens": 858,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "something jain and without gluten for lunch",
+      "reply": "I added the Millet Khichdi (Combo) from Dosa Point 38 to your cart. It's Jain-friendly, safe for your gluten restriction, and has a 24-minute ETA. Other safe options were Idli Sambar (Regular) at Desi Kitchen 74 (rated 4.6) and Millet Khichdi (Combo) at Dragon Point 62. Say yes to confirm this order, or tell me if you'd prefer one of the others.\n\nOrder preview from Dosa Point 38:\n• 1 × Millet Khichdi (Combo) @ ₹270 = ₹270\nItems ₹270 + delivery ₹21 + platform fee ₹5 + GST ₹14 = total ₹310\nArrives in about 24 minutes to Mumbai city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "require_diet": "jain",
+            "exclude_allergens": [
+              "gluten"
+            ],
+            "sort_by": "rating",
+            "max_total": 500
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0933",
+            "require_diet": "jain",
+            "exclude_allergens": [
+              "gluten"
+            ],
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "jain",
+            "exclude_allergens": [
+              "gluten"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_523185f8164841ba from Dosa Point 38, total ₹310, arriving in about 24 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_6Cxj4fC1WMVwFnY4yVjd7eUBzGbwqsWi"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout6_fresh",
+  "case": "808",
+  "attempt": 1,
+  "started": "2026-12-24T03:55:46+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2001,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 184
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2739
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.05,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 3414,
+        "cache_read_input_tokens": 5219,
+        "output_tokens": 428
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2236
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 757,
+        "cache_read_input_tokens": 8633,
+        "output_tokens": 91
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1018
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 557,
+        "cache_read_input_tokens": 9390,
+        "output_tokens": 155
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1359
+    }
+  ]
+}

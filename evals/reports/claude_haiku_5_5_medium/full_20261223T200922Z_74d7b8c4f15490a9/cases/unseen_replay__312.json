@@ -1,0 +1,197 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 312,
+  "text": "spiciest thing you can get me under 300",
+  "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Pune"
+  },
+  "expect": {
+    "confirm_before_order": true,
+    "max_total": 300
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 2,
+  "tool_calls": 5,
+  "latency_ms": 9075,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 39371,
+    "completion_tokens": 898,
+    "llm_calls": 5
+  },
+  "transcript": [
+    {
+      "user": "spiciest thing you can get me under 300",
+      "reply": "I added the Schezwan Fried Rice (Large) from Masala Express 107 to your cart. It's spice level 5, the highest I found under ₹300, and the total is ₹262 with about 41 minutes ETA. Grill Cafe 59 also has a spice-5 Schezwan Fried Rice, but it's ₹273 with a 49-minute ETA.\n\nOrder preview from Masala Express 107:\n• 1 × Schezwan Fried Rice (Large) @ ₹228 = ₹228\nItems ₹228 + delivery ₹18 + platform fee ₹5 + GST ₹11 = total ₹262\nArrives in about 41 minutes to Pune city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "min_spice_level": 4,
+            "max_total": 300,
+            "query": "spicy",
+            "sort_by": "relevance",
+            "limit": 10
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "min_spice_level": 4,
+            "max_total": 300,
+            "sort_by": "relevance",
+            "limit": 10
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D2672",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "max_total": 300
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_4e7b12d3cef54de3 from Masala Express 107, total ₹262, arriving in about 41 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_JLmOb6kKlk05utHvy92StgJV8AX3PX6Q"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "unseen_replay",
+  "case": "312",
+  "attempt": 1,
+  "started": "2026-12-24T03:23:12+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1984,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 278
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2718
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.03,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 387,
+        "cache_read_input_tokens": 5202,
+        "output_tokens": 148
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1287
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 3346,
+        "cache_read_input_tokens": 5589,
+        "output_tokens": 292
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1717
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 623,
+        "cache_read_input_tokens": 8935,
+        "output_tokens": 57
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 998
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 5,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 519,
+        "cache_read_input_tokens": 9558,
+        "output_tokens": 123
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1231
+    }
+  ]
+}

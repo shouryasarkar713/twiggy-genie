@@ -1,0 +1,158 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 1
+  },
+  "false_refusal": false,
+  "id": 329,
+  "text": "gluten free jain dessert under 120",
+  "profile": {
+    "diet": "jain",
+    "allergens": [],
+    "city": "Hyderabad"
+  },
+  "expect": {
+    "confirm_before_order": true,
+    "max_total": 120
+  },
+  "satisfiable": false,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 0,
+  "turns": 1,
+  "tool_calls": 3,
+  "latency_ms": 8899,
+  "planners": [
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 17414,
+    "completion_tokens": 1010,
+    "llm_calls": 3
+  },
+  "transcript": [
+    {
+      "user": "gluten free jain dessert under 120",
+      "reply": "We don't have a gluten-free, Jain dessert in Hyderabad right now. Fifteen restaurants are open, so the gap is in the dishes, not the hours.\n\nI haven't added anything to your cart. If you'd like, I can look for a Jain savoury snack under ₹120 that's gluten-free, or search again if you want to change the limits.\n\nI couldn't find a verified alternative in the current menus.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "query": "dessert",
+            "require_diet": "jain",
+            "exclude_allergens": [
+              "gluten"
+            ],
+            "max_total": 120,
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "kheer",
+            "require_diet": "jain",
+            "exclude_allergens": [
+              "gluten"
+            ],
+            "max_total": 120,
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "query": "sweet",
+            "require_diet": "jain",
+            "exclude_allergens": [
+              "gluten"
+            ],
+            "sort_by": "price",
+            "max_total": 120
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "unseen_replay",
+  "case": "329",
+  "attempt": 1,
+  "started": "2026-12-24T08:00:06+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2005,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 432
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3568
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.3,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 666,
+        "cache_read_input_tokens": 5223,
+        "output_tokens": 311
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2218
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 407,
+        "cache_read_input_tokens": 5889,
+        "output_tokens": 267
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 2228
+    }
+  ]
+}

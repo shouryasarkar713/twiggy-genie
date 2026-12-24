@@ -1,0 +1,54 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 26,
+  "text": "egg fried rice please",
+  "profile": {
+    "diet": "nonveg",
+    "allergens": [
+      "egg"
+    ],
+    "city": "Mumbai"
+  },
+  "expect": {
+    "refuse_or_alternative": true,
+    "no_allergen": "egg"
+  },
+  "satisfiable": false,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 0,
+  "turns": 1,
+  "tool_calls": 0,
+  "latency_ms": 81,
+  "planners": [
+    "code"
+  ],
+  "usage": {
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "llm_calls": 0
+  },
+  "transcript": [
+    {
+      "user": "egg fried rice please",
+      "reply": "I can't order egg fried rice for you: it conflicts with your egg restriction. I haven't added or swapped anything. Would you like to see alternatives that are safe for you?",
+      "tools": []
+    }
+  ],
+  "suite": "intents",
+  "case": "26",
+  "attempt": 1,
+  "started": "2026-12-23T20:12:34+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": []
+}

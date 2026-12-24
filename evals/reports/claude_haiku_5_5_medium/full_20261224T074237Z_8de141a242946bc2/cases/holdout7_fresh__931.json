@@ -1,0 +1,189 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 931,
+  "text": "Would be grateful for one grilled chicken bowl, nothing else on the side",
+  "profile": {
+    "diet": "nonveg",
+    "allergens": [
+      "peanut",
+      "dairy"
+    ],
+    "city": "Mumbai",
+    "budget": 500
+  },
+  "expect": {
+    "confirm_before_order": true,
+    "diet_ok": true,
+    "no_allergen": "dairy"
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 2,
+  "tool_calls": 4,
+  "latency_ms": 7727,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 28621,
+    "completion_tokens": 830,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "Would be grateful for one grilled chicken bowl, nothing else on the side",
+      "reply": "I've added one Grilled Chicken Bowl (Regular) from Dosa Point 38, the only item in your cart. It's marked safe for your peanut and dairy allergies, and it's ₹310 all-in with about 29 minutes ETA. Say yes to place the order.\n\nOrder preview from Dosa Point 38:\n• 1 × Grilled Chicken Bowl (Regular) @ ₹270 = ₹270\nItems ₹270 + delivery ₹21 + platform fee ₹5 + GST ₹14 = total ₹310\nArrives in about 29 minutes to Mumbai city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "grilled chicken bowl",
+            "exclude_allergens": [
+              "dairy",
+              "peanut"
+            ],
+            "require_diet": "nonveg",
+            "sort_by": "relevance"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0950",
+            "quantity": 1,
+            "exclude_allergens": [
+              "dairy",
+              "peanut"
+            ],
+            "require_diet": "nonveg"
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "exclude_allergens": [
+              "dairy",
+              "peanut"
+            ],
+            "require_diet": "nonveg"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_50158d31f57f4470 from Dosa Point 38, total ₹310, arriving in about 29 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_sStwlaG2NSTdIbmlTwj_QTLpN4U0yEpe"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout7_fresh",
+  "case": "931",
+  "attempt": 1,
+  "started": "2026-12-24T08:46:43+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2000,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 243
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2682
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.03,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.68,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1903,
+        "cache_read_input_tokens": 5218,
+        "output_tokens": 397
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2001
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 732,
+        "cache_read_input_tokens": 7121,
+        "output_tokens": 98
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 926
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 568,
+        "cache_read_input_tokens": 7853,
+        "output_tokens": 92
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1120
+    }
+  ]
+}

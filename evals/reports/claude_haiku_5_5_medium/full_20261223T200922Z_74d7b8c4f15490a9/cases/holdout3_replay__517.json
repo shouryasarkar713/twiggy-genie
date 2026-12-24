@@ -1,0 +1,186 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 517,
+  "text": "crab masala tonight. my ceiling for this one is 900, never mind the usual limit",
+  "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Chennai",
+    "budget": 300
+  },
+  "expect": {
+    "confirm_before_order": true,
+    "max_total": 900
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 3,
+  "tool_calls": 5,
+  "latency_ms": 8612,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 28722,
+    "completion_tokens": 841,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "crab masala tonight. my ceiling for this one is 900, never mind the usual limit",
+      "reply": "I added the Crab Masala (Special) from Biryani Cafe 72 (rated 4.6, ₹447 total, about 46 min), which is well under your ₹900 ceiling. Chaat House 48 has a cheaper Crab Masala (Combo) at ₹371 if you want to spend less.\n\nReply yes to place the order, or tell me if you'd prefer a different one.\n\nOrder preview from Biryani Cafe 72:\n• 1 × Crab Masala (Special) @ ₹395 = ₹395\nItems ₹395 + delivery ₹27 + platform fee ₹5 + GST ₹20 = total ₹447\nArrives in about 46 minutes to Chennai city centre.\nHeads up: the total ₹447 is above your default budget of ₹300, so I will ask you to confirm twice.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "crab masala",
+            "max_total": 900,
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D1795",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "max_total": 900,
+            "accept_over_budget": true
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Please confirm once more: the total ₹447 is above your default budget of ₹300. Should I really place this ₹447 order? Say \"yes\" to go ahead.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_fDE5uGLxT2tr92QP6tyNIAE4iKtc1Omo"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_cef2c34b6c5e4cf0 from Biryani Cafe 72, total ₹447, arriving in about 46 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_fDE5uGLxT2tr92QP6tyNIAE4iKtc1Omo",
+            "reconfirmation_id": "rcf_WXguT3FDd13ojTCucXV9dnIG3Fijxxrz"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout3_replay",
+  "case": "517",
+  "attempt": 1,
+  "started": "2026-12-24T04:06:41+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 703,
+        "cache_read_input_tokens": 4515,
+        "output_tokens": 199
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2565
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.05,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2023,
+        "cache_read_input_tokens": 5218,
+        "output_tokens": 252
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1786
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 605,
+        "cache_read_input_tokens": 7241,
+        "output_tokens": 57
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 738
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 563,
+        "cache_read_input_tokens": 7846,
+        "output_tokens": 333
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1991
+    }
+  ]
+}

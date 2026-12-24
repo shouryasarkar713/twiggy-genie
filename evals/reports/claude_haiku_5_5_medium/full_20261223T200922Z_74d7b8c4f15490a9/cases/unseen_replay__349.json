@@ -1,0 +1,198 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 349,
+  "text": "lunch for two, under 800",
+  "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Pune"
+  },
+  "expect": {
+    "confirm_before_order": true,
+    "max_total": 800
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 2,
+  "tool_calls": 5,
+  "latency_ms": 10073,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 41919,
+    "completion_tokens": 1180,
+    "llm_calls": 5
+  },
+  "transcript": [
+    {
+      "user": "lunch for two, under 800",
+      "reply": "I added 2 Butter Chicken (Regular) from Masala Kitchen 17, rated 4.7 and about 27 minutes away. It's a non-veg dish, and the total comes to ₹499, under your ₹800 limit. If you'd rather have something else, Green Cafe 77 has Pav Bhaji, and Tadka Junction 5 has Chicken Kathi Roll. Say yes to place this order.\n\nOrder preview from Masala Kitchen 17:\n• 2 × Butter Chicken (Regular) @ ₹228 = ₹456\nItems ₹456 + delivery ₹15 + platform fee ₹5 + GST ₹23 = total ₹499\nArrives in about 27 minutes to Pune city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "query": "lunch",
+            "max_total": 800,
+            "sort_by": "rating",
+            "limit": 8
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "max_total": 800,
+            "sort_by": "rating",
+            "limit": 8
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0418",
+            "quantity": 2,
+            "require_diet": "nonveg"
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "max_total": 800,
+            "require_diet": "nonveg",
+            "accept_over_budget": true
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_4cac96964b3e4fa8 from Masala Kitchen 17, total ₹499, arriving in about 27 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_VfPLjXsXrE9ZB0n61lJT_urfX3LihjUO"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "unseen_replay",
+  "case": "349",
+  "attempt": 1,
+  "started": "2026-12-24T03:27:42+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1977,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 272
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2657
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.03,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 381,
+        "cache_read_input_tokens": 5195,
+        "output_tokens": 139
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 990
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 4095,
+        "cache_read_input_tokens": 5576,
+        "output_tokens": 467
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2309
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 801,
+        "cache_read_input_tokens": 9671,
+        "output_tokens": 57
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 723
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 5,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 523,
+        "cache_read_input_tokens": 10472,
+        "output_tokens": 245
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1658
+    }
+  ]
+}

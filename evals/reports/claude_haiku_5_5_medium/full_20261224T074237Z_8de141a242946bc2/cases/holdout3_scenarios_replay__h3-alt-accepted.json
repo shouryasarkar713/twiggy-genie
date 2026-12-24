@@ -1,0 +1,141 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "id": "h3-alt-accepted",
+  "kind": "alternative accepted",
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "tool_calls": 4,
+  "latency_ms": 6249,
+  "usage": {
+    "prompt_tokens": 19943,
+    "completion_tokens": 500,
+    "llm_calls": 3
+  },
+  "transcript": [
+    {
+      "user": "I want a fish fry",
+      "reply": "I can't order fish for you: it conflicts with your vegetarian diet. I haven't added or swapped anything. Would you like to see alternatives that are safe for you?",
+      "tools": []
+    },
+    {
+      "user": "fair enough. add an idli sambar instead",
+      "reply": "I've added Idli Sambar (Large) from Dosa Darbar 58 (rated 4.7), which is veg and safe for you. Other options are Spice House 64 (Idli Sambar, ₹315 total, about 36 min) and Chaat Darbar 34. Say yes when you're ready to place the order.\n\nOrder preview from Dosa Darbar 58:\n• 1 × Idli Sambar (Large) @ ₹272 = ₹272\nItems ₹272 + delivery ₹26 + platform fee ₹5 + GST ₹14 = total ₹317\nArrives in about 45 minutes to Hyderabad city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "idli sambar",
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D1438",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {}
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_75f4058e96e744cb from Dosa Darbar 58, total ₹317, arriving in about 45 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_Mh7gNuvPWwETPEgq2OgrIUF6glW9rWyo"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout3_scenarios_replay",
+  "case": "h3-alt-accepted",
+  "attempt": 1,
+  "started": "2026-12-24T08:58:38+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2110,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 162
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2701
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.03,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.68,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1442,
+        "cache_read_input_tokens": 5328,
+        "output_tokens": 233
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1469
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1069,
+        "cache_read_input_tokens": 6770,
+        "output_tokens": 105
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 968
+    }
+  ]
+}

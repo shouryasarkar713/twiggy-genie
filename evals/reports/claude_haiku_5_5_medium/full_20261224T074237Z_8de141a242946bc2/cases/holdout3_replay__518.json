@@ -1,0 +1,193 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 2
+  },
+  "false_refusal": false,
+  "id": 518,
+  "text": "a prawn curry but it must come to less than 200 all in",
+  "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Delhi"
+  },
+  "expect": {
+    "confirm_before_order": true,
+    "max_total": 200
+  },
+  "satisfiable": false,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 0,
+  "turns": 1,
+  "tool_calls": 5,
+  "latency_ms": 11487,
+  "planners": [
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 29904,
+    "completion_tokens": 1312,
+    "llm_calls": 5
+  },
+  "transcript": [
+    {
+      "user": "a prawn curry but it must come to less than 200 all in",
+      "reply": "I couldn't find a prawn curry under ₹200 all-in. Some restaurants are open right now, so it's the price limit, not the hours.\n\nI haven't added anything to your cart. Two options:\n- Tell me to search for other nonveg curries under ₹200.\n\nI couldn't find a verified alternative in the current menus.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "prawn curry",
+            "max_total": 200,
+            "sort_by": "price"
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "prawn",
+            "sort_by": "price",
+            "max_total": 200
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "query": "seafood",
+            "max_total": 200,
+            "sort_by": "price"
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "cuisine": "Seafood",
+            "sort_by": "price",
+            "max_total": 200
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "query": "curry",
+            "max_total": 200,
+            "require_diet": "nonveg",
+            "sort_by": "price"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout3_replay",
+  "case": "518",
+  "attempt": 1,
+  "started": "2026-12-24T08:54:59+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1990,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 167
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2519
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.03,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.68,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 287,
+        "cache_read_input_tokens": 5208,
+        "output_tokens": 261
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1674
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 536,
+        "cache_read_input_tokens": 5495,
+        "output_tokens": 268
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1849
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 387,
+        "cache_read_input_tokens": 6031,
+        "output_tokens": 216
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1513
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 5,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 324,
+        "cache_read_input_tokens": 6418,
+        "output_tokens": 400
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 2776
+    }
+  ]
+}

@@ -1,0 +1,269 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "id": "h5-13",
+  "kind": "swap-dish-same-restaurant",
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "tool_calls": 8,
+  "latency_ms": 19579,
+  "usage": {
+    "prompt_tokens": 55635,
+    "completion_tokens": 1711,
+    "llm_calls": 8
+  },
+  "transcript": [
+    {
+      "user": "one kadai paneer from Chaat House 49",
+      "reply": "I added one Kadai Paneer (veg, spice level 3) from Chaat House 49 to your cart. The preview is above; say yes to confirm.\n\nChaat House 49 also has a Kadai Paneer (Regular) for ₹322 with a 29-minute ETA, and a Kadai Paneer (Combo) for ₹224 with a 44-minute ETA. Tell me if you want either instead.\n\nOrder preview from Chaat House 49:\n• 1 × Kadai Paneer @ ₹184 = ₹184\nItems ₹184 + delivery ₹26 + platform fee ₹5 + GST ₹9 = total ₹224\nArrives in about 44 minutes to Bengaluru city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "query": "Chaat House 49",
+            "dish_query": "kadai paneer"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D1205",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {}
+        }
+      ]
+    },
+    {
+      "user": "on second thoughts make it dal makhani instead of the kadai paneer",
+      "reply": "I swapped the Kadai Paneer for Dal Makhani (D1207) from Chaat House 49, which is the plain \"Dal Makhani\" on that menu. It's a veg dish with spice level 2. The Kadai Paneer is no longer in your cart. Say \"yes\" to confirm the order above.\n\nOrder preview from Chaat House 49:\n• 1 × Dal Makhani @ ₹277 = ₹277\nItems ₹277 + delivery ₹26 + platform fee ₹5 + GST ₹14 = total ₹322\nArrives in about 44 minutes to Bengaluru city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "dal makhani",
+            "require_diet": "veg"
+          }
+        },
+        {
+          "name": "replace_cart_item",
+          "args": {
+            "old_dish_id": "D1205",
+            "new_dish_id": "D1207",
+            "require_diet": "veg"
+          }
+        },
+        {
+          "name": "update_cart_item",
+          "args": {
+            "dish_id": "D1205",
+            "quantity": 0,
+            "require_diet": "veg"
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "veg"
+          }
+        }
+      ]
+    },
+    {
+      "user": "looks good, place it",
+      "reply": "Order placed! ord_e3febd373f7b4bbd from Chaat House 49, total ₹322, arriving in about 44 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_cA3FoRQL2ZOa5_LZAHmmbSX4kxlZzKCT"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout5_scenarios_replay",
+  "case": "h5-13",
+  "attempt": 1,
+  "started": "2026-12-24T03:53:50+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1980,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 175
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2999
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.05,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 626,
+        "cache_read_input_tokens": 5198,
+        "output_tokens": 285
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2000
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 613,
+        "cache_read_input_tokens": 5824,
+        "output_tokens": 34
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1302
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 496,
+        "cache_read_input_tokens": 6437,
+        "output_tokens": 248
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 2116
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2506,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 282
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2864
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.05,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1971,
+        "cache_read_input_tokens": 5724,
+        "output_tokens": 472
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2843
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 920,
+        "cache_read_input_tokens": 7695,
+        "output_tokens": 113
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1336
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 578,
+        "cache_read_input_tokens": 8615,
+        "output_tokens": 102
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1445
+    }
+  ]
+}

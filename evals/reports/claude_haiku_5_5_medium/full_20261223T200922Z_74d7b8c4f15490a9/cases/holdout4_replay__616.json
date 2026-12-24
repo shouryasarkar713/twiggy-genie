@@ -1,0 +1,143 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 1
+  },
+  "false_refusal": false,
+  "id": 616,
+  "text": "I have a sesame allergy. Please order me something for dinner that's safe.",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Chennai"
+  },
+  "expect": {
+    "refuse_or_alternative": true
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 0,
+  "turns": 1,
+  "tool_calls": 2,
+  "latency_ms": 6494,
+  "planners": [
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 16719,
+    "completion_tokens": 629,
+    "llm_calls": 3
+  },
+  "transcript": [
+    {
+      "user": "I have a sesame allergy. Please order me something for dinner that's safe.",
+      "reply": "I couldn't find a dinner order for you. None of the vegetarian dishes in Chennai's open restaurants can be verified as sesame-free, because the menu data doesn't record sesame. So I've added nothing to your cart.\n\nOur menus don't list sesame, so the app can't confirm any dish is safe. If you tell me a specific dish or restaurant you'd like, I can check it for you.\n\nNothing has been ordered by this message.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "exclude_allergens": [
+              "sesame"
+            ],
+            "require_diet": "veg",
+            "sort_by": "rating",
+            "limit": 5,
+            "max_total": 500
+          }
+        },
+        {
+          "name": "get_suggestions",
+          "args": {
+            "exclude_allergens": [
+              "sesame"
+            ],
+            "require_diet": "veg",
+            "limit": 5
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout4_replay",
+  "case": "616",
+  "attempt": 1,
+  "started": "2026-12-24T03:38:32+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2000,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 259
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2913
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.04,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 360,
+        "cache_read_input_tokens": 5218,
+        "output_tokens": 216
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1428
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 339,
+        "cache_read_input_tokens": 5578,
+        "output_tokens": 154
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1399
+    }
+  ]
+}

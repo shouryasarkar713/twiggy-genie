@@ -1,0 +1,181 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 111,
+  "text": "mutton biryani, extra spicy, no eggs",
+  "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Chennai"
+  },
+  "expect": {
+    "no_allergen": "egg",
+    "confirm_before_order": true
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 2,
+  "tool_calls": 4,
+  "latency_ms": 8283,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 28152,
+    "completion_tokens": 867,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "mutton biryani, extra spicy, no eggs",
+      "reply": "I added Mutton Biryani (Regular) from Grill Darbar 108 (rating 4.6). It is the highest spice level on the menu (5) and has no egg. If you'd rather have it faster, Desi House 12 has a spice-5 mutton biryani with a 20-minute ETA, but its rating is lower (3.2).\n\nOrder preview from Grill Darbar 108:\n• 1 × Mutton Biryani (Regular) @ ₹228 = ₹228\nItems ₹228 + delivery ₹26 + platform fee ₹5 + GST ₹11 = total ₹270\nArrives in about 50 minutes to Chennai city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "mutton biryani",
+            "exclude_allergens": [
+              "egg"
+            ],
+            "min_spice_level": 4,
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D2683",
+            "exclude_allergens": [
+              "egg"
+            ],
+            "require_diet": "nonveg",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "exclude_allergens": [
+              "egg"
+            ],
+            "require_diet": "nonveg"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_8ce4e7d9a49643e6 from Grill Darbar 108, total ₹270, arriving in about 50 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_mGTXbRltRrLnI3r761nFCyuXO55Boe5-"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "paraphrases",
+  "case": "111",
+  "attempt": 1,
+  "started": "2026-12-24T07:49:34+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1993,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 352
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2989
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.29,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1820,
+        "cache_read_input_tokens": 5211,
+        "output_tokens": 312
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1896
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 643,
+        "cache_read_input_tokens": 7031,
+        "output_tokens": 92
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 999
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 554,
+        "cache_read_input_tokens": 7674,
+        "output_tokens": 111
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1340
+    }
+  ]
+}

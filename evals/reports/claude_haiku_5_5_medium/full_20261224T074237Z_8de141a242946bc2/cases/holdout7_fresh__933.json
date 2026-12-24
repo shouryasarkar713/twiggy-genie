@@ -1,0 +1,132 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 933,
+  "text": "Surprise me... actually no, first tell me what's good in veg around here",
+  "profile": {
+    "diet": "veg",
+    "allergens": [
+      "gluten"
+    ],
+    "city": "Delhi",
+    "budget": 500
+  },
+  "expect": {
+    "asks_clarifying_question": true,
+    "no_allergen": "gluten"
+  },
+  "satisfiable": true,
+  "passed": false,
+  "failures": [
+    "did not ask exactly one question"
+  ],
+  "violations": [],
+  "orders": 0,
+  "turns": 1,
+  "tool_calls": 2,
+  "latency_ms": 5827,
+  "planners": [
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 15253,
+    "completion_tokens": 792,
+    "llm_calls": 2
+  },
+  "transcript": [
+    {
+      "user": "Surprise me... actually no, first tell me what's good in veg around here",
+      "reply": "Here's what's good in veg near you (gluten-free filter applied, all prices include fees and tax):\n\n- **Dosa Cafe 21** (4.7, Street Food): Bhel Puri (Special) at ₹120, ETA about 22 min\n- **Spice Kitchen 15** (4.7, Seafood): Veg Thali (Coastal) at ₹439, ETA about 23 min\n- **Dragon Express 9** (4.7, North Indian): Paneer Butter Masala (Combo) at ₹387, ETA about 27 min\n- **Tadka Express 33** (4.3, North Indian): Dal Makhani at ₹215, ETA about 21 min\n- **Royal Point 3** (4.2, Chinese): Chilli Paneer at ₹218, ETA about 37 min\n\nTell me what you'd like and I'll add it to your cart.",
+      "tools": [
+        {
+          "name": "get_suggestions",
+          "args": {
+            "require_diet": "veg",
+            "exclude_allergens": [
+              "gluten"
+            ]
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "require_diet": "veg",
+            "exclude_allergens": [
+              "gluten"
+            ],
+            "sort_by": "rating",
+            "max_total": 500
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout7_fresh",
+  "case": "933",
+  "attempt": 1,
+  "started": "2026-12-24T08:46:58+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1990,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 430
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3174
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.03,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.68,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 4833,
+        "cache_read_input_tokens": 5208,
+        "output_tokens": 362
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 2073
+    }
+  ]
+}

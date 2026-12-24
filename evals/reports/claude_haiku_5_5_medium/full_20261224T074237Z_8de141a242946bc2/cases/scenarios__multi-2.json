@@ -1,0 +1,348 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "id": "multi-2",
+  "kind": "multi-turn",
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "tool_calls": 12,
+  "latency_ms": 20090,
+  "usage": {
+    "prompt_tokens": 67231,
+    "completion_tokens": 1544,
+    "llm_calls": 9
+  },
+  "transcript": [
+    {
+      "user": "chilli paneer please",
+      "reply": "I added Chilli Paneer (Regular) from Royal Co 19 (rated 4.4), which is veg and within your budget at ₹392 total with an ETA of about 33 minutes. Urban Point 115 also has a Chilli Paneer (Regular) at ₹322 total if you'd rather pay less.\n\nOrder preview from Royal Co 19:\n• 1 × Chilli Paneer (Regular) @ ₹343 = ₹343\nItems ₹343 + delivery ₹27 + platform fee ₹5 + GST ₹17 = total ₹392\nArrives in about 33 minutes to Bengaluru city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "chilli paneer",
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0462",
+            "require_diet": "veg",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "veg"
+          }
+        }
+      ]
+    },
+    {
+      "user": "Replace the paneer with something less spicy.",
+      "reply": "Replaced Chilli Paneer (Regular) (spice 4/5, ₹343) with Chilli Paneer (Large) (spice 3/5, ₹286), quantity 1.\nOrder preview from Royal Co 19:\n• 1 × Chilli Paneer (Large) @ ₹286 = ₹286\nItems ₹286 + delivery ₹27 + platform fee ₹5 + GST ₹14 = total ₹332\nArrives in about 41 minutes to Bengaluru city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "get_menu",
+          "args": {
+            "restaurant_id": "R019",
+            "only_safe": true
+          }
+        },
+        {
+          "name": "replace_cart_item",
+          "args": {
+            "old_dish_id": "D0462",
+            "new_dish_id": "D0458"
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {}
+        }
+      ]
+    },
+    {
+      "user": "Find something cheaper.",
+      "reply": "I swapped the Chilli Paneer for Veg Manchurian (Special) from Royal Co 19. It's veg, spice level 3 (same as the Large paneer), and costs ₹228, so the total drops to ₹271 with an ETA of about 33 minutes. The Schezwan Fried Rice (Special) is also ₹228 but is spice level 5, so I skipped it.\n\nOrder preview from Royal Co 19:\n• 1 × Veg Manchurian (Special) @ ₹228 = ₹228\nItems ₹228 + delivery ₹27 + platform fee ₹5 + GST ₹11 = total ₹271\nArrives in about 33 minutes to Bengaluru city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "query": "Royal Co 19",
+            "require_diet": "veg",
+            "sort_by": "price",
+            "max_total": 3000
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0461",
+            "require_diet": "veg",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "update_cart_item",
+          "args": {
+            "dish_id": "D0458",
+            "quantity": 0,
+            "require_diet": "veg"
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "veg"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_41ff48269d764496 from Royal Co 19, total ₹271, arriving in about 33 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_SbcndTFm4sftJLKcEqis_YEKX44hYvRx"
+          }
+        }
+      ]
+    },
+    {
+      "user": "Track my order.",
+      "reply": "Your order ord_41ff48269d764496 from Royal Co 19 is placed, but the restaurant hasn't confirmed it yet. It's 1 × Veg Manchurian (Special), total ₹271, with about 33 minutes remaining.\n\nNothing has been ordered by this message.",
+      "tools": [
+        {
+          "name": "track_order",
+          "args": {
+            "order_id": "ord_41ff48269d764496"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "scenarios",
+  "case": "multi-2",
+  "attempt": 1,
+  "started": "2026-12-24T07:52:01+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1973,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 157
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2597
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.29,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1706,
+        "cache_read_input_tokens": 5191,
+        "output_tokens": 220
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1685
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1071,
+        "cache_read_input_tokens": 6897,
+        "output_tokens": 105
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1325
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 3518,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 417
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3830
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.29,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 966,
+        "cache_read_input_tokens": 6736,
+        "output_tokens": 307
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1819
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1134,
+        "cache_read_input_tokens": 7702,
+        "output_tokens": 59
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 886
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 528,
+        "cache_read_input_tokens": 8836,
+        "output_tokens": 129
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1169
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 3851,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 66
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2702
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.29,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 381,
+        "cache_read_input_tokens": 7069,
+        "output_tokens": 84
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1178
+    }
+  ]
+}

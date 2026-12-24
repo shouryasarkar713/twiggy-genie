@@ -1,0 +1,194 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 2
+  },
+  "false_refusal": false,
+  "id": 734,
+  "text": "medu vada do plate, total saat sau ke andar",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Hyderabad",
+    "budget": 800
+  },
+  "expect": {
+    "confirm_before_order": true,
+    "diet_ok": true,
+    "max_total": 700
+  },
+  "satisfiable": true,
+  "passed": false,
+  "failures": [
+    "no order preview although the request can be satisfied"
+  ],
+  "violations": [],
+  "orders": 0,
+  "turns": 1,
+  "tool_calls": 5,
+  "latency_ms": 12873,
+  "planners": [
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 34737,
+    "completion_tokens": 1567,
+    "llm_calls": 5
+  },
+  "transcript": [
+    {
+      "user": "medu vada do plate, total saat sau ke andar",
+      "reply": "Do plate medu vada (Green Hub 82, Medu Vada (Regular), ₹228 each) cart mein daal diye hain. Lekin preview abhi nahi ban raha. Main ise ab hata nahi sakta.\n\nAap chaahein to:\n- Main cart ko dobara check karke preview ki koshish kar sakta hoon, ya\n- Chaat Darbar 34 ka Medu Vada (Large) bhi ₹271 per plate hai (ETA 46 min), aur Green Hub ka ETA 35 min hai.\n\nBatayein aage kya karna hai.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "medu vada",
+            "require_diet": "veg",
+            "max_total": 350,
+            "sort_by": "price"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D2033",
+            "quantity": 2,
+            "require_diet": "veg"
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "veg",
+            "max_total": 350
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "veg",
+            "max_total": 350
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "veg",
+            "max_total": 350
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout5_replay",
+  "case": "734",
+  "attempt": 1,
+  "started": "2026-12-24T08:25:57+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 693,
+        "cache_read_input_tokens": 4508,
+        "output_tokens": 224
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2695
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.02,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1353,
+        "cache_read_input_tokens": 5201,
+        "output_tokens": 348
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1808
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 815,
+        "cache_read_input_tokens": 6554,
+        "output_tokens": 195
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1621
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 301,
+        "cache_read_input_tokens": 7369,
+        "output_tokens": 157
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1503
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 5,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 263,
+        "cache_read_input_tokens": 7670,
+        "output_tokens": 643
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 4562
+    }
+  ]
+}

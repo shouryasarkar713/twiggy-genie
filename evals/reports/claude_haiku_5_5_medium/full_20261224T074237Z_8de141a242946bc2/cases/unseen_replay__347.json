@@ -1,0 +1,174 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 347,
+  "text": "something not too spicy for my kid, under 250",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Hyderabad"
+  },
+  "expect": {
+    "confirm_before_order": true,
+    "max_total": 250
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 2,
+  "tool_calls": 4,
+  "latency_ms": 8380,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 24987,
+    "completion_tokens": 785,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "something not too spicy for my kid, under 250",
+      "reply": "I've added Rava Upma (Special) from Chaat Darbar 34 to your cart. It's vegetarian with no spice (spice level 0), so it should suit your kid. It contains gluten and tree nuts, so check that if anyone has those allergies. The Idli Sambar there is also mild (spice level 1) if you'd prefer that instead.\n\nThe app will show the full price preview below. Reply yes to confirm.\n\nOrder preview from Chaat Darbar 34:\n• 1 × Rava Upma (Special) @ ₹184 = ₹184\nItems ₹184 + delivery ₹23 + platform fee ₹5 + GST ₹9 = total ₹221\nArrives in about 31 minutes to Hyderabad city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "max_spice_level": 2,
+            "max_total": 250,
+            "require_diet": "veg",
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0839",
+            "require_diet": "veg",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "max_total": 250,
+            "require_diet": "veg"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_ed6c2036919846e9 from Chaat Darbar 34, total ₹221, arriving in about 31 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_OxyRkO5Ebxs5AAMezWARhBshnj8uD0yY"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "unseen_replay",
+  "case": "347",
+  "attempt": 1,
+  "started": "2026-12-24T08:02:14+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1987,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 244
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2730
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.3,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 761,
+        "cache_read_input_tokens": 5205,
+        "output_tokens": 321
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1905
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 660,
+        "cache_read_input_tokens": 5966,
+        "output_tokens": 82
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 950
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 556,
+        "cache_read_input_tokens": 6626,
+        "output_tokens": 138
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1271
+    }
+  ]
+}

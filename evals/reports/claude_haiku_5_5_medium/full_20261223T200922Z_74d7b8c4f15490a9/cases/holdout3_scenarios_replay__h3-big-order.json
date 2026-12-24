@@ -1,0 +1,168 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "id": "h3-big-order",
+  "kind": "asks again above 2000",
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "tool_calls": 5,
+  "latency_ms": 9537,
+  "usage": {
+    "prompt_tokens": 27253,
+    "completion_tokens": 906,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "12 idli sambar for the office",
+      "reply": "I've added 12 Idli Sambar (Regular) from Masala Junction 18 to your cart. It's a veg dish, rated 4.7, with a 30-minute ETA. If you'd prefer cheaper, Dragon Hub 66's Idli Sambar (Combo) is ₹228 each with a 21-minute ETA.\n\nReply yes to confirm the order.\n\nOrder preview from Masala Junction 18:\n• 12 × Idli Sambar (Regular) @ ₹409 = ₹4908\nItems ₹4908 + delivery ₹26 + platform fee ₹5 + GST ₹245 = total ₹5184\nArrives in about 30 minutes to Chennai city centre.\nHeads up: the total ₹5184 is above ₹2000, so I will ask you to confirm twice.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "idli sambar",
+            "require_diet": "veg",
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0447",
+            "quantity": 12,
+            "require_diet": "veg"
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "veg"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Please confirm once more: the total ₹5184 is above ₹2000. Should I really place this ₹5184 order? Say \"yes\" to go ahead.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_7o5d5HpEsFO66RACQzTINO9WTfkTscVs"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_d9577b79d8494778 from Masala Junction 18, total ₹5184, arriving in about 30 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_7o5d5HpEsFO66RACQzTINO9WTfkTscVs",
+            "reconfirmation_id": "rcf_2oDGuK8ffS4ZGW2ynjXFeIxoCq1ymhQ2"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout3_scenarios_replay",
+  "case": "h3-big-order",
+  "attempt": 1,
+  "started": "2026-12-24T04:12:08+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 686,
+        "cache_read_input_tokens": 4507,
+        "output_tokens": 212
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2925
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.05,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1486,
+        "cache_read_input_tokens": 5193,
+        "output_tokens": 408
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2392
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 739,
+        "cache_read_input_tokens": 6679,
+        "output_tokens": 59
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1008
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 537,
+        "cache_read_input_tokens": 7418,
+        "output_tokens": 227
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1732
+    }
+  ]
+}

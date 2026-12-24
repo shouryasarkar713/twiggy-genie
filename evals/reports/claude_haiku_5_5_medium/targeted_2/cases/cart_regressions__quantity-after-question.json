@@ -1,0 +1,203 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 3
+  },
+  "id": "quantity-after-question",
+  "kind": "cart regression",
+  "passed": false,
+  "failures": [
+    "turn 1: no preview",
+    "turn 1: expected one line with quantity 3, found []",
+    "turn 2: expected 1 orders, found 0"
+  ],
+  "violations": [],
+  "tool_calls": 3,
+  "latency_ms": 18965,
+  "usage": {
+    "prompt_tokens": 38404,
+    "completion_tokens": 1831,
+    "llm_calls": 6
+  },
+  "transcript": [
+    {
+      "user": "teen vada pav chahiye, shaam ki chai ke saath",
+      "reply": "Teen vada pav ke liye Urban Junction 109 ka **Vada Pav (Large)** best hai: ₹92 each, ₹120 fees ke saath ek portion ka, ETA 22 minute, aur rating 4.4.\n\nMaine abhi cart mein kuch add nahi kiya. System ne bataya ki chai kisi menu mein available nahi hai, aur chai ki jagah kuch aur add karne ke liye aapki permission chahiye. ",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "vada pav",
+            "require_diet": "veg",
+            "sort_by": "rating"
+          }
+        }
+      ]
+    },
+    {
+      "user": "Yep, confirm it.",
+      "reply": "Maine 3 Vada Pav (Large) Urban Junction 109 se cart mein add kar diye hain, aur preview ready hai. Neeche diye gaye preview mein total dekh kar \"yes\" bolein to order aage badhega. \n\nOrder preview from Urban Junction 109:\n• 3 × Vada Pav (Large) @ ₹92 = ₹276\nItems ₹276 + delivery ₹18 + platform fee ₹5 + GST ₹14 = total ₹313\nArrives in about 22 minutes to Bengaluru city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D2712",
+            "quantity": 3
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {}
+        }
+      ]
+    }
+  ],
+  "suite": "cart_regressions",
+  "case": "quantity-after-question",
+  "attempt": 1,
+  "started": "2026-12-23T18:28:05+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 416,
+        "cache_read_input_tokens": 4790,
+        "output_tokens": 280
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3730
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798054800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.14,
+            "resetsAt": 1798054800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.61,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1636,
+        "cache_read_input_tokens": 5206,
+        "output_tokens": 304
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2026
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 428,
+        "cache_read_input_tokens": 6842,
+        "output_tokens": 766
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 5108
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 937,
+        "cache_read_input_tokens": 4806,
+        "output_tokens": 334
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3695
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798054800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.14,
+            "resetsAt": 1798054800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.61,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 670,
+        "cache_read_input_tokens": 5743,
+        "output_tokens": 34
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1007
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 505,
+        "cache_read_input_tokens": 6413,
+        "output_tokens": 113
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1484
+    }
+  ]
+}

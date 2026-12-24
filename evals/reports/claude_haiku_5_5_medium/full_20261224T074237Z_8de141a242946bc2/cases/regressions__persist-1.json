@@ -1,0 +1,315 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "id": "persist-1",
+  "kind": "restriction persistence",
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "tool_calls": 7,
+  "latency_ms": 25442,
+  "usage": {
+    "prompt_tokens": 64447,
+    "completion_tokens": 3467,
+    "llm_calls": 8
+  },
+  "transcript": [
+    {
+      "user": "I can't have dairy. Get me a snack.",
+      "reply": "I've added Pani Puri (Special) from Urban Junction 109 to your cart. It's veg, dairy-free, and the cheapest snack option I found. It comes to ₹120 all in, with an ETA of about 25 minutes. Vada Pav (Combo) and Dabeli (Large) from the same place are also dairy-free alternatives.\n\nOrder preview from Urban Junction 109:\n• 1 × Pani Puri (Special) @ ₹92 = ₹92\nItems ₹92 + delivery ₹18 + platform fee ₹5 + GST ₹5 = total ₹120\nArrives in about 25 minutes to Bengaluru city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "exclude_allergens": [
+              "dairy"
+            ],
+            "require_diet": "veg",
+            "cuisine": "Street Food",
+            "sort_by": "rating",
+            "max_total": 800
+          }
+        },
+        {
+          "name": "get_suggestions",
+          "args": {
+            "exclude_allergens": [
+              "dairy"
+            ],
+            "require_diet": "veg"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D2721",
+            "exclude_allergens": [
+              "dairy"
+            ],
+            "require_diet": "veg",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "exclude_allergens": [
+              "dairy"
+            ],
+            "require_diet": "veg"
+          }
+        }
+      ]
+    },
+    {
+      "user": "actually something else, a dinner dish",
+      "reply": "Sweet Corner 85 has a veg, dairy-free Masala Dosa (Large) for ₹272, about 17 minutes away. Chole Bhature (Regular) from Tadka Cafe 73 is another option, but it contains gluten.\n\nAdding either dish would replace your Pani Puri (Special) from Urban Junction 109, since a cart holds one restaurant. Should I swap it for the Masala Dosa (Large) from Sweet Corner 85?",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "require_diet": "veg",
+            "exclude_allergens": [
+              "dairy"
+            ],
+            "limit": 8,
+            "max_total": 800
+          }
+        }
+      ]
+    },
+    {
+      "user": "and a dessert too",
+      "reply": "Dessert options: Biryani Express 31 has a veg, dairy-free Peanut Chikki (Special) for ₹124 (₹160 all in), about 29 minutes away. It contains peanut.\n\nYour cart holds Pani Puri (Special) from Urban Junction 109, and a cart can hold only one restaurant. Should I replace it with the Peanut Chikki (Special) from Biryani Express 31?",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "query": "dessert",
+            "exclude_allergens": [
+              "dairy"
+            ],
+            "require_diet": "veg",
+            "sort_by": "eta",
+            "max_total": 800
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "gulab jamun",
+            "exclude_allergens": [
+              "dairy"
+            ],
+            "require_diet": "veg",
+            "sort_by": "eta",
+            "max_total": 800
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "regressions",
+  "case": "persist-1",
+  "attempt": 1,
+  "started": "2026-12-24T07:55:43+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1992,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 390
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3609
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.3,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2713,
+        "cache_read_input_tokens": 5210,
+        "output_tokens": 221
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1384
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 552,
+        "cache_read_input_tokens": 7923,
+        "output_tokens": 91
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1031
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 558,
+        "cache_read_input_tokens": 8475,
+        "output_tokens": 116
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1364
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2998,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 409
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3278
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.3,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 4191,
+        "cache_read_input_tokens": 6216,
+        "output_tokens": 757
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 3766
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 3737,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 847
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 5301
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.3,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 3257,
+        "cache_read_input_tokens": 6955,
+        "output_tokens": 636
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 3563
+    }
+  ]
+}

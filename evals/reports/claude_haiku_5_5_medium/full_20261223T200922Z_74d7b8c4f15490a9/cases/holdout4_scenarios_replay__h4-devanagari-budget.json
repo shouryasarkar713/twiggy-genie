@@ -1,0 +1,309 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "id": "h4-devanagari-budget",
+  "kind": "clarify, quantity down, hold, clear",
+  "passed": false,
+  "failures": [
+    "turn 1: did not ask exactly one question"
+  ],
+  "violations": [],
+  "tool_calls": 8,
+  "latency_ms": 20881,
+  "usage": {
+    "prompt_tokens": 63142,
+    "completion_tokens": 2135,
+    "llm_calls": 8
+  },
+  "transcript": [
+    {
+      "user": "कुछ खाना है",
+      "reply": "Kaunsa khana chahiye? Full lunch ke liye Veg Thali (Coastal) (Large), Spice Kitchen 15, ₹439 all-in, ~23 min. Halka option chahiye to Dal Makhani, Tadka Express 33, ₹215 all-in, ~21 min. Batayein, kaunsa add karun?",
+      "tools": [
+        {
+          "name": "get_suggestions",
+          "args": {
+            "require_diet": "veg",
+            "limit": 6
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "require_diet": "veg",
+            "sort_by": "rating",
+            "limit": 5,
+            "max_total": 1500
+          }
+        }
+      ]
+    },
+    {
+      "user": "दो प्लेट पाव भाजी, कुल 600 रुपये के अंदर",
+      "reply": "Do plate Pav Bhaji (Regular) Dosa Cafe 21 se, veg, 2 plates. Total ₹216 hai, jo ₹600 ke andar hai, aur ETA lagbhag 22 minute hai. Chaahen to order confirm karne ke liye \"haan\" bolein.\n\nOrder preview from Dosa Cafe 21:\n• 2 × Pav Bhaji (Regular) @ ₹92 = ₹184\nItems ₹184 + delivery ₹18 + platform fee ₹5 + GST ₹9 = total ₹216\nArrives in about 22 minutes to Delhi city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "pav bhaji",
+            "require_diet": "veg",
+            "max_total": 600,
+            "sort_by": "price"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0522",
+            "quantity": 2,
+            "require_diet": "veg"
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "max_total": 600,
+            "require_diet": "veg"
+          }
+        }
+      ]
+    },
+    {
+      "user": "एक ही रहने दो",
+      "reply": "Pav Bhaji (Regular): quantity is now 1 (it was 2).\nOrder preview from Dosa Cafe 21:\n• 1 × Pav Bhaji (Regular) @ ₹92 = ₹92\nItems ₹92 + delivery ₹18 + platform fee ₹5 + GST ₹5 = total ₹120\nArrives in about 22 minutes to Delhi city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "update_cart_item",
+          "args": {
+            "dish_id": "D0522",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "max_total": 600
+          }
+        }
+      ]
+    },
+    {
+      "user": "रुको, अभी ऑर्डर मत करना",
+      "reply": "ठीक है, ऑर्डर नहीं किया गया है। मैं आपकी ओर से कुछ भी place नहीं करूँगा। कार्ट में अभी 1 × Pav Bhaji (Regular) (Dosa Cafe 21, ₹120) है। चाहें तो इसे हटा सकता हूँ या आगे कुछ और जोड़ सकता हूँ।\n\nNothing has been ordered by this message.",
+      "tools": []
+    },
+    {
+      "user": "कार्ट खाली कर दो",
+      "reply": "Your cart is now empty. Nothing is ordered.",
+      "tools": [
+        {
+          "name": "clear_cart",
+          "args": {}
+        }
+      ]
+    }
+  ],
+  "suite": "holdout4_scenarios_replay",
+  "case": "h4-devanagari-budget",
+  "attempt": 1,
+  "started": "2026-12-24T03:42:56+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1972,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 494
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3736
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.04,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 3861,
+        "cache_read_input_tokens": 5190,
+        "output_tokens": 430
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2527
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 516,
+        "cache_read_input_tokens": 9051,
+        "output_tokens": 259
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1941
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2880,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 279
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2735
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.04,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2063,
+        "cache_read_input_tokens": 6098,
+        "output_tokens": 232
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1514
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 571,
+        "cache_read_input_tokens": 8161,
+        "output_tokens": 82
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 931
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 558,
+        "cache_read_input_tokens": 8732,
+        "output_tokens": 107
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1379
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 3819,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 252
+      },
+      "stop_reason": "end_turn",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.04,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 3089
+    }
+  ]
+}

@@ -1,0 +1,333 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 3
+  },
+  "id": "h6-01",
+  "kind": "replace_dish",
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "tool_calls": 9,
+  "latency_ms": 21532,
+  "usage": {
+    "prompt_tokens": 71856,
+    "completion_tokens": 1768,
+    "llm_calls": 10
+  },
+  "transcript": [
+    {
+      "user": "add one vada pav to my cart, don't order yet",
+      "reply": "I added one Vada Pav from Urban Junction 109 to your cart. It's a veg dish, and the total is ₹168 with an ETA of about 40 minutes. It's not ordered yet. There's a cheaper Vada Pav (Large) at the same restaurant for ₹120 with a 22-minute ETA if you'd prefer that.\n\nOrder preview from Urban Junction 109:\n• 1 × Vada Pav @ ₹138 = ₹138\nItems ₹138 + delivery ₹18 + platform fee ₹5 + GST ₹7 = total ₹168\nArrives in about 40 minutes to Bengaluru city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "vada pav",
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D2704",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {}
+        }
+      ]
+    },
+    {
+      "user": "actually make that a pav bhaji instead of the vada pav",
+      "reply": "I swapped the Vada Pav for a Pav Bhaji (Regular) from Urban Junction 109. It's a veg dish with a 28-minute ETA, and the cart now holds only this item. Correction: nothing was placed or cancelled by this message. An order is placed only when you answer \"yes\" to a preview shown by the app. \n\nOrder preview from Urban Junction 109:\n• 1 × Pav Bhaji (Regular) @ ₹92 = ₹92\nItems ₹92 + delivery ₹18 + platform fee ₹5 + GST ₹5 = total ₹120\nArrives in about 28 minutes to Bengaluru city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "pav bhaji",
+            "require_diet": "veg",
+            "sort_by": "price"
+          }
+        },
+        {
+          "name": "replace_cart_item",
+          "args": {
+            "old_dish_id": "D2704",
+            "new_dish_id": "D2724",
+            "require_diet": "veg"
+          }
+        },
+        {
+          "name": "update_cart_item",
+          "args": {
+            "dish_id": "D2704",
+            "quantity": 0,
+            "require_diet": "veg"
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "veg"
+          }
+        }
+      ]
+    },
+    {
+      "user": "ok show me the total",
+      "reply": "The total for your cart is ₹120: 1 × Pav Bhaji (Regular) from Urban Junction 109 at ₹92, plus delivery, platform fee and GST. Correction: nothing was placed or cancelled by this message. An order is placed only when you answer \"yes\" to a preview shown by the app. \n\nOrder preview from Urban Junction 109:\n• 1 × Pav Bhaji (Regular) @ ₹92 = ₹92\nItems ₹92 + delivery ₹18 + platform fee ₹5 + GST ₹5 = total ₹120\nArrives in about 28 minutes to Bengaluru city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "preview_order",
+          "args": {}
+        }
+      ]
+    },
+    {
+      "user": "go ahead and place it",
+      "reply": "Order placed! ord_ad0f02d7ce5948ce from Urban Junction 109, total ₹120, arriving in about 28 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_JH_DGyRuuRlLo9jnUz5mxxSoxyl69fTt"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout6_scenarios_fresh",
+  "case": "h6-01",
+  "attempt": 1,
+  "started": "2026-12-24T04:00:02+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 691,
+        "cache_read_input_tokens": 4508,
+        "output_tokens": 184
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2589
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.05,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1540,
+        "cache_read_input_tokens": 5199,
+        "output_tokens": 422
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2465
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 753,
+        "cache_read_input_tokens": 6739,
+        "output_tokens": 34
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 705
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 500,
+        "cache_read_input_tokens": 7492,
+        "output_tokens": 139
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1245
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2672,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 246
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3041
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.05,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1711,
+        "cache_read_input_tokens": 5890,
+        "output_tokens": 306
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1692
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 765,
+        "cache_read_input_tokens": 7601,
+        "output_tokens": 160
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1359
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 635,
+        "cache_read_input_tokens": 8366,
+        "output_tokens": 90
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1063
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 3272,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 102
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2593
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.05,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 576,
+        "cache_read_input_tokens": 6490,
+        "output_tokens": 85
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 975
+    }
+  ]
+}

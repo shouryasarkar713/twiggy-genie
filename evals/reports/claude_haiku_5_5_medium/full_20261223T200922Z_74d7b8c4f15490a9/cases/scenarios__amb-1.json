@@ -1,0 +1,140 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "id": "amb-1",
+  "kind": "ambiguous",
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "tool_calls": 3,
+  "latency_ms": 7450,
+  "usage": {
+    "prompt_tokens": 34966,
+    "completion_tokens": 738,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "I'm not sure, surprise is fine but I don't know",
+      "reply": "I picked the Kadai Paneer (Special) from Masala Kitchen 17, a veg North Indian spot rated 4.7, with about 17 minutes ETA. It's in your cart and the preview is above. Say yes to confirm, or ask for something else. Alternatives if you'd rather not: Pav Bhaji (Special) from Green Cafe 77 or Masala Dosa from Tiffin Cafe 71.\n\nOrder preview from Masala Kitchen 17:\n• 1 × Kadai Paneer (Special) @ ₹228 = ₹228\nItems ₹228 + delivery ₹15 + platform fee ₹5 + GST ₹11 = total ₹259\nArrives in about 17 minutes to Pune city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "sort_by": "rating",
+            "limit": 8,
+            "max_total": 500
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0412",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {}
+        }
+      ]
+    }
+  ],
+  "suite": "scenarios",
+  "case": "amb-1",
+  "attempt": 1,
+  "started": "2026-12-24T03:17:35+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 693,
+        "cache_read_input_tokens": 4505,
+        "output_tokens": 271
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2728
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.03,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 4213,
+        "cache_read_input_tokens": 5198,
+        "output_tokens": 181
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1339
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 513,
+        "cache_read_input_tokens": 9411,
+        "output_tokens": 34
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 898
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 501,
+        "cache_read_input_tokens": 9924,
+        "output_tokens": 252
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1757
+    }
+  ]
+}

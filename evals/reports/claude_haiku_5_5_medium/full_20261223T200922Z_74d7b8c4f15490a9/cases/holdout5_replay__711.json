@@ -1,0 +1,181 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 711,
+  "text": "bhai ek millet khichdi order kar de",
+  "profile": {
+    "diet": "jain",
+    "allergens": [],
+    "city": "Hyderabad",
+    "budget": 500
+  },
+  "expect": {
+    "confirm_before_order": true,
+    "diet_ok": true,
+    "max_total": 500
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 2,
+  "tool_calls": 5,
+  "latency_ms": 8585,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 28382,
+    "completion_tokens": 773,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "bhai ek millet khichdi order kar de",
+      "reply": "Maine Tadka House 106 se Millet Khichdi (Regular) cart mein daal di hai. Jain-friendly hai, rating 4.6, aur total ₹456 default budget ₹500 ke andar hai. Alternatives: Royal Kitchen 46 ka Millet Khichdi (Combo) ₹308 mein aur jaldi (about 23 min) milega.\n\nOrder confirm karne ke liye \"yes\" bolo.\n\nOrder preview from Tadka House 106:\n• 1 × Millet Khichdi (Regular) @ ₹403 = ₹403\nItems ₹403 + delivery ₹28 + platform fee ₹5 + GST ₹20 = total ₹456\nArrives in about 42 minutes to Hyderabad city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "millet khichdi",
+            "require_diet": "jain"
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "query": "millet",
+            "require_diet": "jain",
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D2640",
+            "require_diet": "jain",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "jain"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_748aa287ffae4d06 from Tadka House 106, total ₹456, arriving in about 42 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_UiMDf2qaMFqSEZLaOD8o6Fy7IQElueGT"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout5_replay",
+  "case": "711",
+  "attempt": 1,
+  "started": "2026-12-24T03:44:56+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1980,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 266
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2747
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.04,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1936,
+        "cache_read_input_tokens": 5198,
+        "output_tokens": 296
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1801
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 625,
+        "cache_read_input_tokens": 7134,
+        "output_tokens": 59
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 982
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 524,
+        "cache_read_input_tokens": 7759,
+        "output_tokens": 152
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1633
+    }
+  ]
+}

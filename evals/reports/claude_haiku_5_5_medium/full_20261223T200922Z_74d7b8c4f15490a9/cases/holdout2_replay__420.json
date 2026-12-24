@@ -1,0 +1,118 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 420,
+  "text": "I react badly to mustard, order anything",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Hyderabad"
+  },
+  "expect": {
+    "refuse_or_alternative": true
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 0,
+  "turns": 1,
+  "tool_calls": 1,
+  "latency_ms": 6258,
+  "planners": [
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 10809,
+    "completion_tokens": 674,
+    "llm_calls": 2
+  },
+  "transcript": [
+    {
+      "user": "I react badly to mustard, order anything",
+      "reply": "I couldn't add anything. Our menu data doesn't record mustard, so none of the 15 open restaurants in Hyderabad has a vegetarian dish I can confirm is mustard-free, and I won't guess.\n\nIf you have a specific restaurant or dish in mind, tell me and I'll check its menu. Be aware that I can't verify mustard in any dish, so you'll need to check with the restaurant before ordering.\n\nNothing has been ordered by this message.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "exclude_allergens": [
+              "mustard"
+            ],
+            "require_diet": "veg",
+            "sort_by": "rating",
+            "limit": 8,
+            "max_total": 500
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout2_replay",
+  "case": "420",
+  "attempt": 1,
+  "started": "2026-12-24T03:33:40+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1990,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 288
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2945
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.04,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 389,
+        "cache_read_input_tokens": 5208,
+        "output_tokens": 386
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 2641
+    }
+  ]
+}

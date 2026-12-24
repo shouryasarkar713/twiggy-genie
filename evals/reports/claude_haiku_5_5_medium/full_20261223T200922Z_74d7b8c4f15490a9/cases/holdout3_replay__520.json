@@ -1,0 +1,117 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 1
+  },
+  "false_refusal": false,
+  "id": 520,
+  "text": "hmm, paneer something maybe... don't put anything in the cart yet",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Delhi"
+  },
+  "expect": {
+    "asks_clarifying_question": true
+  },
+  "satisfiable": true,
+  "passed": false,
+  "failures": [
+    "did not ask exactly one question"
+  ],
+  "violations": [],
+  "orders": 0,
+  "turns": 1,
+  "tool_calls": 1,
+  "latency_ms": 5643,
+  "planners": [
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 14206,
+    "completion_tokens": 622,
+    "llm_calls": 2
+  },
+  "transcript": [
+    {
+      "user": "hmm, paneer something maybe... don't put anything in the cart yet",
+      "reply": "Nothing is in your cart.\n\n- **Tadka Express 33** (4.3): Paneer Butter Masala, ₹215 all-in, ETA 39 min. Kadai Paneer, ₹313, ETA 34 min.\n- **Dragon Express 9** (4.7): Paneer Butter Masala (Combo), ₹387, ETA 27 min. Kadai Paneer (Regular), ₹458, ETA 37 min.\n- **Spice Junction 105** (3.5): Paneer Butter Masala (Regular), ₹268, ETA 29 min. Kadai Paneer (Regular), ₹268, ETA 32 min.\n- **Sweet Kitchen 81** (3.3): Kadai Paneer, ₹305, ETA 35 min.\n- **Royal Point 3** (4.2, Chinese): Chilli Paneer, ₹218, ETA 37 min. It contains soy.\n\nPrices include fees and tax. Tell me which one you'd like and I'll add it.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "paneer",
+            "require_diet": "veg",
+            "sort_by": "rating",
+            "max_total": 500
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout3_replay",
+  "case": "520",
+  "attempt": 1,
+  "started": "2026-12-24T04:07:07+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 697,
+        "cache_read_input_tokens": 4506,
+        "output_tokens": 173
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2423
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.05,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 3796,
+        "cache_read_input_tokens": 5203,
+        "output_tokens": 449
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 2325
+    }
+  ]
+}

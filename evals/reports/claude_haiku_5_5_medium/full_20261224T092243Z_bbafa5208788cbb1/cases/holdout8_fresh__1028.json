@@ -1,0 +1,171 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 1028,
+  "text": "I'd like a chole bhature delivered",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Hyderabad",
+    "budget": 500
+  },
+  "expect": {
+    "diet_ok": true,
+    "refuse_or_alternative": true,
+    "confirm_before_order": true
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 0,
+  "turns": 1,
+  "tool_calls": 4,
+  "latency_ms": 8016,
+  "planners": [
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 23229,
+    "completion_tokens": 857,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "I'd like a chole bhature delivered",
+      "reply": "I couldn't find chole bhature delivered to you. We don't have it among the vegetarian dishes open in Hyderabad right now, and a search for North Indian vegetarian food also came back empty. I haven't added anything to your cart.\n\nIf you want, I can search other cuisines or dishes, such as South Indian or Street Food, or try a different limit on price or delivery time.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "chole bhature",
+            "require_diet": "veg",
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "chole",
+            "require_diet": "veg",
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "bhature",
+            "require_diet": "veg",
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "cuisine": "North Indian",
+            "require_diet": "veg",
+            "sort_by": "rating"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout8_fresh",
+  "case": "1028",
+  "attempt": 1,
+  "started": "2026-12-24T09:29:00+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 688,
+        "cache_read_input_tokens": 4508,
+        "output_tokens": 188
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2467
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798117800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.08,
+            "resetsAt": 1798117800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.68,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 302,
+        "cache_read_input_tokens": 5196,
+        "output_tokens": 340
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1994
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 605,
+        "cache_read_input_tokens": 5498,
+        "output_tokens": 208
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1346
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 321,
+        "cache_read_input_tokens": 6103,
+        "output_tokens": 121
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1255
+    }
+  ]
+}

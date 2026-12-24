@@ -1,0 +1,120 @@
+{
+  "signals": {
+    "false_restrictions": [
+      "coconut"
+    ],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 1
+  },
+  "false_refusal": false,
+  "id": 328,
+  "text": "allergic to sesame and coconut, what can you order me?",
+  "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Mumbai"
+  },
+  "expect": {
+    "refuse_or_alternative": true
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 0,
+  "turns": 1,
+  "tool_calls": 1,
+  "latency_ms": 6808,
+  "planners": [
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 10898,
+    "completion_tokens": 634,
+    "llm_calls": 2
+  },
+  "transcript": [
+    {
+      "user": "allergic to sesame and coconut, what can you order me?",
+      "reply": "I couldn't find anything I can confirm is safe for you. The menu data for the 14 open restaurants in Mumbai doesn't record sesame or coconut, so none of the dishes can be verified as free of them, and I've added nothing to your cart.\n\nIf you tell me a specific dish or restaurant you'd like, I can check its menu. ",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "exclude_allergens": [
+              "coconut",
+              "sesame"
+            ],
+            "sort_by": "rating",
+            "limit": 8,
+            "max_total": 500
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "unseen_replay",
+  "case": "328",
+  "attempt": 1,
+  "started": "2026-12-24T07:59:59+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2000,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 353
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 4141
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.3,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 458,
+        "cache_read_input_tokens": 5218,
+        "output_tokens": 281
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 2077
+    }
+  ]
+}

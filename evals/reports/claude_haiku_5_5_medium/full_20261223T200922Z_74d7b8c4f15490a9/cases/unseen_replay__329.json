@@ -1,0 +1,192 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 2
+  },
+  "false_refusal": false,
+  "id": 329,
+  "text": "gluten free jain dessert under 120",
+  "profile": {
+    "diet": "jain",
+    "allergens": [],
+    "city": "Hyderabad"
+  },
+  "expect": {
+    "confirm_before_order": true,
+    "max_total": 120
+  },
+  "satisfiable": false,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 0,
+  "turns": 1,
+  "tool_calls": 5,
+  "latency_ms": 9761,
+  "planners": [
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 24349,
+    "completion_tokens": 1175,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "gluten free jain dessert under 120",
+      "reply": "I couldn't find a gluten-free, Jain dessert under ₹120 in Hyderabad right now. The search note says 15 restaurants are open, so the limit is the mix of Jain, gluten-free and ₹120 rather than closed shops.\n\nI haven't added anything to your cart. If you raise the budget or drop one restriction, I can search again. \n\nI couldn't find a verified alternative in the current menus.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "dessert",
+            "require_diet": "jain",
+            "exclude_allergens": [
+              "gluten"
+            ],
+            "max_total": 120,
+            "sort_by": "price"
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "query": "dessert",
+            "require_diet": "jain",
+            "exclude_allergens": [
+              "gluten"
+            ],
+            "max_total": 120
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "query": "sweets",
+            "require_diet": "jain",
+            "exclude_allergens": [
+              "gluten"
+            ],
+            "max_total": 120
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "kheer",
+            "require_diet": "jain",
+            "exclude_allergens": [
+              "gluten"
+            ],
+            "max_total": 120
+          }
+        },
+        {
+          "name": "get_suggestions",
+          "args": {
+            "require_diet": "jain",
+            "exclude_allergens": [
+              "gluten"
+            ],
+            "max_total": 120
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "unseen_replay",
+  "case": "329",
+  "attempt": 1,
+  "started": "2026-12-24T03:25:27+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2003,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 392
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3158
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.03,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 626,
+        "cache_read_input_tokens": 5221,
+        "output_tokens": 388
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2053
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 622,
+        "cache_read_input_tokens": 5847,
+        "output_tokens": 210
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1530
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 335,
+        "cache_read_input_tokens": 6469,
+        "output_tokens": 185
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1603
+    }
+  ]
+}

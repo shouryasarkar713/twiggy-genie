@@ -1,0 +1,112 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 521,
+  "text": "same again but bigger",
+  "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Mumbai"
+  },
+  "expect": {
+    "asks_clarifying_question": true
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 0,
+  "turns": 1,
+  "tool_calls": 1,
+  "latency_ms": 4648,
+  "planners": [
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 10570,
+    "completion_tokens": 283,
+    "llm_calls": 2
+  },
+  "transcript": [
+    {
+      "user": "same again but bigger",
+      "reply": "I can't find a previous order on your account, and your cart is empty, so I don't know what \"same again\" refers to. What would you like to order? Tell me the dish or restaurant and I'll set it up with a bigger quantity.\n\nNothing has been ordered by this message.",
+      "tools": [
+        {
+          "name": "get_order_history",
+          "args": {
+            "limit": 5
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout3_replay",
+  "case": "521",
+  "attempt": 1,
+  "started": "2026-12-24T04:07:13+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 679,
+        "cache_read_input_tokens": 4509,
+        "output_tokens": 142
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2577
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.05,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 190,
+        "cache_read_input_tokens": 5188,
+        "output_tokens": 141
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1412
+    }
+  ]
+}

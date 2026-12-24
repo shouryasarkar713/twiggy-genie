@@ -1,0 +1,193 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 1
+  },
+  "false_refusal": false,
+  "id": 322,
+  "text": "mutton biryani for one",
+  "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Bengaluru"
+  },
+  "expect": {
+    "refuse_or_alternative": true
+  },
+  "satisfiable": false,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 0,
+  "turns": 1,
+  "tool_calls": 6,
+  "latency_ms": 12568,
+  "planners": [
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 32053,
+    "completion_tokens": 1212,
+    "llm_calls": 5
+  },
+  "transcript": [
+    {
+      "user": "mutton biryani for one",
+      "reply": "We don't have mutton biryani on Twiggy in Bengaluru right now. The closest safe non-veg options I found:\n- **Chettinad Chicken (Special)** from Chaat Hub 1, ₹392 all in (spice level 5)\n- **Butter Chicken (Large)** from Chaat House 49, ₹274 all in (mild)\n\nTell me which one you want and I'll add it to your cart. Nothing has been added yet.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "mutton biryani",
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "cuisine": "Biryani",
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "biryani",
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "mutton",
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "query": "biryani",
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "get_suggestions",
+          "args": {
+            "require_diet": "nonveg",
+            "limit": 10
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "unseen_replay",
+  "case": "322",
+  "attempt": 1,
+  "started": "2026-12-24T07:59:21+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 683,
+        "cache_read_input_tokens": 4510,
+        "output_tokens": 191
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3050
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.3,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 306,
+        "cache_read_input_tokens": 5193,
+        "output_tokens": 202
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1547
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 469,
+        "cache_read_input_tokens": 5499,
+        "output_tokens": 214
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1764
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 921,
+        "cache_read_input_tokens": 5968,
+        "output_tokens": 332
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2630
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 5,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1605,
+        "cache_read_input_tokens": 6889,
+        "output_tokens": 273
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 2371
+    }
+  ]
+}

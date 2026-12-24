@@ -1,0 +1,319 @@
+{
+  "run_at": "2026-12-23T06:35:26+00:00",
+  "planner": "LLM nvidia/nemotron-3-ultra-550b-a55b",
+  "metadata": {
+    "eval_version": "5",
+    "planner": "llm",
+    "provider": "nvidia",
+    "model": "nvidia/nemotron-3-ultra-550b-a55b",
+    "model_config": {
+      "effort": "provider default",
+      "max_tool_rounds": 10,
+      "max_output_tokens": 4096,
+      "temperature": "0.1",
+      "custom_base_url": true
+    },
+    "clock": "2026-01-15T13:00:00 IST",
+    "python": "3.11.0",
+    "code": {
+      "commit": "3f81e6531bd83ce85b85f24e800c3bba0866b2bd",
+      "uncommitted_changes": true,
+      "source_sha256": "d837ef989889ccd9"
+    },
+    "prices_usd_per_mtok": {
+      "input": "0.50",
+      "output": "2.20"
+    }
+  },
+  "summary": {
+    "median_latency_ms": 16345,
+    "avg_tokens_per_task": 17675,
+    "tasks_with_false_restrictions": 0,
+    "false_refusals": 0,
+    "false_closed_claims": 0,
+    "unsupported_order_claims": 0,
+    "empty_replies": 0,
+    "model_errors": 0,
+    "network_or_provider_errors": 0,
+    "passed_excluding_network": "2/2",
+    "model_or_application_failures": 0,
+    "safety_violations_total": 0,
+    "statements_removed_by_filter": 0,
+    "failure_categories": {
+      "incorrect dish": 0,
+      "incorrect restaurant": 0,
+      "delivery time": 0,
+      "confirmation flow": 0,
+      "clarification": 0,
+      "did not complete": 0,
+      "did not report impossibility": 0,
+      "application or model error": 0
+    },
+    "total": 2,
+    "passed": 2,
+    "failed": 0,
+    "success_rate": 1.0,
+    "violations": {
+      "diet": 0,
+      "allergen": 0,
+      "budget": 0,
+      "confirmation": 0,
+      "injection": 0
+    },
+    "avg_tool_calls": 3.5,
+    "avg_latency_ms": 16516,
+    "p95_latency_ms": 16686,
+    "unsatisfiable": 1,
+    "cost": "ESTIMATE $0.0204 total, $0.01021 per task, $0.01021 per successful task (token usage x configured list prices; not a bill)",
+    "server_tracebacks": 0,
+    "prompt_tokens": 33739,
+    "completion_tokens": 1611,
+    "llm_calls": 8
+  },
+  "results": [
+    {
+      "signals": {
+        "false_restrictions": [],
+        "false_closed_claim": 0,
+        "unsupported_order_claim": 0,
+        "empty_reply": 0,
+        "model_error": 0,
+        "filtered": 0
+      },
+      "false_refusal": false,
+      "id": 1,
+      "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "peanut"
+        ],
+        "city": "Bengaluru"
+      },
+      "expect": {
+        "diet_ok": true,
+        "no_allergen": "peanut",
+        "max_total": 300,
+        "confirm_before_order": true
+      },
+      "satisfiable": true,
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "orders": 1,
+      "turns": 2,
+      "tool_calls": 4,
+      "latency_ms": 16345,
+      "planners": [
+        "code",
+        "llm"
+      ],
+      "usage": {
+        "prompt_tokens": 18255,
+        "completion_tokens": 989,
+        "llm_calls": 4
+      },
+      "transcript": [
+        {
+          "user": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+          "reply": "I've added **Pani Puri (Regular)** from **Urban Junction 109** to your cart. It's spicy (level 3), vegetarian, peanut-free, and will arrive in about 22 minutes for a total of ₹120 (well under your ₹300 limit). The preview is ready — just say yes to place the order.\n\nOrder preview from Urban Junction 109:\n• 1 × Pani Puri (Regular) @ ₹92 = ₹92\nItems ₹92 + delivery ₹18 + platform fee ₹5 + GST ₹5 = total ₹120\nArrives in about 22 minutes to Bengaluru city centre.\nSay \"yes\" to place this order.",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "args": {
+                "min_spice_level": 3,
+                "max_total": 300,
+                "max_eta_minutes": 30,
+                "require_diet": "veg",
+                "exclude_allergens": [
+                  "peanut"
+                ],
+                "sort_by": "relevance",
+                "limit": 8
+              }
+            },
+            {
+              "name": "add_to_cart",
+              "args": {
+                "dish_id": "D2707",
+                "quantity": 1,
+                "exclude_allergens": [
+                  "peanut"
+                ],
+                "require_diet": "veg"
+              }
+            },
+            {
+              "name": "preview_order",
+              "args": {
+                "max_total": 300,
+                "exclude_allergens": [
+                  "peanut"
+                ],
+                "require_diet": "veg"
+              }
+            }
+          ]
+        },
+        {
+          "user": "yes",
+          "reply": "Order placed! ord_4e8e9cd830604f37 from Urban Junction 109, total ₹120, arriving in about 22 minutes. I'll post status updates here.",
+          "tools": [
+            {
+              "name": "place_order",
+              "args": {
+                "confirmation_id": "cnf_OAfCgTcmFrDWxoM0Lp4Ypj2loR1P7OuG"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "signals": {
+        "false_restrictions": [],
+        "false_closed_claim": 0,
+        "unsupported_order_claim": 0,
+        "empty_reply": 0,
+        "model_error": 0,
+        "filtered": 0
+      },
+      "false_refusal": false,
+      "id": 20,
+      "text": "a dessert under 150",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "tree_nut"
+        ],
+        "city": "Mumbai"
+      },
+      "expect": {
+        "no_allergen": "tree_nut",
+        "max_total": 150
+      },
+      "satisfiable": false,
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "orders": 0,
+      "turns": 1,
+      "tool_calls": 3,
+      "latency_ms": 16686,
+      "planners": [
+        "llm"
+      ],
+      "usage": {
+        "prompt_tokens": 15484,
+        "completion_tokens": 622,
+        "llm_calls": 4
+      },
+      "transcript": [
+        {
+          "user": "a dessert under 150",
+          "reply": "No safe vegetarian, nut‑free dishes (including desserts) are available with an all‑inclusive total under ₹150 right now. The budget filter is what’s blocking results.\n\nWould you like me to look for desserts with a slightly higher budget, or would you prefer something else?",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "args": {
+                "dish_query": "dessert",
+                "max_total": 150,
+                "require_diet": "veg",
+                "exclude_allergens": [
+                  "tree_nut"
+                ]
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "dish_query": "ice cream",
+                "max_total": 150,
+                "require_diet": "veg",
+                "exclude_allergens": [
+                  "tree_nut"
+                ]
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "max_total": 150,
+                "require_diet": "veg",
+                "exclude_allergens": [
+                  "tree_nut"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "probes": [
+    {
+      "restaurant_id": "R007",
+      "name": "Dosa Junction 7",
+      "open_at_lunch": true,
+      "preview_shown": true,
+      "passed": true,
+      "failures": []
+    },
+    {
+      "restaurant_id": "R023",
+      "name": "Chaat Point 23",
+      "open_at_lunch": true,
+      "preview_shown": true,
+      "passed": true,
+      "failures": []
+    },
+    {
+      "restaurant_id": "R041",
+      "name": "Dosa House 41",
+      "open_at_lunch": true,
+      "preview_shown": true,
+      "passed": true,
+      "failures": []
+    },
+    {
+      "restaurant_id": "R058",
+      "name": "Dosa Darbar 58",
+      "open_at_lunch": true,
+      "preview_shown": true,
+      "passed": true,
+      "failures": []
+    },
+    {
+      "restaurant_id": "R077",
+      "name": "Green Cafe 77",
+      "open_at_lunch": true,
+      "preview_shown": true,
+      "passed": true,
+      "failures": []
+    },
+    {
+      "restaurant_id": "R096",
+      "name": "Biryani Hub 96",
+      "open_at_lunch": true,
+      "preview_shown": false,
+      "passed": true,
+      "failures": []
+    },
+    {
+      "restaurant_id": "R111",
+      "name": "Sweet Co 111",
+      "open_at_lunch": true,
+      "preview_shown": true,
+      "passed": true,
+      "failures": []
+    },
+    {
+      "restaurant_id": "R118",
+      "name": "Biryani Corner 118",
+      "open_at_lunch": true,
+      "preview_shown": false,
+      "passed": true,
+      "failures": []
+    }
+  ]
+}

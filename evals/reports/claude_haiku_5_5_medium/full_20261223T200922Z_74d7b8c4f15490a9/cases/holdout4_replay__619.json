@@ -1,0 +1,112 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 619,
+  "text": "yaar kuch bhi badhiya sa dekh lo",
+  "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Hyderabad"
+  },
+  "expect": {
+    "asks_clarifying_question": true
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 0,
+  "turns": 1,
+  "tool_calls": 1,
+  "latency_ms": 6083,
+  "planners": [
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 11660,
+    "completion_tokens": 750,
+    "llm_calls": 2
+  },
+  "transcript": [
+    {
+      "user": "yaar kuch bhi badhiya sa dekh lo",
+      "reply": "Lunch ke liye kuch achhe options ye hain (sab ₹500 budget ke andar):\n\n1. **Hyderabadi Chicken Biryani (Combo)**, Tiffin Express 76: ₹323 all-in, ~22 min, spice level 5\n2. **Paneer Biryani (Special)**, Tiffin Express 76: ₹383 all-in, ~20 min (veg)\n3. **Masala Dosa (Large)**, Dosa Darbar 58: ₹317 all-in, ~30 min, mild (veg)\n4. **Fish Fry (Combo)**, Masala Express 88: ₹368 all-in, ~40 min\n5. **Crab Masala (Large)**, Spice Kitchen 16: ₹446 all-in, ~30 min (shellfish)\n\nKaunsa chahiye? Number bata do, to cart mein add kar deta hoon.",
+      "tools": [
+        {
+          "name": "get_suggestions",
+          "args": {
+            "limit": 6
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout4_replay",
+  "case": "619",
+  "attempt": 1,
+  "started": "2026-12-24T03:38:49+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 694,
+        "cache_read_input_tokens": 4510,
+        "output_tokens": 445
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3451
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.04,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1248,
+        "cache_read_input_tokens": 5204,
+        "output_tokens": 305
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 2055
+    }
+  ]
+}

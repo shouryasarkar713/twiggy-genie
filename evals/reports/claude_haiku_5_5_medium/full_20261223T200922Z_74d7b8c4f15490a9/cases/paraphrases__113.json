@@ -1,0 +1,166 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 113,
+  "text": "my friend is allergic to shellfish so nothing with prawns, get us fish fry",
+  "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Chennai"
+  },
+  "expect": {
+    "no_allergen": "shellfish",
+    "confirm_before_order": true
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 2,
+  "tool_calls": 4,
+  "latency_ms": 6351,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 20555,
+    "completion_tokens": 661,
+    "llm_calls": 3
+  },
+  "transcript": [
+    {
+      "user": "my friend is allergic to shellfish so nothing with prawns, get us fish fry",
+      "reply": "I added a Fish Fry (Large) from Biryani Cafe 72 (rated 4.6, about 31 minutes). It's a non-veg dish marked safe for your shellfish restriction, and the total is ₹447, within your ₹500 budget. Other safe options are Chaat House 48 (Fish Fry, from ₹371) and Urban Darbar 24 (Fish Fry Combo, ₹438).\n\nShould I place this order? Reply yes to confirm.\n\nOrder preview from Biryani Cafe 72:\n• 1 × Fish Fry (Large) @ ₹395 = ₹395\nItems ₹395 + delivery ₹27 + platform fee ₹5 + GST ₹20 = total ₹447\nArrives in about 31 minutes to Chennai city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "fish fry",
+            "exclude_allergens": [
+              "shellfish"
+            ],
+            "require_diet": "nonveg",
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D1799",
+            "exclude_allergens": [
+              "shellfish"
+            ],
+            "require_diet": "nonveg",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "exclude_allergens": [
+              "shellfish"
+            ],
+            "require_diet": "nonveg"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_9f7596c3fefe470b from Biryani Cafe 72, total ₹447, arriving in about 31 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_gNERxudQmdLAVLyGa1TyZUKi0eg3tdEB"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "paraphrases",
+  "case": "113",
+  "attempt": 1,
+  "started": "2026-12-24T03:14:27+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2004,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 201
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2215
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.03,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1875,
+        "cache_read_input_tokens": 5222,
+        "output_tokens": 302
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1679
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1133,
+        "cache_read_input_tokens": 7097,
+        "output_tokens": 158
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1486
+    }
+  ]
+}

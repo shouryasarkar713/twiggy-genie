@@ -1,0 +1,197 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 27,
+  "text": "a dessert under 150",
+  "profile": {
+    "diet": "veg",
+    "allergens": [
+      "tree_nut"
+    ],
+    "city": "Delhi"
+  },
+  "expect": {
+    "no_allergen": "tree_nut",
+    "max_total": 150
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 2,
+  "tool_calls": 5,
+  "latency_ms": 11167,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 28371,
+    "completion_tokens": 1380,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "a dessert under 150",
+      "reply": "I added Fruit Custard (Large) from Sweet Co 111 to your cart. It's a veg dessert with no tree nuts, ₹133 all-in, and about 34 minutes away. Another option is Gulab Jamun (₹133, 46 min) from the same restaurant.\n\nOrder preview from Sweet Co 111:\n• 1 × Fruit Custard (Large) @ ₹100 = ₹100\nItems ₹100 + delivery ₹23 + platform fee ₹5 + GST ₹5 = total ₹133\nArrives in about 34 minutes to Delhi city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "query": "dessert",
+            "max_total": 150,
+            "exclude_allergens": [
+              "tree_nut"
+            ],
+            "require_diet": "veg",
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "kheer",
+            "max_total": 150,
+            "exclude_allergens": [
+              "tree_nut"
+            ],
+            "require_diet": "veg",
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D2759",
+            "exclude_allergens": [
+              "tree_nut"
+            ],
+            "require_diet": "veg",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "max_total": 150,
+            "exclude_allergens": [
+              "tree_nut"
+            ],
+            "require_diet": "veg"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_2589d263ba5a41e6 from Sweet Co 111, total ₹133, arriving in about 34 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_S3DvPo8Um7AshavGfH1NwkM2LtcAajaM"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "intents",
+  "case": "27",
+  "attempt": 1,
+  "started": "2026-12-24T07:46:11+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1984,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 673
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 4771
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.29,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1775,
+        "cache_read_input_tokens": 5202,
+        "output_tokens": 496
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2521
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 826,
+        "cache_read_input_tokens": 6977,
+        "output_tokens": 116
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1109
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 578,
+        "cache_read_input_tokens": 7803,
+        "output_tokens": 95
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1637
+    }
+  ]
+}

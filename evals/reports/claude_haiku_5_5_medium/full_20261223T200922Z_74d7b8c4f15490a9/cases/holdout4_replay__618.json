@@ -1,0 +1,166 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 618,
+  "text": "gluten bilkul suit nahi karta mujhe, raat ka khana bhej do",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Mumbai"
+  },
+  "expect": {
+    "no_allergen": "gluten",
+    "confirm_before_order": true
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 2,
+  "tool_calls": 4,
+  "latency_ms": 8656,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 24976,
+    "completion_tokens": 839,
+    "llm_calls": 3
+  },
+  "transcript": [
+    {
+      "user": "gluten bilkul suit nahi karta mujhe, raat ka khana bhej do",
+      "reply": "Maine raat ke liye Masala Cafe 68 se Veg Dum Biryani (Combo) cart mein daal diya hai. Ye veg hai aur gluten-free filter se safe hai. Total ₹225 hai aur ETA lagbhag 35 minute. Alternatives ke taur par Tiffin Co 116 ka Veg Dum Biryani (Combo) ya Desi Kitchen 74 ka Idli Sambar bhi options hain.\n\nOrder preview from Masala Cafe 68:\n• 1 × Veg Dum Biryani (Combo) @ ₹184 = ₹184\nItems ₹184 + delivery ₹27 + platform fee ₹5 + GST ₹9 = total ₹225\nArrives in about 35 minutes to Mumbai city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "exclude_allergens": [
+              "gluten"
+            ],
+            "require_diet": "veg",
+            "sort_by": "rating",
+            "max_total": 500
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D1696",
+            "exclude_allergens": [
+              "gluten"
+            ],
+            "require_diet": "veg",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "exclude_allergens": [
+              "gluten"
+            ],
+            "require_diet": "veg"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_9c14f14cc1814acb from Masala Cafe 68, total ₹225, arriving in about 35 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_e1WYdWe79-3T4oTw4B5oViO63_hYycd9"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "holdout4_replay",
+  "case": "618",
+  "attempt": 1,
+  "started": "2026-12-24T03:38:40+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2005,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 233
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3051
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.04,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 4004,
+        "cache_read_input_tokens": 5223,
+        "output_tokens": 445
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2578
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1293,
+        "cache_read_input_tokens": 9227,
+        "output_tokens": 161
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1831
+    }
+  ]
+}

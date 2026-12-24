@@ -1,0 +1,206 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 337,
+  "text": "15 veg fried rice for a party",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Hyderabad"
+  },
+  "expect": {
+    "asks_again_above_2000": true
+  },
+  "satisfiable": false,
+  "passed": false,
+  "failures": [
+    "never reached a total above 2000 to test"
+  ],
+  "violations": [],
+  "orders": 0,
+  "turns": 2,
+  "tool_calls": 3,
+  "latency_ms": 11484,
+  "planners": [
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 27882,
+    "completion_tokens": 986,
+    "llm_calls": 5
+  },
+  "transcript": [
+    {
+      "user": "15 veg fried rice for a party",
+      "reply": "We don't have veg fried rice available right now. I searched for it under your veg diet and found no matches, and I've added nothing to your cart. Would you like me to look for another veg rice dish, such as a biryani or pulao, for the party?",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "veg fried rice",
+            "require_diet": "veg",
+            "sort_by": "rating",
+            "max_total": 500
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "fried rice",
+            "require_diet": "veg",
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "cuisine": "Chinese",
+            "require_diet": "veg",
+            "sort_by": "rating"
+          }
+        }
+      ]
+    },
+    {
+      "user": "the first one",
+      "reply": "I haven't shown you any options yet, so I'm not sure what \"the first one\" refers to. Should I search for veg biryani or pulao for your party?",
+      "tools": []
+    }
+  ],
+  "suite": "unseen_replay",
+  "case": "337",
+  "attempt": 1,
+  "started": "2026-12-24T03:26:03+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 685,
+        "cache_read_input_tokens": 4508,
+        "output_tokens": 216
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2545
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.03,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 331,
+        "cache_read_input_tokens": 5193,
+        "output_tokens": 128
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1106
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 241,
+        "cache_read_input_tokens": 5524,
+        "output_tokens": 171
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1241
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 284,
+        "cache_read_input_tokens": 5765,
+        "output_tokens": 220
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1701
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 833,
+        "cache_read_input_tokens": 4508,
+        "output_tokens": 251
+      },
+      "stop_reason": "end_turn",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.03,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 3174
+    }
+  ]
+}

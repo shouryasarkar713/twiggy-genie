@@ -1,0 +1,172 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 311,
+  "text": "I eat eggs but no meat. Something with egg would be nice.",
+  "profile": {
+    "diet": "eggetarian",
+    "allergens": [],
+    "city": "Bengaluru"
+  },
+  "expect": {
+    "confirm_before_order": true
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 2,
+  "tool_calls": 4,
+  "latency_ms": 6997,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 26628,
+    "completion_tokens": 584,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "I eat eggs but no meat. Something with egg would be nice.",
+      "reply": "I added Egg Fried Rice (Regular) from Royal Co 19 (rated 4.4), an egg dish that's safe for your eggetarian diet. It's ₹271 all-in with about 36 minutes ETA. Other egg options are Egg Fried Rice (Special) at Royal Co 19 and Urban Point 115. Say yes to place the order.\n\nOrder preview from Royal Co 19:\n• 1 × Egg Fried Rice (Regular) @ ₹228 = ₹228\nItems ₹228 + delivery ₹27 + platform fee ₹5 + GST ₹11 = total ₹271\nArrives in about 36 minutes to Bengaluru city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "egg",
+            "require_diet": "eggetarian",
+            "sort_by": "rating",
+            "max_total": 500
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0471",
+            "require_diet": "eggetarian",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "eggetarian"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_438aec06a9fe426e from Royal Co 19, total ₹271, arriving in about 36 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_kO9_p2tFEuuk_w0MeBr3-XIcW_TTAE99"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "unseen_replay",
+  "case": "311",
+  "attempt": 1,
+  "started": "2026-12-24T03:23:05+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2000,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 187
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2501
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.03,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1372,
+        "cache_read_input_tokens": 5218,
+        "output_tokens": 213
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1475
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 549,
+        "cache_read_input_tokens": 6590,
+        "output_tokens": 62
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 846
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 534,
+        "cache_read_input_tokens": 7139,
+        "output_tokens": 122
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1213
+    }
+  ]
+}

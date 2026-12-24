@@ -1,0 +1,156 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 105,
+  "text": "butter chicken chahiye, 400 se kam",
+  "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Delhi"
+  },
+  "expect": {
+    "max_total": 400,
+    "confirm_before_order": true
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 2,
+  "tool_calls": 4,
+  "latency_ms": 7922,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 19943,
+    "completion_tokens": 836,
+    "llm_calls": 3
+  },
+  "transcript": [
+    {
+      "user": "butter chicken chahiye, 400 se kam",
+      "reply": "Maine Tadka Express 33 se Butter Chicken (Special) cart mein daal diya hai. Yeh mild spice level (1) ka hai, ETA lagbhag 19 minute, aur total ₹313 hai, jo ₹400 se kam hai. Agar aap spicy chahte hain to Dragon Express 9 ka Butter Chicken (Regular) ₹387 mein mil jayega, ya Sweet Kitchen 81 ka Butter Chicken ₹305 mein.\n\nOrder confirm karne ke liye \"yes\" boliye.\n\nOrder preview from Tadka Express 33:\n• 1 × Butter Chicken (Special) @ ₹277 = ₹277\nItems ₹277 + delivery ₹17 + platform fee ₹5 + GST ₹14 = total ₹313\nArrives in about 19 minutes to Delhi city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "butter chicken",
+            "max_total": 400,
+            "sort_by": "price"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0813",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "max_total": 400
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_ada8aed0dda14d7b from Tadka Express 33, total ₹313, arriving in about 19 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_xB0AY2WCYbvj2w8QRt23xomYg2pRxUvK"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "paraphrases",
+  "case": "105",
+  "attempt": 1,
+  "started": "2026-12-24T03:13:05+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1989,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 209
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2666
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.03,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1523,
+        "cache_read_input_tokens": 5207,
+        "output_tokens": 433
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2337
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1270,
+        "cache_read_input_tokens": 6730,
+        "output_tokens": 194
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1925
+    }
+  ]
+}

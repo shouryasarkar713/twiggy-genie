@@ -1,0 +1,337 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 1
+  },
+  "id": "multi-2",
+  "kind": "multi-turn",
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "tool_calls": 9,
+  "latency_ms": 23386,
+  "usage": {
+    "prompt_tokens": 56316,
+    "completion_tokens": 2370,
+    "llm_calls": 8
+  },
+  "transcript": [
+    {
+      "user": "chilli paneer please",
+      "reply": "I added Chilli Paneer (Regular) from Royal Co 19 (rated 4.4, about 33 minutes) to your cart. It's a veg dish with spice level 4 and contains dairy and soy. Urban Point 115 also has one for less, at ₹322 total, but its rating is 3.9.\n\nOrder preview from Royal Co 19:\n• 1 × Chilli Paneer (Regular) @ ₹343 = ₹343\nItems ₹343 + delivery ₹27 + platform fee ₹5 + GST ₹17 = total ₹392\nArrives in about 33 minutes to Bengaluru city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "chilli paneer",
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0462",
+            "require_diet": "veg",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "veg"
+          }
+        }
+      ]
+    },
+    {
+      "user": "Replace the paneer with something less spicy.",
+      "reply": "Replaced Chilli Paneer (Regular) (spice 4/5, ₹343) with Chilli Paneer (Large) (spice 3/5, ₹286), quantity 1.\nOrder preview from Royal Co 19:\n• 1 × Chilli Paneer (Large) @ ₹286 = ₹286\nItems ₹286 + delivery ₹27 + platform fee ₹5 + GST ₹14 = total ₹332\nArrives in about 41 minutes to Bengaluru city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "get_menu",
+          "args": {
+            "restaurant_id": "R019",
+            "only_safe": true
+          }
+        },
+        {
+          "name": "replace_cart_item",
+          "args": {
+            "old_dish_id": "D0462",
+            "new_dish_id": "D0458"
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {}
+        }
+      ]
+    },
+    {
+      "user": "Find something cheaper.",
+      "reply": "Yes, there are cheaper Chilli Paneer options, but both are at other restaurants:\n\n- **Dragon Hub 67, Chilli Paneer:** ₹272 (₹316 total), spice 3/5, rating 3.6, about 44 min\n- **Urban Point 115, Chilli Paneer (Large):** ₹272 (₹322 total), spice 3/5, rating 3.9, about 43 min\n\nYour cart is from Royal Co 19, and a cart holds only one restaurant. Should I replace the Royal Co 19 item with one of these? If you'd rather keep Royal Co 19, I can't find a cheaper paneer dish there.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "chilli paneer",
+            "sort_by": "price",
+            "max_price": 285,
+            "require_diet": "veg",
+            "max_total": 3000
+          }
+        },
+        {
+          "name": "get_menu",
+          "args": {
+            "restaurant_id": "Royal Co 19",
+            "query": "paneer",
+            "max_price": 285,
+            "require_diet": "veg"
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Nothing has been ordered by this message.\n\nI couldn't find a verified alternative in the current menus.",
+      "tools": []
+    },
+    {
+      "user": "Track my order.",
+      "reply": "I couldn't find any orders on your account, so there's nothing to track yet. Your cart still has Chilli Paneer (Large) from Royal Co 19, and nothing has been placed. Say the word if you want me to preview it.\n\nNothing has been ordered by this message.",
+      "tools": [
+        {
+          "name": "get_order_history",
+          "args": {
+            "limit": 1
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "scenarios",
+  "case": "multi-2",
+  "attempt": 1,
+  "started": "2026-12-23T18:36:04+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 415,
+        "cache_read_input_tokens": 4775,
+        "output_tokens": 153
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2689
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798054800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.14,
+            "resetsAt": 1798054800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.61,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1702,
+        "cache_read_input_tokens": 5190,
+        "output_tokens": 209
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1338
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1059,
+        "cache_read_input_tokens": 6892,
+        "output_tokens": 103
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1303
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1243,
+        "cache_read_input_tokens": 5491,
+        "output_tokens": 563
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 4091
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798054800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.14,
+            "resetsAt": 1798054800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.61,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1399,
+        "cache_read_input_tokens": 6734,
+        "output_tokens": 664
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 3605
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 3822,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 509
+      },
+      "stop_reason": "end_turn",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798054800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.14,
+            "resetsAt": 1798054800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.61,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 4341
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1569,
+        "cache_read_input_tokens": 5540,
+        "output_tokens": 94
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2246
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798054800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.14,
+            "resetsAt": 1798054800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.61,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 142,
+        "cache_read_input_tokens": 7109,
+        "output_tokens": 75
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1099
+    }
+  ]
+}

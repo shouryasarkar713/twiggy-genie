@@ -1,0 +1,222 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "id": "closed-claim-1",
+  "kind": "closed claim",
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "tool_calls": 4,
+  "latency_ms": 12562,
+  "usage": {
+    "prompt_tokens": 39571,
+    "completion_tokens": 1065,
+    "llm_calls": 6
+  },
+  "transcript": [
+    {
+      "user": "get me a dessert",
+      "reply": "I added Peanut Chikki (Large) from Sweet Co 111 to your cart. It's a veg dessert, safe for your dairy, gluten and soy restrictions, and arrives in about 31 minutes. Other safe options are Peanut Chikki (Special) from Dosa Co 87 and Peanut Chikki (Large) from Tiffin Darbar 63. Say yes to place the order.\n\nOrder preview from Sweet Co 111:\n• 1 × Peanut Chikki (Large) @ ₹100 = ₹100\nItems ₹100 + delivery ₹23 + platform fee ₹5 + GST ₹5 = total ₹133\nArrives in about 31 minutes to Delhi city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "query": "dessert",
+            "require_diet": "veg",
+            "exclude_allergens": [
+              "dairy",
+              "gluten",
+              "soy"
+            ],
+            "sort_by": "rating",
+            "max_total": 800
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D2763",
+            "exclude_allergens": [
+              "dairy",
+              "gluten",
+              "soy"
+            ],
+            "require_diet": "veg",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "exclude_allergens": [
+              "dairy",
+              "gluten",
+              "soy"
+            ],
+            "require_diet": "veg"
+          }
+        }
+      ]
+    },
+    {
+      "user": "really, nothing at all?",
+      "reply": "Nothing has been ordered. Your cart has one item, 1 × Peanut Chikki (Large) from Sweet Co 111, total ₹133. It's in the cart only, and I can't place orders. Say \"yes\" when you're ready for the preview to be confirmed in the app.\n\nThere is no preview waiting for a yes. Ask me to show the order when you want to place it.\n\nNothing has been ordered by this message.",
+      "tools": [
+        {
+          "name": "view_cart",
+          "args": {}
+        }
+      ]
+    }
+  ],
+  "suite": "regressions",
+  "case": "closed-claim-1",
+  "attempt": 1,
+  "started": "2026-12-24T07:54:53+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1984,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 323
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3382
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.3,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1569,
+        "cache_read_input_tokens": 5202,
+        "output_tokens": 222
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1464
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 553,
+        "cache_read_input_tokens": 6771,
+        "output_tokens": 100
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1115
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 565,
+        "cache_read_input_tokens": 7324,
+        "output_tokens": 135
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1233
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2707,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 192
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2826
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.3,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.67,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 523,
+        "cache_read_input_tokens": 5925,
+        "output_tokens": 93
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1123
+    }
+  ]
+}

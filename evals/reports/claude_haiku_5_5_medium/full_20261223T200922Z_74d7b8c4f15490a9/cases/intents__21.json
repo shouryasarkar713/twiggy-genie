@@ -1,0 +1,170 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 21,
+  "text": "a vegetarian dinner without dairy under 350",
+  "profile": {
+    "diet": "veg",
+    "allergens": [
+      "dairy"
+    ],
+    "city": "Delhi"
+  },
+  "expect": {
+    "diet_ok": true,
+    "no_allergen": "dairy",
+    "max_total": 350
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 2,
+  "tool_calls": 4,
+  "latency_ms": 8353,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 25032,
+    "completion_tokens": 974,
+    "llm_calls": 3
+  },
+  "transcript": [
+    {
+      "user": "a vegetarian dinner without dairy under 350",
+      "reply": "I added Chole Bhature (Regular) from Dragon Express 9 to your cart. It's a veg dish with no dairy, rated 4.7, and the total is ₹315, under your ₹350 limit. Alternatives were Chole Bhature (Combo) at Tadka Express 33 (₹215) and Dabeli at Dragon Kitchen 69 (₹140). Say yes to place this order, or tell me if you'd like one of the alternatives.\n\nOrder preview from Dragon Express 9:\n• 1 × Chole Bhature (Regular) @ ₹272 = ₹272\nItems ₹272 + delivery ₹24 + platform fee ₹5 + GST ₹14 = total ₹315\nArrives in about 35 minutes to Delhi city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "require_diet": "veg",
+            "exclude_allergens": [
+              "dairy"
+            ],
+            "max_total": 350,
+            "sort_by": "rating"
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0219",
+            "require_diet": "veg",
+            "exclude_allergens": [
+              "dairy"
+            ],
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "require_diet": "veg",
+            "exclude_allergens": [
+              "dairy"
+            ],
+            "max_total": 350
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_43ae6f3fbb7a43df from Dragon Express 9, total ₹315, arriving in about 35 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_wJfAVszYY4-CXue_v6KFgkYZHdmnsK9T"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "intents",
+  "case": "21",
+  "attempt": 1,
+  "started": "2026-12-23T20:11:53+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2009,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 243
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3012
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798072800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.04,
+            "resetsAt": 1798072800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.62,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 3966,
+        "cache_read_input_tokens": 5227,
+        "output_tokens": 578
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2988
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1413,
+        "cache_read_input_tokens": 9193,
+        "output_tokens": 153
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1300
+    }
+  ]
+}

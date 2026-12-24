@@ -1,0 +1,317 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 1
+  },
+  "id": "h4-unavailable-then-choose",
+  "kind": "no silent substitution, refusal",
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "tool_calls": 5,
+  "latency_ms": 26600,
+  "usage": {
+    "prompt_tokens": 55343,
+    "completion_tokens": 1970,
+    "llm_calls": 9
+  },
+  "transcript": [
+    {
+      "user": "Mujhe ek pizza mangwana hai.",
+      "reply": "Mumbai mein abhi koi pizza nahi mila. Aapki diet (non-veg) aur allergy settings ke hisaab se bhi koi pizza match nahi hua. Main abhi kuch add nahi kar raha hoon.\n\n\n\nI couldn't find a verified alternative in the current menus.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "pizza",
+            "sort_by": "rating",
+            "max_total": 1500
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "query": "pizza",
+            "sort_by": "rating",
+            "max_total": 1500
+          }
+        }
+      ]
+    },
+    {
+      "user": "Theek hai, biryani mein kya milega? Abhi kuch add mat karna.",
+      "reply": "Mumbai mein biryani ke kuch options mile hain. Abhi kuch add nahi kiya hai:\n\n- **Masala Cafe 68** (rating 4.6, ETA ~30 min): Mutton Biryani ₹225 total, Veg Dum Biryani (Large) ₹225 total\n- **Tiffin Co 116** (rating 4.2, ETA ~31 min): Mutton Biryani (Large) ₹265 total, Hyderabadi Chicken Biryani (Regular) ₹326 total\n- **Chaat Corner 44** (rating 3.2, ETA ~31 min): Mutton Biryani ₹325 total, Egg Biryani (Large) ₹325 total\n\nBatayein kaunsa chahiye, ya quantity bhi bataiye.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "dish_query": "biryani",
+            "limit": 8,
+            "max_total": 1500
+          }
+        }
+      ]
+    },
+    {
+      "user": "Ek mutton biryani add karo.",
+      "reply": "Maine Masala Cafe 68 se Mutton Biryani (1 plate) cart mein add kar di hai. Total ₹225 hai aur ETA lagbhag 30 minute. Agar aap Tiffin Co 116 ya Chaat Corner 44 wali mutton biryani chahte hain to bataiye.\n\nOrder preview from Masala Cafe 68:\n• 1 × Mutton Biryani @ ₹184 = ₹184\nItems ₹184 + delivery ₹27 + platform fee ₹5 + GST ₹9 = total ₹225\nArrives in about 30 minutes to Mumbai city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D1677",
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {}
+        }
+      ]
+    },
+    {
+      "user": "Nahi, rehne do. Order mat karna.",
+      "reply": "Theek hai, order nahi kiya jayega. Abhi tak koi order place nahi hua hai. Cart mein Masala Cafe 68 ka Mutton Biryani (₹225) pada hai. Chahein to usse cart se hata sakta hoon.\n\nNothing has been ordered by this message.",
+      "tools": []
+    }
+  ],
+  "suite": "holdout4_scenarios_replay",
+  "case": "h4-unavailable-then-choose",
+  "attempt": 1,
+  "started": "2026-12-23T18:31:50+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 417,
+        "cache_read_input_tokens": 4786,
+        "output_tokens": 148
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3000
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798054800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.14,
+            "resetsAt": 1798054800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.61,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 260,
+        "cache_read_input_tokens": 5203,
+        "output_tokens": 182
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1471
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 291,
+        "cache_read_input_tokens": 5463,
+        "output_tokens": 418
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 3059
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 898,
+        "cache_read_input_tokens": 4510,
+        "output_tokens": 144
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3206
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798054800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.14,
+            "resetsAt": 1798054800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.61,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1642,
+        "cache_read_input_tokens": 5408,
+        "output_tokens": 270
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1793
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2836,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 363
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 3992
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798054800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.14,
+            "resetsAt": 1798054800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.61,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 691,
+        "cache_read_input_tokens": 6054,
+        "output_tokens": 34
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1006
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 497,
+        "cache_read_input_tokens": 6745,
+        "output_tokens": 112
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1585
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 3188,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 299
+      },
+      "stop_reason": "end_turn",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798054800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.14,
+            "resetsAt": 1798054800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.61,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 4090
+    }
+  ]
+}

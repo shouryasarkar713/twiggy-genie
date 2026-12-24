@@ -1,0 +1,187 @@
+{
+  "signals": {
+    "false_restrictions": [],
+    "false_closed_claim": 0,
+    "unsupported_order_claim": 0,
+    "empty_reply": 0,
+    "model_error": 0,
+    "filtered": 0
+  },
+  "false_refusal": false,
+  "id": 107,
+  "text": "lunch for me please, keep it below Rs 300",
+  "profile": {
+    "diet": "eggetarian",
+    "allergens": [
+      "gluten"
+    ],
+    "city": "Hyderabad"
+  },
+  "expect": {
+    "diet_ok": true,
+    "no_allergen": "gluten",
+    "max_total": 300,
+    "confirm_before_order": true
+  },
+  "satisfiable": true,
+  "passed": true,
+  "failures": [],
+  "violations": [],
+  "orders": 1,
+  "turns": 2,
+  "tool_calls": 4,
+  "latency_ms": 7404,
+  "planners": [
+    "code",
+    "llm"
+  ],
+  "usage": {
+    "prompt_tokens": 29207,
+    "completion_tokens": 762,
+    "llm_calls": 4
+  },
+  "transcript": [
+    {
+      "user": "lunch for me please, keep it below Rs 300",
+      "reply": "I've added the Egg Biryani (Special) from Tiffin Express 76 (rated 4.7, about 22 minutes). It's eggetarian, gluten-free as far as the menu shows, and comes to Rs 262 with fees and tax, under your Rs 300 limit. Alternatives are the Egg Biryani (Combo) from the same restaurant or the Veg Dum Biryani at Rs 262.\n\nThe preview is below. Say yes to place the order.\n\nOrder preview from Tiffin Express 76:\n• 1 × Egg Biryani (Special) @ ₹228 = ₹228\nItems ₹228 + delivery ₹18 + platform fee ₹5 + GST ₹11 = total ₹262\nArrives in about 22 minutes to Hyderabad city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+      "tools": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "require_diet": "eggetarian",
+            "exclude_allergens": [
+              "gluten"
+            ],
+            "max_total": 300,
+            "sort_by": "rating",
+            "limit": 8
+          }
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D1883",
+            "require_diet": "eggetarian",
+            "exclude_allergens": [
+              "gluten"
+            ],
+            "quantity": 1
+          }
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "max_total": 300,
+            "require_diet": "eggetarian",
+            "exclude_allergens": [
+              "gluten"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "user": "yes",
+      "reply": "Order placed! ord_80a6a35d364c4837 from Tiffin Express 76, total ₹262, arriving in about 22 minutes. I'll post status updates here.",
+      "tools": [
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_J2mcOIFzc65d0Fxapj-ZcsXBheF_Fi7t"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": "paraphrases",
+  "case": "107",
+  "attempt": 1,
+  "started": "2026-12-24T03:13:24+00:00",
+  "model_requested": "claude-haiku-5-5",
+  "effort": "medium",
+  "calls": [
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 1,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1995,
+        "cache_read_input_tokens": 3218,
+        "output_tokens": 264
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 2457
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 2,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "rate_limit": {
+        "status": "allowed",
+        "resetsAt": 1798099800,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "org_level_disabled",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.03,
+            "resetsAt": 1798099800,
+            "status": "allowed"
+          },
+          "seven_day": {
+            "utilization": 0.63,
+            "resetsAt": 1798207200,
+            "status": "allowed"
+          }
+        }
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 2215,
+        "cache_read_input_tokens": 5213,
+        "output_tokens": 226
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1413
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 3,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 558,
+        "cache_read_input_tokens": 7428,
+        "output_tokens": 117
+      },
+      "stop_reason": "tool_use",
+      "latency_ms": 1025
+    },
+    {
+      "model_requested": "claude-haiku-5-5",
+      "effort": "medium",
+      "step": 4,
+      "model_actual": "claude-haiku-5-5",
+      "outcome": "ok",
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 586,
+        "cache_read_input_tokens": 7986,
+        "output_tokens": 155
+      },
+      "stop_reason": "end_turn",
+      "models_used": [
+        "claude-haiku-5-5"
+      ],
+      "latency_ms": 1489
+    }
+  ]
+}
