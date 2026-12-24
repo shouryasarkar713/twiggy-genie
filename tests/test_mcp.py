@@ -7,7 +7,8 @@ import pytest
 from helpers import RESTAURANTS, call, dish, mcp
 
 TOOLS = {"search_restaurants", "get_menu", "add_to_cart", "view_cart", "preview_order", "place_order", "track_order", "cancel_order",
-         "update_cart_item", "get_order_history"}
+         "update_cart_item", "get_order_history", "view_group_order", "get_suggestions",
+         "replace_cart_item", "clear_cart"}  # eight required, the rest additive
 
 
 def cheap(**extra):

@@ -16,9 +16,11 @@ from ..config import settings
 from ..services.users import issue_token
 from . import nlu
 
-SEARCHING = {"search_restaurants", "get_menu"}
-RESTRICTED = SEARCHING | {"add_to_cart", "update_cart_item", "preview_order"}
-CART_TOOLS = {"add_to_cart", "update_cart_item", "view_cart"}
+SEARCHING = {"search_restaurants", "get_menu", "get_suggestions"}
+RESTRICTED = SEARCHING | {"add_to_cart", "update_cart_item", "replace_cart_item", "preview_order"}
+CART_TOOLS = {"add_to_cart", "update_cart_item", "replace_cart_item", "clear_cart", "view_cart"}
+# Genie's code calls these itself after reading the user's instruction; a planner's model is not offered them.
+CODE_ONLY = {"place_order", "replace_cart_item", "clear_cart"}
 
 
 def summarise(name: str, result: dict) -> str:
@@ -26,6 +28,9 @@ def summarise(name: str, result: dict) -> str:
         return f"{result['error']['code']}: {result['error']['message']}"
     if name == "search_restaurants":
         return f"{len(result['restaurants'])} restaurants"
+    if name == "get_suggestions":
+        weather = result["weather"]
+        return f"{len(result['suggestions'])} suggestions for {result['period'].replace('_', ' ')}" + (f", {weather['condition']}" if weather else "")
     if name == "get_menu":
         return f"{len(result['dishes'])} dishes at {result['restaurant']['name']}"
     if result.get("cart") is not None:
@@ -50,12 +55,19 @@ class Tools:
         self.calls = 0
         self.names: set[str] = set()
         self.preview: dict | None = None  # the preview issued during this turn
+        self.events: list[dict] = []      # transactions that actually happened this turn
+        self.amounts: set[int] = set()    # every rupee figure a tool result contained
+        self.cancelled_seen: set[str] = set()  # orders a tool result reported as cancelled
+        self.totals: set[int] = set()     # cart totals seen this turn
+        self.live_seen: set[str] = set()  # orders a tool result reported as still under way
+        # every call attempted this turn, as it was executed or refused: what a reply may truthfully say was done
+        self.ledger: list[dict] = []
 
     async def definitions(self) -> list[dict]:
         """The server's own tool list and schemas, without place_order."""
         listed = await self.session.list_tools()
         tools = [{"name": t.name, "description": t.description or "", "schema": t.inputSchema}
-                 for t in listed.tools if t.name != "place_order"]
+                 for t in listed.tools if t.name not in CODE_ONLY]
         self.names = {t["name"] for t in tools}
         return tools
 
@@ -69,6 +81,9 @@ class Tools:
         if allergen in rules.TRACKED or allergen in ("fish", "sesame", "mustard"):
             return True
         words = allergen.replace("_", " ")
+        # "dal makes me ill" was read as a complaint, not an allergy: the model may not turn it into one
+        if words == self.state.get("unrecorded_reaction"):
+            return False
         return words not in nlu.NOT_ALLERGENS and bool(re.search(rf"(?<!\w){re.escape(words)}", self.message))
 
     def _note_turn(self, name: str, args: dict) -> None:
@@ -106,19 +121,60 @@ class Tools:
             diets = [d for d in (constraints.get("diet"), self.turn.get("diet")) if d]
             if diets:
                 args["require_diet"] = rules.stricter_diet(diets[0], diets[-1])
+        if name == "get_suggestions" and self.limit("max_total") is not None:
+            args["max_total"] = self.limit("max_total")
         if name == "preview_order" and self.limit("max_total") is not None:
             args["max_total"] = self.limit("max_total")
             args.pop("accept_over_budget", None)
+            # A limit the user stated above their default budget is their okay to see the preview (ordering still
+            # asks twice). Without this, such a preview can never be made: the flag is dropped just above.
+            stated, default = constraints.get("max_total"), self.state.get("default_budget")
+            if stated and default and stated > default:
+                args["accept_over_budget"] = True
         return args
 
     def _remember(self, result: dict) -> None:
         """Dishes offered in this chat, so "the second one" can be resolved on a later turn."""
         offered = [(r["name"], d) for r in result.get("restaurants", []) for d in r["matching_dishes"][:2]]
         offered += [(result["restaurant"]["name"], d) for d in result.get("dishes", [])[:12]] if result.get("restaurant") else []
+        offered += [(d["restaurant_name"], d) for d in result.get("suggestions", [])]
         seen = [{"dish_id": d["id"], "name": d["name"], "restaurant": where, "price": d["price"]} for where, d in offered[:16]]
         if seen:
             keep = [x for x in self.state.get("seen", []) if x["dish_id"] not in {y["dish_id"] for y in seen}]
             self.state["seen"] = (keep + seen)[-24:]
+
+    def _ground(self, name: str, result: dict) -> None:
+        """Dishes a tool result has verified in this chat, with what is needed to re-check their safety."""
+        entries = []
+        for restaurant in result.get("restaurants", []):
+            entries += [(restaurant["name"], d) for d in restaurant["matching_dishes"]]
+        if name == "get_menu":
+            entries += [(result["restaurant"]["name"], d) for d in result["dishes"] if d["safe_for_you"]]
+        entries += [(d["restaurant_name"], d) for d in result.get("suggestions", [])]
+        cart = result.get("cart") or (result.get("preview") or {}).get("cart")
+        if cart and cart["items"]:
+            entries += [(cart["restaurant"]["name"], {**d, "id": d["dish_id"], "price": d["unit_price"]}) for d in cart["items"]]
+        known = {(g["restaurant"], g["name"]): g for g in self.state.get("grounded", [])}
+        for restaurant, d in entries:
+            known[(restaurant, d["name"])] = {"restaurant": restaurant, "name": d["name"], "price": d["price"], "allergens": d["allergens"],
+                                               "total": d.get("total_for_one") or known.get((restaurant, d["name"]), {}).get("total"),
+                                               "veg_type": d["veg_type"], "jain": d["jain_friendly"]}
+        self.state["grounded"] = list(known.values())[-300:]
+        self._collect_amounts(result)
+
+    def _collect_amounts(self, value) -> None:
+        if isinstance(value, dict):
+            for item in value.values():
+                self._collect_amounts(item)
+        elif isinstance(value, list):
+            for item in value:
+                self._collect_amounts(item)
+        elif isinstance(value, int) and not isinstance(value, bool):
+            self.amounts.add(value)
+
+    def record(self, name: str, args: dict, result: dict) -> None:
+        self.ledger.append({"seq": len(self.ledger) + 1, "name": name, "args": args, "ok": bool(result.get("ok")),
+                            "code": None if result.get("ok") else result["error"]["code"]})
 
     async def call(self, name: str, /, **args) -> dict:
         if name == "place_order" and not args.pop("_confirmed_by_user", False):
@@ -133,9 +189,22 @@ class Tools:
             text = " ".join(getattr(c, "text", "") for c in response.content)
             result = {"ok": False, "error": {"code": "INVALID_ARGUMENTS", "message": text[:300], "details": {}}}
         await self.emit({"type": "tool_result", "name": name, "ok": bool(result.get("ok")), "summary": summarise(name, result)})
+        self.record(name, args, result)
         if result.get("ok"):
+            self._ground(name, result)
+            orders = [result["order"]] if result.get("order") else result.get("orders", [])
+            self.cancelled_seen |= {o["id"] for o in orders if o["status"] == "CANCELLED"}
+            self.live_seen |= {o["id"] for o in orders if o["status"] not in ("CANCELLED", "DELIVERED")}
+            # Only these two calls change an order. Tracking and history are never evidence of either.
+            if name == "place_order":
+                self.events.append({"type": "order_placed", "order_id": result["order"]["id"]})
+            elif name == "cancel_order":
+                self.events.append({"type": "order_cancelled", "order_id": result["order"]["id"]})
             if name in SEARCHING:
                 self._remember(result)
+            cart = result.get("cart") or (result.get("preview") or {}).get("cart")
+            if cart and cart.get("total"):
+                self.totals.add(cart["total"])
             if name in CART_TOOLS:
                 if name != "view_cart":
                     self.state["pending"] = None  # the cart changed; any earlier preview is stale

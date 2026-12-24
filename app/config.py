@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import secrets
 from pathlib import Path
 
@@ -91,6 +92,7 @@ class Settings:
     registrations_per_hour = property(lambda self: int(env("REGISTRATIONS_PER_HOUR", "20")))
     # how many reverse proxies in front of the app append to X-Forwarded-For
     trusted_proxy_hops = property(lambda self: int(env("TRUSTED_PROXY_HOPS", "0")))
+    group_joins_per_minute = property(lambda self: int(env("GROUP_JOINS_PER_MINUTE", "30")))
     eval_token_enabled = property(lambda self: env("EVAL_TOKEN_ENABLED", "1") != "0")
     # Render provides the public hostname itself, so /mcp is locked to it without extra setup.
     allowed_hosts = property(lambda self: [h.strip() for h in env("MCP_ALLOWED_HOSTS", env("RENDER_EXTERNAL_HOSTNAME")).split(",") if h.strip()])
@@ -106,6 +108,11 @@ class Settings:
     @property
     def llm_base_url(self) -> str:
         url = env("LLM_BASE_URL").rstrip("/")
+        if self.llm_provider == "nvidia":
+            # A generic URL left over from another provider must never receive the NVIDIA key. Only NIM itself or
+            # this machine is accepted from it; a self-hosted NIM is named on purpose with NVIDIA_BASE_URL.
+            local = re.match(r"https?://(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?(?:/|$)", url)
+            return env("NVIDIA_BASE_URL").rstrip("/") or (url if url == OPENAI_COMPATIBLE["nvidia"] or local else "")
         # left behind in .env after switching provider: it must not receive the new provider's key
         return "" if url == OPENAI_COMPATIBLE["nvidia"] and self.llm_provider != "nvidia" else url
 

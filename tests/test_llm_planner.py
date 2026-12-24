@@ -115,3 +115,14 @@ def test_preview_is_printed_by_code_and_restrictions_from_the_model_stick(make_u
     client.chat("what did i pick?", conversation)
     context = model.requests[-1]["messages"][0]["content"]
     assert good["id"] in context and "dairy" in context  # cart and restriction are carried across turns
+
+
+def test_stated_limit_above_the_default_budget_still_gets_a_preview(make_user, model):
+    client = make_user("veg", [], 100)
+    good = dish(veg_type="veg", allergens=[], price=lambda p: 100 < p < 200)
+    model.script = [[("add_to_cart", {"dish_id": good["id"]})], [("preview_order", {"max_total": 800})], "Here it is."]
+    chat = uuid.uuid4().hex
+    turn = client.chat("get me a snack under 800", chat)
+    assert turn["preview"] and turn["preview"]["needs_reconfirmation"]
+    client.chat("yes", chat)  # the first yes only asks again
+    assert client.get("/api/orders")["orders"] == []

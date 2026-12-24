@@ -23,7 +23,7 @@ def preview_text(preview: dict) -> str:
     lines.append(f"Arrives in about {cart['eta_minutes']} minutes to {preview['delivery_address']}.")
     if preview["needs_reconfirmation"]:
         lines.append(f"Heads up: {' and '.join(preview['reconfirmation_reasons'])}, so I will ask you to confirm twice.")
-    lines.append('Say "yes" to place this order.')
+    lines.append('Nothing is ordered yet. Say "yes" to place this order.')
     return "\n".join(lines)
 
 
@@ -97,17 +97,21 @@ class RulesPlanner:
             return self.ask("Your cart is empty. What would you like to order?", kind="craving")
 
         if nlu.wants_cancel(message):
-            return await self.cancel()
+            return await self.cancel(message)
         if re.search(r"\b(track|status|where(?: i|')?s my (?:order|food)|where is my|kahan hai|kab (?:aayega|ayega))\b", text):
             return await self.track()
         if re.search(r"\b(clear|empty)\b.*\bcart\b", text):
             return await self.clear_cart()
         if re.search(r"\b(show|view|see|what'?s in|check)\b.*\bcart\b|^(my )?cart\??$|cart dikhao", text):
             return cart_text(await self.view())
-        if re.search(r"\b(checkout|check out|preview|bill)\b|^order (it|this|now)\b", text):
+        if nlu.asks_for_own_order(text):
             return await self.preview(explicit=True)
         if re.search(r"\b(my usual|the usual|usual order|same as last|last time wala|reorder)\b", text):
             return await self.usual()
+        # "don't remove it", "do not change anything": an instruction to leave the cart alone
+        if re.search(r"\b(?:don'?t|do not|never|without)\b[^.;!?,]{0,20}\b(?:remove|delete|drop|swap|replace|substitute|change)\b|"
+                     r"\b(?:remove|delete|drop|swap|replace|hata|change) (?:mat|na)\b|\bmat (?:hata|badal)", text):
+            return "Okay, I have not changed your cart."
         if re.search(r"\b(remove|delete|drop|hata)\b", text):
             return await self.remove(p)
         if re.search(r"\b(swap|replace|substitute|change|instead)\b", text):
@@ -125,6 +129,9 @@ class RulesPlanner:
         if re.search(r"\b(add|also|bhi)\b", text) and p.dishes and (cart := await self.view())["items"]:
             return await self.add_from_current(cart, p)
 
+        if nlu.only_looking(message) and not re.search(r"\b(suggest|recommend|surprise me)\b", text):
+            return await self.browse(p)
+
         specific = any((p.dishes, p.cuisine, p.category, p.min_spice, p.max_spice, p.max_total, p.max_eta, p.diet, p.allergens, p.meal))
         if not specific and re.search(r"\b(suggest|recommend|surprise me)\b", text):
             return await self.suggest()
@@ -136,6 +143,8 @@ class RulesPlanner:
 
     async def answer(self, question: dict, message: str, p: nlu.Parsed) -> str | None:
         kind = question["kind"]
+        if nlu.only_looking(message):
+            return None
         if kind == "replace":
             if nlu.is_yes(message):
                 await self.clear_cart()
@@ -214,8 +223,9 @@ class RulesPlanner:
             return await self.offer_alternatives(p, quantity)
         dish = found[0]
         note = f"I picked {dish['name']} from {dish['restaurant_name']} (rated {dish['rating']}).\n"
-        if len(found) > 1:
-            others = ", ".join(f"{d['name']} at {d['restaurant_name']} ({money(d['price'])})" for d in found[1:3])
+        ceiling = self.constraints.get("max_total", self.user["default_budget"])
+        if within := [d for d in found[1:] if d["price"] * quantity <= ceiling]:
+            others = ", ".join(f"{d['name']} at {d['restaurant_name']} ({money(d['price'])})" for d in within[:2])
             note += f"Other options: {others}.\n"
         if quantity > 1 and "max_total" in self.constraints:
             for option in found[:5]:
@@ -226,6 +236,16 @@ class RulesPlanner:
                     await self.tools.call("update_cart_item", dish_id=option["id"], quantity=0)
             return f"I could not fit {quantity} portions within {money(self.constraints['max_total'])}."
         return await self.add_and_preview(dish, quantity, explicit=explicit, intro=note)
+
+    async def browse(self, p: nlu.Parsed) -> str:
+        """Show what there is. Nothing is added."""
+        found = (await self.candidates(p, unbounded=False))[:4]
+        if not found:
+            return "I haven't added anything. Nothing safe for you matches that within your limits."
+        listing = "\n".join(f"{i}. {d['name']} at {d['restaurant_name']}, {money(d['price'])}, {d['eta_minutes']} min"
+                            for i, d in enumerate(found, 1))
+        return self.ask(f"I haven't added anything. Here is what you could have:\n{listing}\nTell me which one to add.",
+                        kind="options", options=found, quantity=p.quantity or 1)
 
     async def offer_alternatives(self, p: nlu.Parsed, quantity: int) -> str:
         """Nothing matched. Say why, then offer safe options without adding anything."""
@@ -243,8 +263,6 @@ class RulesPlanner:
         intro = f"I can't offer {wanted} that is safe and fits your limits ({'; '.join(limits)})."
 
         relaxed = nlu.Parsed(text=p.text)
-        # A named quantity without a spending limit is an explicit order, so the default budget is shown, not applied.
-        extra = {"unbounded": True} if p.dishes and quantity > 1 and "max_total" not in self.constraints else {}
         options: list[dict] = []
         head = p.dish_phrase.split()
         # "egg fried rice" -> other fried rice; "paneer biryani" -> other paneer dishes.
@@ -253,9 +271,9 @@ class RulesPlanner:
             if options:
                 break
             if words != "egg" or "egg" not in blocked:
-                options = self.best(await self.search(relaxed, dish_query=words, **extra))
+                options = self.best(await self.search(relaxed, dish_query=words))
         if not options:
-            options = self.best(await self.search(relaxed, **extra))
+            options = self.best(await self.search(relaxed))
         if not options:
             return intro + " I found nothing else either. You could raise the budget or allow more time."
         unique: list[dict] = []
@@ -390,15 +408,14 @@ class RulesPlanner:
         return self.ask(f"Safe for you at {menu['restaurant']['name']}:\n{listing}", kind="options", options=dishes, quantity=1)
 
     async def suggest(self) -> str:
-        hour = pricing.now_local().hour
-        category, label = ("breakfast", "breakfast") if hour < 11 else ("snack", "an evening snack") if 16 <= hour < 19 \
-            else ("dessert", "a late sweet") if hour >= 22 else (None, "lunch" if hour < 16 else "dinner")
-        probe = nlu.Parsed(text="", category=category, meal=category is None)
-        dishes = (await self.candidates(probe, unbounded=False))[:3]
+        result = await self.tools.call("get_suggestions", limit=3)
+        dishes = result.get("suggestions", [])
         if not dishes:
             return "I couldn't find a safe suggestion within your budget right now."
         listing = "\n".join(f"{i}. {d['name']} at {d['restaurant_name']}, {money(d['price'])}" for i, d in enumerate(dishes, 1))
-        return self.ask(f"It's a good time for {label}. How about:\n{listing}", kind="options", options=dishes, quantity=1)
+        weather = result["weather"]
+        sky = f" and it is {weather['temperature_c']:.0f}°C, {weather['condition']}" if weather else ""
+        return self.ask(f"It's {result['period'].replace('_', ' ')} time{sky}. How about:\n{listing}", kind="options", options=dishes, quantity=1)
 
     async def usual(self) -> str:
         orders = (await self.tools.call("get_order_history", limit=20))["orders"]
@@ -433,11 +450,18 @@ class RulesPlanner:
         extra = f", about {order['minutes_remaining']} minutes to go" if order["minutes_remaining"] else ""
         return f"Order {order['id']} from {order['restaurant_name']} is {order['status'].replace('_', ' ').lower()}{extra}."
 
-    async def cancel(self) -> str:
+    async def cancel(self, message: str = "") -> str:
         if self.state.get("pending"):
             self.state["pending"] = None
             return "Okay, I will not place it. Your cart is still there."
-        order_id = await self._order_id()
+        named = re.search(r"ord_[a-z0-9]+", message.lower())
+        order_id = named.group(0) if named else self.state.get("last_order_id")
+        if not order_id:  # nothing in this chat says which
+            placed = (await self.tools.call("get_order_history", limit=10))["orders"]
+            live = [o["id"] for o in placed if o["cancellable"]]
+            if len(live) > 1:
+                return f"You have {len(live)} orders that can still be cancelled: {', '.join(live)}. Say \"cancel my order\" with the id of the one you mean."
+            order_id = live[0] if live else (placed[0]["id"] if placed else None)
         if not order_id:
             return "There is no order to cancel."
         result = await self.tools.call("cancel_order", order_id=order_id)

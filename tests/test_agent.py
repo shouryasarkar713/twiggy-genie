@@ -105,7 +105,9 @@ def test_allergy_said_in_chat_is_enforced_for_the_whole_conversation(make_user):
 def test_offers_alternatives_and_adds_only_when_asked(make_user):
     chat = Chat(make_user("nonveg", ["egg"], 1000))
     turn = chat("egg fried rice please")
-    assert "Safe alternatives" in turn["text"] and not chat.cart()["items"]
+    assert "conflicts with your egg restriction" in turn["text"] and not chat.cart()["items"]
+    assert "1. " not in turn["text"]  # nothing is listed until the user asks to see it
+    assert "Safe for you" in chat("yes")["text"] and not chat.cart()["items"]
     chat("the first one")
     assert "egg" not in chat.cart()["items"][0]["allergens"]
 

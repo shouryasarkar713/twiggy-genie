@@ -13,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import Field
 from starlette.routing import Route
 
-from . import api, seed
+from . import api, group_api, seed, voice_api
 from .config import ROOT, settings
 from .errors import TwiggyError
 from .genie import agent
@@ -71,12 +71,15 @@ def create_app() -> FastAPI:
         response = await call_next(request)
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("Referrer-Policy", "no-referrer")
-        if request.url.path == "/" or request.url.path.startswith("/web"):
+        if request.url.path in ("/", "/group") or request.url.path.startswith("/web"):
+            response.headers["Cache-Control"] = "no-cache"  # always revalidate, so a page never runs old scripts
             response.headers["Content-Security-Policy"] = "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
         return response
 
     app.add_middleware(BodyLimit)
     app.include_router(api.router)
+    app.include_router(group_api.router)
+    app.include_router(voice_api.router)
 
     @app.get("/api/genie/status")
     def status():
@@ -103,6 +106,10 @@ def create_app() -> FastAPI:
     @app.get("/", include_in_schema=False)
     def index():
         return FileResponse(WEB / "index.html")
+
+    @app.get("/group", include_in_schema=False)
+    def group_page():
+        return FileResponse(WEB / "group.html")
 
     app.mount("/web", StaticFiles(directory=WEB), name="web")
     return app

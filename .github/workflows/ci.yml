@@ -16,7 +16,10 @@ jobs:
       - run: python -m app.seed
       - run: python -m pytest -q -p no:cacheprovider
       - run: python -m evals.run --planner rules
+      - run: python -m evals.run --planner rules --file evals/cases/paraphrases.json
+      - run: python -m evals.run --planner rules --file evals/cases/holdout.json
       - run: python -m evals.scenarios --planner rules
+      - run: python -m evals.scenarios --planner rules --file evals/regressions.json
 
   docker:
     runs-on: ubuntu-latest
@@ -24,6 +27,7 @@ jobs:
       # not production, so that the frozen clock keeps restaurants open whenever CI runs
       TWIGGY_ENV: ci
       TWIGGY_NOW: "2026-01-15T13:00:00"
+      WEATHER_ENABLED: "0"
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7

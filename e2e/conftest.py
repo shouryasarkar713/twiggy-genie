@@ -35,7 +35,7 @@ def serve(**settings):
     port = free_port()
     work = Path(tempfile.mkdtemp(prefix="twiggy-e2e-"))
     env = {**os.environ, "TWIGGY_SKIP_DOTENV": "1", "DATABASE_PATH": str(work / "e2e.db"), "PORT": str(port),
-           "TWIGGY_NOW": "2026-01-15T13:00:00", "MCP_INTERNAL_URL": f"http://127.0.0.1:{port}/mcp", "ORDER_SIM_SPEED": "20", **settings}
+           "TWIGGY_NOW": "2026-01-15T13:00:00", "MCP_INTERNAL_URL": f"http://127.0.0.1:{port}/mcp", "ORDER_SIM_SPEED": "20", "WEATHER_ENABLED": "0", "STT_PROVIDER": "none", **settings}
     log = work / "server.log"
     process = subprocess.Popen([sys.executable, "-m", "uvicorn", "app.main:app", "--port", str(port)], cwd=ROOT, env=env,
                                stdout=log.open("w"), stderr=subprocess.STDOUT)

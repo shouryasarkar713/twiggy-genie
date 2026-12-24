@@ -37,6 +37,9 @@ def client_ip(request) -> str:
 class BodyLimit:
     """Refuse request bodies over `maximum` bytes, with or without a Content-Length."""
 
+    # audio is the one large upload
+    LARGER = {"/api/voice/transcribe": 2_000_000}
+
     def __init__(self, app, maximum: int = 64 * 1024):
         self.app, self.maximum = app, maximum
 
@@ -49,7 +52,7 @@ class BodyLimit:
             if message["type"] != "http.request":
                 return
             body += message.get("body", b"")
-            if len(body) > self.maximum:
+            if len(body) > self.LARGER.get(scope["path"], self.maximum):
                 await send({"type": "http.response.start", "status": 413, "headers": [(b"content-type", b"application/json")]})
                 await send({"type": "http.response.body", "body": b'{"error":{"code":"TOO_LARGE","message":"Request body too large."}}'})
                 return

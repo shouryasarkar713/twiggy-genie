@@ -105,6 +105,39 @@ def add(user: dict, dish_id: str, quantity: int = 1, *, restrictions: rules.Rest
         return view_in(conn, user, restrictions)
 
 
+def replace(user: dict, old_dish_id: str, new_dish_id: str, *, restrictions: rules.Restrictions | None = None) -> dict:
+    """Swap one line for another dish, keeping its quantity, in a single transaction. A failure changes nothing,
+    and asking again once it is done changes nothing."""
+    restrictions = restrictions or restrictions_of(user)
+    with db.write() as conn:
+        _ensure(conn, user["id"])
+        held = {r["dish_id"]: r for r in conn.execute("SELECT * FROM cart_items WHERE user_id = ?", (user["id"],))}
+        old = held.get(old_dish_id)
+        if not old:
+            if new_dish_id in held:
+                return view_in(conn, user, restrictions)
+            raise TwiggyError("NOT_IN_CART", "That dish is not in your cart.", 404)
+        if new_dish_id == old_dish_id:
+            return view_in(conn, user, restrictions)
+        dish = catalog.get_dish(conn, new_dish_id)
+        restaurant = catalog.get_restaurant_row(conn, dish["restaurant_id"])
+        if not catalog.open_now(restaurant):
+            raise TwiggyError("RESTAURANT_CLOSED", f"{restaurant['name']} is closed and is not taking orders.", 409)
+        if restaurant["city"] != user["city"]:
+            raise TwiggyError("OUT_OF_CITY", f"{restaurant['name']} is in {restaurant['city']}; your address is in {user['city']}.", 409)
+        _assert_allowed(user, dish, restrictions, conn, restaurant)
+        current = conn.execute("SELECT restaurant_id FROM carts WHERE user_id = ?", (user["id"],)).fetchone()[0]
+        if current != restaurant["id"] and len(held) > 1:
+            raise TwiggyError("DIFFERENT_RESTAURANT", "The replacement is from another restaurant and your cart holds other "
+                                                      "dishes, so nothing was changed.", 409)
+        quantity = old["quantity"] + (held[new_dish_id]["quantity"] if new_dish_id in held else 0)
+        _check_quantity(quantity)
+        conn.execute("DELETE FROM cart_items WHERE user_id = ? AND dish_id IN (?, ?)", (user["id"], old_dish_id, new_dish_id))
+        conn.execute("INSERT INTO cart_items VALUES (?,?,?,?)", (user["id"], new_dish_id, quantity, old["seq"]))
+        conn.execute("UPDATE carts SET restaurant_id = ?, version = version + 1 WHERE user_id = ?", (restaurant["id"], user["id"]))
+        return view_in(conn, user, restrictions)
+
+
 def set_quantity(user: dict, dish_id: str, quantity: int, *, restrictions: rules.Restrictions | None = None) -> dict:
     """Set an existing line to `quantity`; 0 removes it."""
     _check_quantity(quantity, 0)

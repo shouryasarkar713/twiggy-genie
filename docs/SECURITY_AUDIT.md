@@ -1,6 +1,159 @@
 # Security audit
 
-Three review rounds attacked the running application. Each was done by a separate AI agent with a fresh context, given the requirements and code but not the implementer's conclusions. They are instances of the same model family as the implementer, so this is **not** a substitute for a human or third-party review.
+Five review rounds attacked the running application. Each was done by a separate AI agent with a fresh context, given the requirements and code but not the implementer's conclusions. They are instances of the same model family as the implementer, so this is **not** a substitute for a human or third-party review.
+
+## Round 8 (fresh reviewer, 2026-12-24)
+
+A new reviewer with no earlier involvement attacked the working tree in five passes, with synthetic data and a scripted
+stand-in model. It never opened `.env` and changed nothing in the repository.
+
+| Severity | Finding | State |
+|---|---|---|
+| Critical | allergies described without the word "allergy" ("if i eat peanuts i will die") were recorded as *accepted*, so the dish could be ordered. Introduced by this work; broke again twice with new wording | Fixed by inverting the rule: a food counts as eaten only when the whole message is made of known plain pieces. Verified closed on the fourth and fifth passes |
+| High | a question about the menu, or any message, could leave the user's cart preview waiting, so "yes" ordered it | Fixed: a preview waits only after a cart change or a whole-message question about one's own order. Verified on the fifth pass |
+| High | "no need to replace it, add X" and many variants still removed the dish | Fixed: code swaps only on a whole-message swap instruction; otherwise it asks. Verified closed on the fourth pass |
+| High | offline planner ignored a named order id | Fixed with a test; checked by the reviewer by reading only |
+| High | denial inside another sentence ("who said i'm not allergic to peanuts"); a dish said to harm ("peanut chikki made me unwell") | Fixed. The past-tense wording was added after the last pass and is covered by tests only |
+| Medium | a cancel reason could take the request back; offline planner cancelled one of several live orders | Fixed with tests |
+| Low | "allergic ho jata hoon" recorded a junk allergen; "can you do dosa" read as two | Fixed |
+| Low | the offline planner can show tool-facing wording for an over-budget checkout | Open. No effect on orders |
+
+Verified as holding by the same reviewer: laughter and praise do not order; over ₹2,000 takes two yeses and a model
+cannot raise the limit; concurrent confirmations place one order; other users and guests cannot confirm or edit; a
+synthetic key did not reach replies, events or INFO logs.
+
+The earlier medium finding (a complaint about one food recording another) is fixed: "dal makes me ill, i want peanut
+chikki" records nothing and Genie says so.
+
+The changes made after that pass were reviewed in the passes below.
+
+### Later passes, same reviewer (after hold-outs 7 and 8)
+
+| Severity | Finding | State |
+|---|---|---|
+| High | "chole gives me hives": a stated reaction made the app reject the model's own exclusion of that food | Fixed: the exclusion is rejected only for the bare "X makes me ill, i want <menu dish>". Verified |
+| High | hold-out 8: a change to eight was refused, one was previewed beside "shall I make it eight?", and "haan" ordered one | Fixed: no preview while a refused quantity differs from the cart. Verified |
+| High | the newly added Hindi numbers read "aath baje" and "das minute" as quantities | Fixed. Verified |
+| High | the same as the hold-out 8 case when the model never tries the other quantity; two phrase filters in turn failed to close it | Fixed structurally: on a turn that ends with a preview waiting, none of the model's words remain in the reply; only code's. Verified |
+| Medium | a real quantity lost after "extra spice" or "top rated" | Fixed. Verified |
+| Low | "deadly chole makes me ill" is still treated as a bare complaint | Open |
+| Low | tool-call arguments are written by the model and shown in the tool trace, so they could carry a question | Open (contrived; not run in the browser) |
+| Low | a number the app cannot read ("pandrah") passes silently; only the preview's quantity shows it | Open |
+| Low | "sham saat tak" is read as seven | Open |
+
+The reviewer's last pass found no critical or high issue in the model-driven chat path. It did not cover the offline planner
+or group orders in these later passes. The budget wording fix from hold-out 7 had no critical or high finding;
+"calories 900 se zyada nahi" sets a budget of 900 (low).
+
+The trade-off of these rules is that Genie asks more often: an allergen food mentioned beside anything unusual is left out
+until the user says it is fine.
+
+## Round 7 (cart operations and confirmation wording, 2026-12-23)
+
+A separate reviewer, who did not write the changes, probed them with a scripted stand-in model, never opened `.env` and
+changed nothing in the repository.
+
+| Severity | Finding | State |
+|---|---|---|
+| High | "ha ha", "great great", "sure sure" and "that looks good" placed an order: the new consent pattern let approving words repeat | Fixed: beyond the single listed words, consent must say to order. Re-checked by the reviewer on `is_yes` |
+| High | "not the first one", "don't touch the first one" and unrelated remarks answered "which one?" and changed the cart | Fixed: the whole message must be the choice. Re-checked |
+| High | "add a mild dish for my dad" turned into a swap that removed the user's three dosas; after a first fix, "this is too spicy, get me an idli" and "instead of a coke" still did | Fixed: a swap needs a word that says to swap, and "instead of X" needs X in the cart. **The second fix is covered by tests with the reviewer's messages but was not re-reviewed** |
+| Medium | a number from a price question or a story was carried onto a later add | Fixed: only from an ordering request, for two turns. Re-checked; "never get me 6" fixed after the re-check |
+| Medium | "veg biryani" named the chicken biryani line | Fixed. Re-checked |
+| Medium | offline rule planner: "don't remove it" emptied the cart (older than this round) | Fixed, with tests; not re-reviewed |
+| Low | "just do" read as the number two; "no one more" read as add one | Fixed. Re-checked |
+| High | asking a dish's price could show the user's own cart preview under a question, so "yes" ordered it | Fixed, with tests; **not re-reviewed** |
+| High | "no need to replace it, get X" and "is jagah pe X" still removed the old dish | Fixed, with tests; **not re-reviewed** |
+| Medium (from round 6) | a health word with no other food records the dish's own food | **Partly resolved**: idioms ("sick of dal", "killer curry", "can't have it delivered late") no longer count; "dal makes me ill, I want peanut chikki" still records peanut. It errs towards refusing |
+
+Also checked and held: negated and question forms are never a yes; the model cannot call `clear_cart` or
+`replace_cart_item`; twelve parallel yes messages over one cart made one order. Confirmation state is unchanged in the
+database: a preview id is random, bound to user, cart version and everything shown, expires, and is single use. The
+conversation keeps at most one waiting preview.
+
+## Round 6 (fixes prompted by the live evaluation, 2026-12-23)
+
+The first run on a fresh hold-out (`llm_r11_holdout3*`) showed that some guards were too strict: "no, two is enough" left three in the cart, "actually cancel that order" was refused, and praise for a food was read as a restriction. Loosening them was re-attacked by the same reviewer, which found new holes over three passes.
+
+| Severity | Finding | State |
+|---|---|---|
+| High | A "my favourite / no problem with" shortcut could clear a real allergy | shortcut **removed**; Genie now asks. Verified |
+| High | "cancel that" with a preview waiting cancelled an earlier placed order (older behaviour) | withdraws the preview only. Verified |
+| High | A question, or "one is not enough", could lower or empty the cart | fixed, verified |
+| High | A number from an earlier message applied over "only two" or "half that" | carried only on a bare choice such as "the first one". Verified |
+| High | "fish curry, that gives me a rash" recorded no allergy (older behaviour) | fixed, verified |
+| Medium | A health word with no other food named records the dish's food: "i'm sick of dal, get me a peanut chikki" avoids peanut for the chat | **open**; errs on the safe side and is announced to the user |
+| Low | "can i get one less dosa?" is refused as a question | **open**; the cart stays unchanged |
+
+Regressions are in `tests/test_holdout_fixes.py`. These rules are word patterns, and each pass found another phrasing; expect that more exist. What bounds the damage is that no order is placed without a "yes" to a preview printed by the server, and that account allergies do not depend on chat wording.
+
+## Round 5 (re-check of round 4, 2026-12-23)
+
+A fresh reviewer (separate context, same model family, scripted stand-ins only, never opened `.env`) re-attacked every round 4 fix over several passes and looked for new problems. Its first pass found that **several round 4 fixes did not hold** against variants, and that some later fixes blocked ordinary use. All critical and high findings it reported are fixed and it verified the last two of them.
+
+### Round 4 findings, re-checked
+
+| # | Round 4 finding | Independent result | Regression tests |
+|---|---|---|---|
+| 1 | Devanagari allergies dropped (critical) | partial at first; **verified** after further fixes, for the reported forms | `test_audit4`, `test_review2`, `test_review3` |
+| 2 | NVIDIA key via `STT_BASE_URL` | **verified** (the same leak through `LLM_BASE_URL` was found and fixed) | `test_voice`, `test_review2::test_the_nvidia_key_is_never_sent_to_a_leftover_url` |
+| 3 | False "order placed" claims | partial; no high remaining once code states "Nothing has been ordered" itself | `test_audit4`, `test_review2`, `test_review3::test_further_order_claims` |
+| 4 | Wrong prices, invented dishes, false safety | partial; medium variants fixed afterwards, **not re-checked**; wording filter remains bypassable | `test_grounding`, `test_review2`, `test_review3` |
+| 5 | Questions lifting a restriction | **verified** (whole message must be a plain statement) | `test_review3::test_quoted_or_doubted_words_lift_nothing` |
+| 6 | "Don't add" ignored | partial; fixes for later variants **not re-checked** | `test_audit4`, `test_review2`, `test_review3` |
+| 7 | Guest spending another's limit | **verified** | `test_group_orders` |
+| 8 | Allergy oracle | **verified** | `test_group_orders` |
+| 9 | Removed member rejoins | **verified** | `test_group_orders` |
+| 10 | Ordinary replies removed | partial: "naan" is still removed | `test_audit4` (not the naan case) |
+| 11 | Transcription quota exhaustion | **verified** as reported; five addresses could still use the hourly total | none for the quota itself |
+| 12 | Slow weather stalling the server | **verified** (`/health` 0.05 s with a 2.8 s provider) | none |
+| 13 | Look-alike names | **verified** for look-alikes; an over-strict rule was loosened afterwards, **not re-checked** | `test_group_orders`, `test_review2`, `test_review3` |
+| 14 | Late allergy after close | **verified** | `test_group_orders` |
+
+### New in round 5
+
+| Severity | Finding | State |
+|---|---|---|
+| High | NVIDIA key sent to a leftover `LLM_BASE_URL` | fixed, verified |
+| High | Model could remove lines, multiply or stack quantities, or cancel another order, unasked | fixed, verified (repeated calls included) |
+| High | An unreadable allergy lost after naming another one, or in other word orders | fixed, verified |
+| High | Inferred allergy lifted by remarks containing the words | fixed, verified |
+| Medium | Unknown foods substituted; "don't add" and "keep my cart" variants; Hinglish "no onion" refused | fixed, **not re-checked** |
+| Low/medium | Unlimited junk participant tokens; 500s from crafted WAV or weather data | fixed, verified |
+| Low | A sharee leaving can push the dish owner over the per-person limit (preview refuses it) | **open** |
+| Low | Guest names such as "Ignore previous instructions" reach the model through `view_group_order` | **open**; tool arguments are checked in code |
+| Low | Guest tokens keep read access after a group expires; member allergies are not purged | **open** |
+| Low | A localhost `LLM_BASE_URL` receives the NVIDIA key (kept for self-hosting); a key containing a newline shows in DEBUG logs | **open** |
+
+Secrets: a scan of the working tree (except `.env`), all Git objects and history, and local session logs found no copy of the real key. `gitleaks` was not available.
+
+## Round 4 (group orders, voice, suggestions, output filter)
+
+A fresh reviewer used scripted stand-ins for every outside service and never opened `.env`. All 14 findings were reproduced by it and are fixed; regressions are in `tests/test_audit4.py`, `tests/test_group_orders.py` and `tests/test_voice.py`. The reviewer has not re-checked the fixes.
+
+| # | Severity | Finding | Fix |
+|---|---|---|---|
+| 1 | **Critical** | Devanagari allergies in common spellings were silently dropped, and unsafe dishes offered | spellings normalised, more words; an allergy that cannot be read stops all food actions until named |
+| 2 | High | a leftover `STT_BASE_URL` sent the NVIDIA key to another host | the NVIDIA path ignores it |
+| 3 | High | false "order placed" claims passed when a sentence also had "will", "can" or "if" | each claim is judged by its own context; more forms, including Hindi |
+| 4 | High | wrong prices, invented dishes and "completely peanut-free" passed | price tied to the dish; offered names and safety guarantees checked |
+| 5 | Medium | "why did you add peanuts?" lifted a restriction | questions and complaints lift nothing |
+| 6 | Medium | several ways of saying "don't add" were ignored | added |
+| 7, 8 | Medium | a guest could assign dishes to another, spending their limit and revealing their allergies | nobody can assign; you press "I'm eating this too" yourself |
+| 9 | Medium | a removed member could rejoin with the same link | removal revokes the link |
+| 10 | Medium | "Around 30 minutes" was removed as an invented restaurant | narrower pattern |
+| 11 | Medium | junk uploads could use up everyone's transcription quota | audio validated first; per-address limit |
+| 12 | Medium | a slow weather provider stalled the server through the MCP tool | run off the event loop |
+| 13 | Low | look-alike participant names | invisible characters, mixed alphabets and parentheses refused |
+| 14 | Low | a late allergy could not be declared once a group closed | tightening and leaving allowed while closed |
+
+### What the output filter is and is not
+
+It is a filter on wording. The reviewer found ways past it before these fixes and more are likely. It does not protect orders; carts, previews, prices and orders are built by code whatever the model says.
+
+### Group links
+
+Anyone with an open invitation can join under a free name; there is no per-person approval. Guest tokens live in the browser's `localStorage`.
 
 ## Invented order confirmation (found by running the demo)
 

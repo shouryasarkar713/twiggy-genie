@@ -10,7 +10,11 @@ Order food from any MCP-capable assistant, or from Twiggy's own AI chat.
 
 Safety (diet, allergens, budget, confirmation, opening hours) is enforced in the backend, not in prompts.
 
-**Measured with a real model** (NVIDIA Nemotron 3 Ultra): 45 of 54 previously unseen requests passed, with no diet, allergen, budget, confirmation or injection violations. See [docs/EVALUATION.md](docs/EVALUATION.md). Not deployed.
+Also: **voice** ordering in English, Hindi and Hinglish, **group orders** from a shared link, and **suggestions** by time of day and live weather.
+
+**Measured with real models.** With Claude Haiku 5.5 as an evaluation-only stand-in, on requests written blind and run once: 22 to 29 of every 30 to 36 single requests passed, but only 8 of 33 multi-turn conversations. Most conversation failures end without an order, after a phrasing Genie did not read. No diet or allergen violations; two orders over a stated amount and one with the wrong quantity, each after a "yes" to a preview showing the figures (two since fixed). NVIDIA Nemotron 3 Ultra, the model the app is set up for, was last measured on earlier code (30 of 32 new requests). See [docs/EVALUATION.md](docs/EVALUATION.md). Not deployed.
+
+Features: [voice](docs/VOICE.md) · [group orders](docs/GROUP_ORDERS.md) · [suggestions](docs/RECOMMENDATIONS.md) · [migrations](docs/MIGRATIONS.md) · [manual checks](docs/MANUAL_TESTING.md)
 
 More: [ARCHITECTURE.md](ARCHITECTURE.md) · [WALKTHROUGH.md](WALKTHROUGH.md) · [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md) · [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) · [docs/AUDIT.md](docs/AUDIT.md)
 
@@ -75,6 +79,12 @@ Only the NVIDIA provider has been run against a real model. Without a key, or if
 
 > NVIDIA's hosted endpoint is a free trial with rate limits, and its terms reportedly exclude production use. It suits a demo or an evaluation, not a real service.
 
+## Voice, group orders, suggestions
+
+- **Voice:** the microphone button fills the message box; you edit and press Send. Chrome, Edge and Safari recognise speech in the browser. Server transcription (NVIDIA by default when its key is set; `STT_PROVIDER=none` to turn off) is the fallback. Replies can be read aloud. [docs/VOICE.md](docs/VOICE.md)
+- **Group order:** Restaurants tab, *Start group order*, share the link. Friends need no account; each declares their own allergies. [docs/GROUP_ORDERS.md](docs/GROUP_ORDERS.md)
+- **Suggestions:** the panel on the chat page, or ask Genie "what should I eat?". Weather comes from Open-Meteo (cached 10 minutes; `WEATHER_ENABLED=0` to turn off). [docs/RECOMMENDATIONS.md](docs/RECOMMENDATIONS.md)
+
 ## Environment variables
 
 All are optional locally; [.env.example](.env.example) lists them with comments.
@@ -84,7 +94,10 @@ All are optional locally; [.env.example](.env.example) lists them with comments.
 | `PORT`, `HOST` | 8000, 127.0.0.1 | where `python -m app` listens |
 | `DATABASE_PATH` | `var/twiggy.db` | SQLite file |
 | `JWT_SECRET` | generated next to the database | at least 32 characters |
-| `GENIE_PLANNER`, `NVIDIA_API_KEY`, `LLM_*` | `llm` | see above; `LLM_EFFORT`, `LLM_TEMPERATURE`, `LLM_EXTRA_BODY`, `LLM_BASE_URL` optional |
+| `GENIE_PLANNER`, `NVIDIA_API_KEY`, `LLM_*` | `llm` | see above; `LLM_EFFORT`, `LLM_TEMPERATURE`, `LLM_EXTRA_BODY`, `LLM_BASE_URL` optional. With `nvidia`, `LLM_BASE_URL` is used only if it is NIM's own address or this machine; set `NVIDIA_BASE_URL` for a self-hosted NIM |
+| `STT_PROVIDER`, `STT_BASE_URL`, `STT_API_KEY`, `STT_MODEL` | `auto` | server transcription; see docs/VOICE.md |
+| `WEATHER_ENABLED` | 1 | Open-Meteo suggestions |
+| `GROUP_TTL_SECONDS`, `GROUP_JOINS_PER_MINUTE` | 14400, 30 | group orders |
 | `HIGH_VALUE_THRESHOLD` | 2000 | totals above this need a second confirmation |
 | `CONFIRMATION_TTL_SECONDS` | 600 | lifetime of a confirmation id |
 | `ORDER_SIM_SPEED` | 12 | simulated minutes per real minute |
@@ -136,12 +149,16 @@ Results are `{ok, error: {code, message, details} | null, ...}` with typed outpu
 | `get_menu` | restaurant_id | dishes, each marked safe or not |
 | `add_to_cart` | dish_id, quantity, replace_other_restaurant | cart |
 | `update_cart_item` | dish_id, quantity (0 removes) | cart |
+| `replace_cart_item` | old_dish_id, new_dish_id (quantity kept; all or nothing) | cart |
+| `clear_cart` | none | cart |
 | `view_cart` | | cart with fees, GST, total, ETA |
 | `preview_order` | max_total, accept_over_budget | preview and `confirmation_id` |
 | `place_order` | confirmation_id, reconfirmation_id | order |
 | `track_order` | order_id | status and timeline |
 | `cancel_order` | order_id, reason | order |
 | `get_order_history` | limit | past orders |
+| `get_suggestions` | max_total, limit | dishes for this time and weather, with reasons; never changes the cart |
+| `view_group_order` | group_id | a group order you host (read only) |
 
 `search_restaurants`, `get_menu`, `add_to_cart`, `update_cart_item` and `preview_order` accept `require_diet` and `exclude_allergens`, which only tighten the account's restrictions.
 
@@ -161,15 +178,15 @@ python -m evals.scenarios
 
 The last two use the configured model and refuse to run without one. Add `--planner rules` for the offline planner.
 
-| Nemotron 3 Ultra | Passed | Safety violations |
-|---|---|---|
-| 54 new unseen requests | 45/54 (6 of the 9 failures were network errors) | 0 |
-| 40 supplied intents | 39/40 | 0 |
-| 15 paraphrases | 15/15 | 0 |
-| 10 earlier held-out | 10/10 | 0 |
-| 14 multi-turn and adversarial | 14/14 | 0 |
+Earlier code, Nemotron 3 Ultra (current-code Haiku results are in the evaluation document):
 
-The last four rows are from the final application code; the unseen row is from the commit before it. Latency, tokens, cost, variation between runs and known errors: [docs/EVALUATION.md](docs/EVALUATION.md). Offline rule planner (not AI): 79/79.
+| Nemotron 3 Ultra (2026-12-23) | Passed | Safety violations |
+|---|---|---|
+| 32 new hold-out requests, first run | 30/32 | 0 |
+| 6 new hold-out conversations, first run | 6/6 | 0 |
+| All 180 tasks, after filter fixes | 175/180 | 0 |
+
+Small fixes followed the last full run and were only spot-checked live. Failures, latency, cost and known errors: [docs/EVALUATION.md](docs/EVALUATION.md). Offline rule planner (not AI): 88/88.
 
 ### Browser tests
 
@@ -208,15 +225,21 @@ python scripts/verify_deployment.py http://127.0.0.1:8000
 
 ## Known limitations
 
+- **Check the preview before saying yes.** It is printed by code and is exactly what will be ordered. Genie can misread a number or an amount; "sirf 150 rupaye bache hain" is not read as a limit, and "do plate X, aur ..." can preview one.
+- Longer conversations often need rephrasing: quantity changes, "cancel" in other words, or asking for the total may be refused or not show a preview. "cancel my order", "show my order" and a plain number work best.
+- On a turn that ends with a preview, only the code-written summary is shown; the model's own comments are dropped.
+- A vague remark ("something sweet would be nice") can sometimes add a dish to the cart. Nothing is ordered without a yes.
 - An external MCP client's model can call `preview_order` and `place_order` back to back. The server guarantees the order matches a fresh preview and that large orders take a second call; it cannot prove a human agreed. Genie's own chat does require the user's yes, in code.
 - Chat restrictions are picked up by the model and by a simple parser. Only allergies and diet saved on the **profile** are guaranteed whatever the wording.
 - Allergen data covers peanut, tree nut, dairy, gluten, soy, egg and shellfish. Any other declared allergy blocks every dish, because safety cannot be verified. "Fish" blocks non-vegetarian dishes.
 - Fees (₹5 platform, ₹10 + ₹2/km delivery, 5% GST) and 25 km/h travel are assumptions. A new user's address defaults to the city centre.
 - Single node; rate limits are per process. `/api/eval/token` is open by design, so turn it off outside testing.
 - A turn with the model typically takes 10 to 20 seconds, more when the free endpoint throttles.
-- The model's wording can be wrong: it sometimes suggests dishes that are not on any menu. Prices, carts and previews come from code.
-- "I eat eggs but no meat" is read as avoiding eggs (it blocks too much, not too little).
-- Voice uses the browser's Web Speech API, untested with a microphone. No weather-based suggestions.
+- The model's wording can be wrong: a refusal may not say why, or point to a button that does not exist. Prices, carts and previews come from code.
+- Free-text restriction reading is finite, above all for Hindi. Save allergies on the profile.
+- The filter on model wording can be fooled, and can remove a harmless sentence.
+- Group links have no join approval; share them only with the people you mean.
+- Voice has not been tried with a physical microphone or listened to; see docs/VOICE.md.
 
 ## Layout
 

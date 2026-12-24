@@ -8,15 +8,17 @@ import json
 import re
 
 from .. import db, pricing
-from ..services import catalog
-from . import llm, nlu
+from ..config import settings
+from ..services import catalog, orders, users
+from . import cart_commands, grounding, llm, nlu
 from .planner_rules import preview_text
 
 SYSTEM = """You are Genie, the ordering assistant of Twiggy, a food delivery app. You act only through the tools, and every
 restaurant, dish, price, ETA, cart line and order status you mention must come from a tool result in this conversation or from
 the state given below.
 
-Ordering: when the user asks for food, even loosely ("jain food", "a snack"), choose the best match yourself, add it to the cart
+Ordering: a request for food, even loosely ("jain food", "something gluten free", "a snack"), is an order, not a request to
+browse: choose the best match yourself, add it to the cart
 and call preview_order in the same turn; mention one or two alternatives in a sentence instead of replying with a list. Find
 dishes with search_restaurants or get_menu. Two or three searches are enough. The app itself prints
 the full priced preview under your reply and asks the user to say yes, so after preview_order write one or two sentences about
@@ -30,6 +32,7 @@ Ask or act: act when there is something to search on (a dish, cuisine, meal, tas
 when there is not (saying only that they are hungry or want something good is not enough: do not pick for them), when "it" or "that" has nothing to refer to, or when doing what was asked would discard
 the items of another restaurant. Never guess an allergy away.
 
+After you list options, "the first one" or "the second one" is a choice: add that dish, do not ask again.
 Follow-ups: "make it two", "something cheaper", "less spicy", "remove the last one" refer to the current cart below. Change it
 with update_cart_item and then preview again. "Remove the last item" means delete that whole cart line (quantity 0),
 whatever its quantity; the lines below are in the order they were added. To swap a dish, add the new one and remove the old one.
@@ -39,6 +42,12 @@ so plainly ("We don't have ..."), offer the closest safe options, and add nothin
 max_total is only for a limit the user stated; the account's default budget is already enforced, do not pass it. If
 preview_order answers OVER_DEFAULT_BUDGET and the user named the dish and quantity themselves, call it again with
 accept_over_budget=true (the app then asks them twice); otherwise tell them the total and ask.
+
+When the user only wants to look (show, list, options, "don't add", "not yet"), list what you found and add nothing.
+For "what should I eat", "suggest something" or weather and time-of-day questions, call get_suggestions and offer what it
+returns with its reason; do not add anything until the user chooses. Mention weather only if the result includes it.
+Name only dishes and restaurants that appear in tool results, exactly as written there, and never describe ingredients: the app
+removes sentences it cannot verify.
 
 Read the note on an empty search and tell the user the real reason: an allergy or diet, a filter, or opening hours. Never say
 restaurants are closed unless a tool result says so.
@@ -54,6 +63,8 @@ def compact(result: dict) -> str:
         restaurant["matching_dishes"] = [_brief(d) for d in restaurant["matching_dishes"][:4]]
     if data.get("restaurants"):
         data["restaurants"] = data["restaurants"][:8]
+    if data.get("suggestions"):
+        data["suggestions"] = [{**_brief(d), "restaurant": d["restaurant_name"], "reasons": d["reasons"]} for d in data["suggestions"]]
     if data.get("dishes"):
         data["dishes"] = [_brief(d) for d in data["dishes"]]
     return json.dumps(data, ensure_ascii=False, separators=(",", ":"))[:16000]
@@ -67,31 +78,93 @@ def _brief(dish: dict) -> dict:
 MAX_SEARCHES = 6  # per turn
 # the model telling the user that a "yes" will order: only true if a preview is waiting
 ASKS_FOR_YES = re.compile(r"\byes\b[^.?!\n]{0,80}\b(?:place|confirm)|\b(?:place|confirm)\b[^.?!\n]{0,60}\byes\b", re.I)
-_PLACED = re.compile(r"\border(?: has| is|'s| was)?(?: been| now)? (?:placed|confirmed)\b|\bi(?:'ve| have) placed\b", re.I)
-_CANCELLED = re.compile(r"\border(?: has| is|'s| was)?(?: been| now)? cancell?ed\b|\bi(?:'ve| have) cancell?ed\b", re.I)
-_NOT_A_CLAIM = re.compile(r"\b(?:not|no|once|after|when|if|will|before|yet|until|to be)\b|n't|\?", re.I)
-
-
-def unsupported_order_claim(reply: str) -> bool:
-    """A statement that an order was placed or cancelled. The model cannot place one, so without an order in a
-    tool result this turn it has nothing to base that on."""
-    sentences = re.split(r"(?<=[.!?])\s+|\n", reply.replace("\u2019", "'").replace("**", ""))
-    return any((_PLACED.search(s) or _CANCELLED.search(s)) and not _NOT_A_CLAIM.search(s) for s in sentences)
-# a claim that everything is shut, which the model sometimes makes when a search is merely empty
-CLOSED_CLAIM = re.compile(r"\bno (?:restaurants?|places?|kitchens?)\b[^.?!]{0,60}\bopen\b|\bnothing (?:is|seems to be) open\b|"
-                          r"\b(?:all|every) (?:the )?(?:restaurants?|places?|kitchens?)\b[^.?!]{0,40}\bclosed\b|"
-                          r"\b(?:restaurants are|everything is) (?:currently |all )?closed\b", re.I)
 # "yes", "the first one", "add that": the user is choosing something that was offered
 _CHOOSING = re.compile(r"^\W*(yes|yeah|yep|ok|okay|sure|haan|go ahead|add (it|that|this|the)|(i'?ll (take|have) )?(the )?(first|second|third|1st|2nd|3rd)\b)", re.I)
-_CHANGING = re.compile(r"\b(swap|replace|change|instead|remove|delete|something else|different|cheaper|less spicy)\b", re.I)
+_CHANGING = re.compile(r"\b(swap|replace|change|remove|delete|something else|different)\b", re.I)
+_ADJUSTING = re.compile(r"\b(?:cheaper|less spicy|instead)\b", re.I)  # an edit of what is there, unless a dish is named
+_REMOVING = re.compile(r"\b(?:remove|delete|drop|take\b.{0,30}?\b(?:out|off)|get rid|hata\w*|nika+l\w*|kam kar\w*|clear|empty|cancel|replace|swap|instead|change|"
+                       r"reduce|decrease|less|fewer|minus|cheaper|less spicy|(?:only|just|sirf) (?:one|two|three|\d)|make (?:it|that|them) (?:one|two|three|\d)|"
+                       r"something else|another|different|don'?t want|nahi chahiye|not the|actually no|no more)\b")
+# in a message with a question mark, only one of these asks for something to be taken away
+_EXPLICIT = re.compile(r"\b(?:remove|delete|drop|take\b.{0,30}?\b(?:out|off)|get rid|hata\w*|nika+l\w*|kam kar\w*|clear|empty|reduce|decrease|"
+                       r"replace|swap|cancel|change|make (?:it|that|them))\b")
+_ASKING = re.compile(r"\W*(?:(?:so|and|ok|okay|hey|also) )*(?:can you tell|is|are|was|were|will|does|did|has|have|am|what|which|how|why|where|when|should)\b")
+_BARE_CHOICE = re.compile(r"(?:(?:yes|yeah|ok|okay|sure|haan) )*(?:(?:add|get me|i'?ll (?:take|have)) )?(?:(?:the )?(?:first|second|third|1st|2nd|3rd)(?: one| option)?|"
+                          r"(?:add )?(?:it|that|this|that one|this one)|go ahead|yes|haan)(?: please)?")
+_ENOUGH = re.compile(r"\b(?:one|two|three|four|five|\d+) (?:is|are) (?:enough|plenty)\b|\bbas (?:ek|do|teen|\d+)\b|"
+                     r"\b(?:ek|do|teen|\d+) (?:hi )?(?:kaafi|bahut)\b(?! (?:nahi|nahin|nhi))")
+_ADD_MORE = re.compile(r"\b(?:add|get me|i want|i'?ll (?:have|take)|send|give me|more|another|extra|chahiye|mangwa\w*|mangao|daal\w*|aur)\b")
+_MORE = re.compile(r"\b(?:more|extra|another|aur|one more)\b")
+_ORDER_TALK = re.compile(r"enjoy your (?:meal|food)|\bpayment\b|\ball set\b|\border(?!s? history)\w*\b|\bbooked\b|ऑर्डर", re.I)
+_KEEP_CART = re.compile(r"\b(?:keep|leave)\b[^.;!?]{0,25}?\b(?:cart|too|as well|as it is)\b|\bno need to (?:replace|clear)|"
+                        r"\b(?:don'?t|do not|never|without|not)\b[^.;!?,]{0,20}?\b(?:replac\w*|clear\w*|switch\w*|start(?:ing)? over)|"
+                        r"\b(?:replace|clear) (?:mat|na)\b|\b(?:mat|na) (?:replace|hata)", re.I)
+_OTHER_NUMBER = re.compile(r"\d|\b(?:a|an|one|two|three|four|five|six|seven|eight|nine|ten|ek|teen|char|paanch|single|half|pair|couple|few|fewer|less|"
+                           r"many|only|just|sirf|bas|kam|but|no|not|nahi)\b")
+_ORDERING = re.compile(r"\b(?:get|add|order|want|need|chahiye|send|give|bring|mangwa\w*|mangao|bhej|lagao|daal|i'?ll|plates?|for (?:\d+|two|three|four|five|six))\b")
+_NOT_ORDERING = re.compile(r"\b(?:don'?t|do not|never|not|nahi|mat|cost|price|how much|kitn[aei]|ate|had|yesterday|ordered)\b")
+_HOW_MANY_NOW = "I have not shown an order to confirm, because the number in the cart may not be what you want. How many should it be?"
+# nothing to search on: hunger alone is a reason to ask, not to pick for them
+_ONLY_HUNGRY = re.compile(r"(?:(?:mujhe )?kuch (?:khana|khane ko) (?:hai|chahiye)|(?:i'?m |i am )?(?:very |so )?hungry|"
+                          r"(?:get me |i want )?something (?:to eat|good))")
+_PRICE = re.compile(r"\b(?:price|cost|keemat|how much|kitn[aei])\b")
+_UNSPECIFIED = re.compile(r"\bkuch (?:mangwana|mangana|khana) (?:hai|tha)\b")
+_ASKS_TO_CHOOSE = re.compile(r"\b(?:you (?:choose|pick|decide)|surprise me|aap (?:choose|decide)|koi bhi)\b")
+_ASKS_TO_ADD = re.compile(r"\b(?:add|order|get|send|bring|buy|put|i'?ll (?:have|take)|i want|i need|surprise me|you (?:choose|pick|decide)|"
+                          r"chahiye|mangwa\w*|mangao|bhej\w*|lagao|daal\w*|dal do|de do|dena|feed me|please)\b")
+_INTEREST = re.compile(r"\b(?:would be (?:nice|good|great|lovely)|sounds? (?:nice|good|tempting)|feel(?:ing)? like|in the mood|craving|"
+                       r"what (?:should|can|shall) i (?:eat|have|get)|what do you (?:suggest|recommend)|suggest|recommend|kya khau\w*|"
+                       r"kuch (?:accha |acha )?(?:batao|bataiye)|do whatever you (?:think|feel|like)|mangwana hai|khane ka (?:mann|man) hai)\b")
+_BARE_FOOD = re.compile(r"(?:(?:hmm|um+|uh+) )*(?:some )?(?:biryani|dosa|pizza|burger|noodles|rice|curry|roll|thali|paneer|chicken)(?: (?:maybe|pls))?")
+_NOT_TAKING = re.compile(r"\b(?:no need to|don'?t|do not|never|without|not|rather than|no reason to)\b[^.;!?,]{0,30}?\b(?:remov|delet|drop|replac|swap|chang|clear|empt|cancel)\w*|"
+                         r"\b(?:remove|delete|replace|hata\w*|swap|change|badal\w*)\b (?:mat|na|nahi|nahin)\b(?: kar\w*)?|\b(?:mat|nahi) (?:hata|badal)\w*")
+_ADDING = re.compile(r"\b(?:add|daalo|dalo|daal do|dal do|get me|send me|bhej do|dena|de do|chahiye|lagao|mangwa\w*|mangao)\b")
+_SWAP_TALK = re.compile(r"\b(?:replac\w*|swap\w*|instead|badal\w*|badle|jagah)\b")
+_NEGATION = re.compile(r"\b(?:shouldn'?t|won'?t|can'?t|refuse|mana|don'?t|do not|never|without|nahi|nahin|mat|rather than|no need|no reason|instead of (?:removing|replacing))\b")
+# the message is about the order itself, so showing its preview again is an answer to it
+
 # agreement to throw away another restaurant's cart: a leading yes, or saying so
 _DISCARD = re.compile(r"^\W*(yes|yeah|haan)\b|\b(replace|start over|switch|clear (the |my )?cart)\b", re.I)
+
+
+_REQUESTED = re.compile(r"^(?:(?:please|hi|hey|ok|so) )*(?:(?:can|could) (?:you|i) )?(?:get me|get|add|order me|order|send me|bring me|i want|i'?d like|i'?ll have|give me)"
+                        r" (.+?)(?: (?:please|now|under|within|below|for|from|in|to|with|without|instead)\b.*| ,.*| \d+.*)?$")
+_PLAIN_WORDS = frozenset("""a an the some any one two three four five couple of me us my our your this that it them more another same usual
+    please now quickly veg nonveg non vegetarian jain spicy mild light heavy healthy tasty good nice best cheap cheapest fast quick hot cold
+    food meal lunch dinner breakfast snack dish item option something anything whatever sweet dessert drink plate plates portion portions
+    bowl serving servings first second third pick surprise favourite favorite special regular large combo again also extra""".split())
+
+
+def _unknown_food(parsed: nlu.Parsed) -> str | None:
+    """A short "get me X" where X has a word no dish, cuisine or restaurant uses."""
+    if parsed.dishes or parsed.cuisine or parsed.category:
+        return None
+    asked = _REQUESTED.match(parsed.text.strip(" .!"))
+    if not asked:
+        return None
+    words = re.findall(r"[a-z]+", asked.group(1))
+    if not words or len(words) > 4:
+        return None
+    with db.read() as conn:
+        known = " ".join(r[0] for r in conn.execute("SELECT name FROM dishes UNION SELECT name FROM restaurants UNION SELECT cuisine FROM restaurants"))
+    known = set(re.findall(r"[a-z]+", known.lower())) | _PLAIN_WORDS
+    unknown = [w for w in words if w not in known and w.rstrip("s") not in known]
+    return asked.group(1) if unknown else None
 
 
 def substitution(parsed: nlu.Parsed, dish_id: str) -> str | None:
     """Why adding this dish would swap what the user asked for by name, or None. A substitute needs their agreement."""
     named_dish = len(parsed.dish_phrase.split()) >= 2
-    if not (named_dish or parsed.cuisine) or _CHANGING.search(parsed.text):
+    if _CHANGING.search(parsed.text) or (_ADJUSTING.search(parsed.text) and not named_dish):
+        return None
+    # a food no menu has at all ("jalebi", "sushi"): anything added instead is a substitute
+    for food in grounding._OTHER_FOODS:
+        if re.search(rf"\b{food}s?\b", parsed.text) and not re.search(rf"\b(?:no|not|without) {food}", parsed.text) \
+                and not any(re.search(rf"\b{food}s?\b", name.lower()) for name in nlu.dish_vocabulary()):
+            return f"the user asked for {food}, which no menu has"
+    if food := _unknown_food(parsed):
+        return f"the user asked for {food}, which was not found on any menu"
+    if not (named_dish or parsed.cuisine):
         return None
     with db.read() as conn:
         row = conn.execute("SELECT d.name, r.cuisine FROM dishes d JOIN restaurants r ON r.id = d.restaurant_id WHERE d.id = ?",
@@ -103,6 +176,16 @@ def substitution(parsed: nlu.Parsed, dish_id: str) -> str | None:
     if not named_dish and parsed.cuisine.lower() not in row["cuisine"].lower():
         return f"the user asked for {parsed.cuisine} food"
     return None
+
+
+class _Live:
+    """The verified dishes as they are now; tool calls during the turn add to them."""
+
+    def __init__(self, state: dict):
+        self.state = state
+
+    def __iter__(self):
+        return iter(self.state.get("grounded", []))
 
 
 class LLMPlanner:
@@ -128,27 +211,49 @@ class LLMPlanner:
     async def run(self, message: str) -> str:
         self.state["default_budget"] = self.user["default_budget"]
         self.parsed = nlu.parse(message)
+        self.order_before = self.state.get("last_order_id")
+        self.cart_before = {i["dish_id"]: i["quantity"] for i in (await self.tools.peek_cart())["items"]}
         # Showing an over-budget preview is allowed when the user named or picked the food; ordering it still takes two yeses.
         self.may_preview_over_budget = len(self.parsed.dish_phrase.split()) >= 2 or bool(_CHOOSING.match(message))
+        self.changed_cart = False
+        self.refused_quantities: dict[str, int] = {}
+        self._remember_quantity(message)
         history = self.state.setdefault("history", [])
-        talk = llm.conversation(await self._context(), history, message, await self.tools.definitions(), self.usage)
+        context = await self._context()
+        talk = llm.conversation(context, history, message, await self.tools.definitions(), self.usage)
         reply = ""
+        # Text streams as it comes. If the turn ends with a preview waiting for "yes", the whole reply is then replaced
+        # by what code wrote, so that the yes cannot be an answer to something the model asked.
+        written_by_code: list[str] = []
 
-        async def on_text(delta: str) -> None:
+        async def show(delta: str) -> None:
             nonlocal reply
-            if reply and not reply.endswith("\n") and fresh[0]:
-                delta = "\n" + delta
-            fresh[0] = False
             reply += delta
             await self.emit({"type": "text", "delta": delta})
 
+        async def say(text: str) -> None:  # a separate paragraph written by code
+            written_by_code.append(text)
+            await show(("\n\n" if reply else "") + text)
+
+        guard = self._guard(message)
+        self.filtered = guard.filtered
+        stream = grounding.GroundedStream(guard, show, correct=say)
+
+        async def on_text(delta: str) -> None:
+            if (reply or stream.buffer) and not (reply + stream.buffer).endswith(("\n", " ")) and fresh[0]:
+                delta = "\n" + delta
+            fresh[0] = False
+            await stream.feed(delta)
+
         fresh = [True]
         done: set = set()
-        searches, changed, previewed, saw_order = 0, False, False, False
+        searches, changed, previewed, over_budget = 0, False, False, False
+        before_count = len(self.state.get("grounded", []))
         try:
             for _ in range(10):
-                fresh[0] = True
+                fresh[0], stream.halted = True, False
                 _, calls = await talk.step(on_text)
+                await stream.flush()
                 if not calls:
                     break
                 results = []
@@ -161,42 +266,94 @@ class LLMPlanner:
                     elif looking and key in done:
                         result = {"ok": False, "error": {"code": "REPEATED_CALL", "message": "You already ran exactly this. Use that result, change a filter, or answer the user."}}
                     else:
+                        attempted = len(self.tools.ledger)
                         result = await self._run_tool(call, message)
+                        if len(self.tools.ledger) == attempted and not result.get("ok"):  # refused before it ran
+                            self.tools.record(call.name, call.args or {}, result)
+                            self._note_refused_quantity(call, result)
                     done.add(key)
                     if call.name in ("add_to_cart", "update_cart_item") and result.get("ok"):
                         changed, previewed = True, False
-                    previewed |= call.name == "preview_order"
-                    saw_order |= bool(result.get("order") or result.get("orders"))
+                        self.changed_cart = True
+                    if call.name == "preview_order":
+                        previewed = True
+                        over_budget = (result.get("error") or {}).get("code") == "OVER_DEFAULT_BUDGET"
                     results.append((call, compact(result), not result.get("ok")))
                 talk.add_results(results)
             else:
-                await on_text("I could not finish that. Please try asking in a simpler way.")
+                await say("I could not finish that, so your cart is unchanged by the last step. Please try asking in a simpler way.")
+            await stream.flush()
+            # a preview made before the refusal must not stay confirmable either
+            unclear = await self._unmet_quantity()
+            if unclear:
+                self.state["pending"], self.tools.preview = None, None
+                if _HOW_MANY_NOW not in reply:
+                    await say(_HOW_MANY_NOW)
+            asked_for_yes = ASKS_FOR_YES.search(reply)
             # The user must always see a priced preview of a cart that changed; do not depend on the model to ask for it.
-            if changed and not previewed and (await self.tools.peek_cart())["items"]:
+            # A question such as "place order?" also withdraws the preview: if the model then asks for a yes, show a
+            # new one so that the yes answers something real.
+            # and if it claimed an order was placed, the correction tells the user to answer a preview: give them one
+            needs_preview = (changed and not previewed) or (not changed and not self.state.get("pending")
+                                                             and self._about_the_order(message)
+                                                             and (asked_for_yes or "claim" in guard.removed))
+            # asked about the order: answer with the order itself, so that the next yes replies to something shown
+            needs_preview = needs_preview or (not previewed and not changed and self.tools.preview is None and self._asks_for_own_order())
+            if needs_preview and not unclear and (await self.tools.peek_cart())["items"]:
                 result = await self._preview()
                 if not result["ok"]:
-                    await on_text(("\n\n" if reply else "") + result["error"]["message"].split(" Tell the user")[0])
-            # A question such as "place order?" withdraws the preview. If the model then asks for a yes, show a new one,
-            # so that the yes answers something real.
-            elif not self.state.get("pending") and ASKS_FOR_YES.search(reply) and (await self.tools.peek_cart())["items"]:
-                result = await self._preview()
-                if not result["ok"]:
-                    await on_text("\n\n" + result["error"]["message"].split(" Tell the user")[0])
+                    await say(result["error"]["message"].split(" Tell the user")[0])
+            elif asked_for_yes and self.tools.preview is None and not self.state.get("pending"):
+                await say("There is no preview waiting for a yes. Ask me to show the order when you want to place it.")
+            # a refused preview must not go unmentioned just because the model did not say why
+            if over_budget and self.tools.preview is None and "budget" not in reply.lower():
+                await say(f"That is above your default budget of ₹{self.user['default_budget']}, so there is no preview yet. "
+                          "Ask me to show it anyway, or give me a different limit.")
         finally:
             await talk.close()
-        if not saw_order and unsupported_order_claim(reply):
-            await on_text("\n\nCorrection: nothing was placed or cancelled by this message. An order is placed only when you "
-                          "answer \"yes\" to a preview shown by the app.")
+        # Wording checks can be beaten, so code states the fact: whenever a reply talks about ordering and
+        # nothing was ordered or cancelled, it says so itself. A preview printed below says it too.
+        if self.tools.preview is None and not self.tools.events and (nlu.is_yes(message) or _ORDER_TALK.search(reply)):
+            await say("Nothing has been ordered by this message.")
+        found = self.state.get("grounded", [])[before_count:]
+        if self.tools.preview is None and (note := guard.note(reply, found, self.tools.limit("max_total") or self.user["default_budget"])):
+            await say(note)
         if self.tools.preview is not None and self.state.get("pending"):
             # The figures the user approves are printed by code from the server's preview, never by the model.
-            await on_text(("\n\n" if reply else "") + preview_text(self.tools.preview))
+            await say(preview_text(self.tools.preview))
+            reply = "\n\n".join(written_by_code)
+            await self.emit({"type": "replace", "text": reply})
         if not reply.strip():  # some models end a turn with tool calls and no words
-            await on_text("I could not find anything that fits that. Try another dish, cuisine or limit.")
-        if CLOSED_CLAIM.search(reply) and await self._anything_open():
-            await on_text("\n\nCorrection: restaurants are open right now. Nothing matched your restrictions or filters.")
+            await say("I could not find anything that fits that. Try another dish, cuisine or limit.")
         history += [{"role": "user", "content": message}, {"role": "assistant", "content": reply}]
         del history[:-16]
         return reply
+
+    def _note_refused_quantity(self, call: llm.Call, result: dict) -> None:
+        if call.name in ("add_to_cart", "update_cart_item") and (result.get("error") or {}).get("code") == "NOT_REQUESTED":
+            try:
+                self.refused_quantities[str(call.args.get("dish_id"))] = int(call.args.get("quantity", 1))
+            except (TypeError, ValueError, OverflowError):
+                pass
+
+    async def _unmet_quantity(self) -> bool:
+        """A quantity the app would not set, and the cart still differs: what is in it may not be what was asked for."""
+        if not self.refused_quantities:
+            return False
+        held = {i["dish_id"]: i["quantity"] for i in (await self.tools.peek_cart())["items"]}
+        return any(held.get(dish, 0) != wanted for dish, wanted in self.refused_quantities.items())
+
+    def _guard(self, message: str) -> grounding.Guard:
+        constraints = self.state["constraints"]
+        restrictions = users.restrictions_of(self.user).tightened(constraints.get("diet"), constraints.get("allergens"))
+        self.tools.amounts |= {self.user["default_budget"], settings.high_value_threshold}
+        self.tools.amounts |= {g["price"] for g in self.state.get("grounded", [])}
+        self.tools.amounts |= {int(x) for x in re.findall(r"\d{2,6}", nlu.normalise(message))}
+        self.tools.amounts |= {v for k, v in constraints.items() if k.startswith("max_")}
+        return grounding.Guard(
+            message=message, restrictions=restrictions, grounded=_Live(self.state), amounts=self.tools.amounts,
+            events=self.tools.events, totals=self.tools.totals, ledger=self.tools.ledger,
+            live_order_seen=lambda: bool(self.tools.live_seen) and self.tools.preview is None, cancelled_order_seen=lambda: bool(self.tools.cancelled_seen), open_now=self._anything_open())
 
     async def _run_tool(self, call: llm.Call, message: str) -> dict:
         def refused(code: str, text: str) -> dict:
@@ -210,23 +367,200 @@ class LLMPlanner:
             return refused("NOT_REQUESTED", "The user has not clearly asked to cancel. To cancel, they need to say \"cancel my order\".")
         if call.name not in self.tools.names:
             return refused("UNKNOWN_TOOL", "No such tool.")
+        adds = call.name == "add_to_cart" or (call.name == "update_cart_item" and call.args.get("quantity") != 0)
+        if adds and self.parsed.unsure_quantity:
+            return refused("HOW_MANY", "The user gave two possible numbers. Ask how many they want and add nothing yet.")
+        if adds and self._only_interest():
+            return refused("TOO_VAGUE", "The user has not asked for anything to be added. Show verified options or ask one short question.")
+        if adds and _ONLY_HUNGRY.fullmatch(self.parsed.text.strip(" .!")):
+            return refused("TOO_VAGUE", "The user has not said what they want. Ask one short question and add nothing.")
+        if adds and (nlu.forbids_adding(message) or (nlu.only_looking(message) and not _CHOOSING.match(message))):
+            return refused("ONLY_LOOKING", "The user asked to see options, not to change the cart. List verified options and ask which to add.")
         args = {k: v for k, v in call.args.items() if k != "_confirmed_by_user"}
+        carried = self._wanted_quantity(str(args.get("dish_id"))) if call.name == "add_to_cart" else None
+        if carried:
+            args["quantity"] = carried
+        elif (why := await self._unasked(call.name, args, message)):
+            return refused("NOT_REQUESTED", why)
         if call.name == "add_to_cart" and (why := substitution(self.parsed, str(args.get("dish_id")))):
             return refused("SUBSTITUTE_NEEDS_CONSENT", f"Not added: {why}. Say plainly that it is not available, offer this as an "
                                                        "option and ask; add it only after they agree.")
         # Discarding another restaurant's cart needs the user's say-so, not the model's.
-        if not _DISCARD.search(message):
+        if not _DISCARD.search(message) or _KEEP_CART.search(message):
             args.pop("replace_other_restaurant", None)
+        # The model never decides to exceed a budget: _preview adds that flag when the user's own words allow it.
+        args.pop("accept_over_budget", None)
+        if call.name == "search_restaurants":
+            self._bound_search(args)
         if call.name == "preview_order":
+            # a preview answers a change or a question about the order; after anything else a "yes" must not order
+            if not self.changed_cart and not self._about_the_order(message):
+                return refused("NOT_REQUESTED", "This message is not about the order, so no preview is shown. Answer it only.")
             return await self._preview(**args)
-        return await self.tools.call(call.name, **args)
+        if call.name == "add_to_cart" and self.cart_before:
+            held = [i["name"] for i in (await self.tools.peek_cart())["items"]]
+            if cart_commands.is_swap_instruction(message):
+                return await self._add_instead(args, message)
+            if _SWAP_TALK.search(self.parsed.text) and held:
+                return refused("REPLACE_OR_ADD", "It is not clear whether the user wants this added or put in place of "
+                                                 "something. Nothing changed: ask them which.")
+        result = await self.tools.call(call.name, **args)
+        if carried and result.get("ok"):
+            self.state.pop("wanted", None)
+        return result
 
-    async def _anything_open(self) -> bool:
+    def _only_interest(self) -> bool:
+        """"Something spicy would be nice", "biryani", "what should I eat": interest is not permission to add."""
+        text = self.parsed.text.strip(" .!?")
+        if _UNSPECIFIED.search(text):
+            return not _ASKS_TO_CHOOSE.search(text)  # "kuch mangwana hai": something, not yet what
+        if _ASKS_TO_ADD.search(text):
+            return False
+        if _INTEREST.search(text):
+            return True
+        # a bare food word opening the chat; after options have been listed it is a choice
+        return not self.state.get("history") and bool(_BARE_FOOD.fullmatch(text))
+
+    def _about_the_order(self, message: str) -> bool:
+        text = self.parsed.text
+        food = self.parsed.dishes or self.parsed.cuisine or any(re.search(rf"\b{f}s?\b", text) for f in grounding._OTHER_FOODS)
+        if food and not re.search(r"\b(?:total|bill|cart|checkout|my order|the order)\b", text) and not nlu.is_yes(message) \
+                and not _CHOOSING.match(message):
+            return False  # "how much is a jalebi?" asks about the menu, not the cart
+        return nlu.is_yes(message) or bool(_BARE_CHOICE.fullmatch(nlu._bare(message))) or self._asks_for_own_order()
+
+    def _asks_for_own_order(self) -> bool:
+        return nlu.asks_for_own_order(self.parsed.text)
+
+    async def _add_instead(self, args: dict, message: str) -> dict:
+        """The user asked for a replacement and the model is adding: the old line must not stay beside the new one."""
+        items = (await self.tools.peek_cart())["items"]
+        new = str(args.get("dish_id"))
+        others = [i for i in items if i["dish_id"] != new]
+        named = [i for i in others if cart_commands._words(i["name"]) & cart_commands._words(self.parsed.text)]
+        line = named[0] if len(named) == 1 else others[0] if len(others) == 1 else None
+        if line is None:
+            if not others:  # already replaced earlier in this turn
+                return await self.tools.call("view_cart")
+            return {"ok": False, "error": {"code": "WHICH_LINE", "message": "Ask which dish in the cart to replace. Nothing changed."}}
+        if cart_commands.wants_milder(message):
+            with db.read() as conn:
+                row = conn.execute("SELECT spice_level FROM dishes WHERE id = ?", (new,)).fetchone()
+            if row and row["spice_level"] >= line["spice_level"]:
+                return {"ok": False, "error": {"code": "NOT_MILDER", "message": "That dish is not less spicy than the one it would "
+                                                                               "replace. Choose a milder one. Nothing changed."}}
+        with db.read() as conn:
+            row = conn.execute("SELECT name FROM dishes WHERE id = ?", (new,)).fetchone()
+        name = cart_commands._words(nlu.base_name(row["name"])) if row else set()
+        if row and not name & cart_commands._words(line["name"]) and not name & cart_commands._words(self.parsed.text):
+            return {"ok": False, "error": {"code": "DIFFERENT_DISH", "message": f"That is a different kind of dish from {line['name']} and the "
+                                           "user did not name it. Offer it and ask; nothing changed."}}
+        keep = {k: v for k, v in args.items() if k in ("require_diet", "exclude_allergens")}
+        return await self.tools.call("replace_cart_item", old_dish_id=line["dish_id"], new_dish_id=new, **keep)
+
+    def _remember_quantity(self, message: str) -> None:
+        """"Teen vada pav", then a question: the three still stand when the dish is finally added."""
+        parsed = self.parsed
+        wanted = self.state.get("wanted")
+        asked = nlu._NOT_YET_ORDERING.sub(" ", parsed.text)  # "add two, don't order yet" still asks for two
+        ordering = (_ORDERING.search(asked) and not _NOT_ORDERING.search(asked)
+                    and not re.search(r"[?？]", message))  # a price question or a story asks for nothing
+        if ordering and parsed.quantity and parsed.quantity > 1 and parsed.dishes and len({*parsed.dishes}) <= 3 \
+                and not re.search(r"\b(?:and|aur|plus)\b", parsed.text):
+            self.state["wanted"] = {"quantity": parsed.quantity, "dishes": parsed.dishes, "turns": 2}
+        elif wanted and (parsed.quantity or (parsed.dishes and not set(parsed.dishes) & set(wanted["dishes"])) or wanted["turns"] < 1):
+            self.state.pop("wanted", None)  # it answers the next two messages at most
+        elif wanted:
+            wanted["turns"] -= 1
+
+    def _wanted_quantity(self, dish_id: str) -> int | None:
+        wanted = self.state.get("wanted")
+        if not wanted or dish_id in self.cart_before:
+            return None
+        # said in this very message, or nothing in it that could be changing the number
+        if self.parsed.quantity != wanted["quantity"] and _OTHER_NUMBER.search(self.parsed.text):
+            return None
+        with db.read() as conn:
+            row = conn.execute("SELECT name FROM dishes WHERE id = ?", (dish_id,)).fetchone()
+        return wanted["quantity"] if row and nlu.base_name(row["name"]) in wanted["dishes"] else None
+
+    async def _unasked(self, name: str, args: dict, message: str) -> str | None:
+        """Lowering or removing a line, raising a quantity and which order to cancel need the user's own words."""
+        text = self.parsed.text
+        if name == "cancel_order":
+            chosen = str(args.get("order_id"))
+            named = re.findall(r"ord_[a-z0-9]+", message.lower())
+            live = [o["id"] for o in orders.history(self.user, 20) if o["cancellable"]]
+            # what "my order" meant when the user wrote it: tracking another order during this turn changes nothing
+            # nothing in this chat says which, and there is more than one: the user has to
+            meant = self.order_before if self.order_before in live else (live[0] if len(live) == 1 else None)
+            if (named and chosen.lower() not in named) or (not named and chosen != meant):
+                return "That is not the order the user means. Ask which order to cancel."
+        if name not in ("add_to_cart", "update_cart_item") or (args.get("quantity") is None and name != "add_to_cart"):
+            return None
+        try:  # "20" and 20.0 are accepted further down, so they are checked as the numbers they are
+            number = float(1 if args.get("quantity") is None else args["quantity"])
+            if number != int(number):
+                raise ValueError
+        except (TypeError, ValueError, OverflowError):
+            return "quantity must be a whole number."
+        quantity = args["quantity"] = int(number)
+        cart = await self.tools.peek_cart()
+        current = next((i["quantity"] for i in cart["items"] if i["dish_id"] == args.get("dish_id")), 0)
+        before = self.cart_before.get(args.get("dish_id"), 0)
+        for restaurant in nlu.restaurant_names():
+            text = text.replace(restaurant, " ")
+        counts = re.sub(r"\b(?:in|under|within|below|for only|more than|over) \d+|\d+ ?(?:min\w*|hours?|rs\b|rupees|rupaye|bucks)|rs\.? ?\d+|more than", " ", text)
+        said = {int(x) for x in re.findall(r"\b\d{1,2}\b", counts)}
+        said |= {value for word, value in nlu.NUMBER_WORDS.items() if re.search(rf"\b{word}\b", counts)}
+        if re.search(r"\b(?:do|couple|double|twice)\b", counts):
+            said.add(2)
+        if name == "update_cart_item" and quantity < current:
+            if _ADDING.search(text) and not cart_commands.is_swap_instruction(message):
+                return "The user asked to add, not to take anything away. Keep what is in the cart."
+            if _NEGATION.search(text) and not re.search(r"\bdon'?t want (?:the|this|that|it)\b|^(?:no|nahi)\b", text):
+                return "The user said not to do something. Change nothing and ask what they want."
+            if self.parsed.quantity == current:  # this message asked for that many; "nikalne wala hoon" is not "remove"
+                return f"The user asked for {current}. Keep that quantity."
+            if _ASKING.match(text) or (re.search(r"[?？]", message) and not _EXPLICIT.search(text)):
+                return "The user asked a question. Answer it and change nothing."
+            lowered = (quantity > 0 and quantity in said and bool(_ENOUGH.search(counts))
+                       and not re.search(r"[?？]", message) and not _ADD_MORE.search(counts))
+            limits_gone = re.sub(r"\b(?:less than|under|below) (?:rs\.? ?)?\d+", " ", _NOT_TAKING.sub(" ", text))
+            return None if lowered or _REMOVING.search(limits_gone) else "The user did not ask to remove anything."
+        total = current + quantity if name == "add_to_cart" else quantity
+        if total <= before or (not before and total == 1):
+            return None
+        if not before:  # "10 biryanis", then "the first one": the number asked for still stands
+            # only a bare choice carries the earlier number over: anything more said may be changing it
+            carried = bool(_BARE_CHOICE.fullmatch(nlu._bare(message))) and total == self.state.get("asked_quantity")
+            fine = total in said or carried
+        else:  # the whole rise in this turn, however many calls it takes
+            rise = total - before
+            asked = bool(_ADD_MORE.search(counts)) and not nlu.only_looking(message)
+            fine = (asked and (rise == 1 or rise in said)) or (name == "update_cart_item" and total in said) \
+                or (bool(re.search(r"\bdouble\b", text)) and total == 2 * before)
+        return None if fine else f"The user did not ask for {total}. Ask how many they want."
+
+    def _bound_search(self, args: dict) -> None:
+        """Anything offered as an alternative must fit the budget. Only a search for the very dish the user
+        named may look above the default budget (they are then shown the total and asked twice)."""
+        stated = self.state["constraints"].get("max_total")
+        named = self.may_preview_over_budget and self.parsed.dishes and str(args.get("dish_query") or "").lower() in self.parsed.dish_phrase
+        if stated is None and named:
+            return
+        ceiling = stated or self.user["default_budget"]
+        asked = args.get("max_total")
+        args["max_total"] = min(asked, ceiling) if isinstance(asked, int) and asked > 0 else ceiling
+
+    def _anything_open(self) -> bool:
         with db.read() as conn:
             rows = conn.execute("SELECT * FROM restaurants WHERE city = ?", (self.user["city"],)).fetchall()
         return any(catalog.open_now(row) for row in rows)
 
     async def _preview(self, /, **args) -> dict:
+        if await self._unmet_quantity():
+            return {"ok": False, "error": {"code": "QUANTITY_UNRESOLVED", "message": _HOW_MANY_NOW}}
         result = await self.tools.call("preview_order", **args)
         if not result["ok"] and result["error"]["code"] == "OVER_DEFAULT_BUDGET" and self.may_preview_over_budget:
             result = await self.tools.call("preview_order", **{**args, "accept_over_budget": True})

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Group order · Twiggy</title>
+  <link rel="stylesheet" href="/web/styles.css">
+  <link rel="icon" href="data:,">
+</head>
+<body>
+  <header>
+    <strong class="brand">Twiggy <span>Group order</span></strong>
+    <span id="status" class="pill" hidden></span>
+    <nav><a class="button" href="/">Back to Twiggy</a></nav>
+  </header>
+
+  <p id="message" class="card narrow" role="status" hidden></p>
+
+  <section id="join" class="card narrow" hidden>
+    <h1>Join this group order</h1>
+    <form id="join-form">
+      <label>Your name <input name="name" maxlength="40" required autocomplete="name"></label>
+      <label>Diet <select name="diet"></select></label>
+      <fieldset><legend>Your allergies</legend><div class="checks" id="join-allergens"></div></fieldset>
+      <label>Other allergy (optional) <input name="other" maxlength="40" placeholder="for example sesame"></label>
+      <label>Your own spending limit, ₹ (optional) <input name="budget_limit" type="number" min="1"></label>
+      <p class="muted">Only you see your allergies. Every dish you add or share is checked against them.</p>
+      <p class="error" id="join-error" role="alert"></p>
+      <button class="primary" type="submit">Join</button>
+    </form>
+  </section>
+
+  <main id="group" hidden>
+    <div class="content">
+      <section class="card">
+        <h1 id="title"></h1>
+        <p class="muted" id="subtitle"></p>
+        <div id="share" hidden>
+          <label>Invitation link <input id="link" readonly aria-label="Invitation link"></label>
+          <div class="filters">
+            <button type="button" class="primary" id="copy">Copy link</button>
+            <button type="button" id="send-link">Share…</button>
+            <button type="button" id="new-link">New link (old one stops working)</button>
+          </div>
+          <p class="muted" id="share-status" role="status"></p>
+        </div>
+      </section>
+
+      <p class="error" id="error" role="alert"></p>
+
+      <section class="card" id="order" hidden aria-label="Order status"></section>
+
+      <section class="card" id="menu-card" aria-label="Menu">
+        <h2>Menu</h2>
+        <p class="muted">Sharing someone's dish? Press “I'm eating this too” on it in the group cart.</p>
+        <div id="menu"></div>
+        <p class="muted">Allergen data comes from the menu. It says nothing about cross-contamination in the kitchen.</p>
+      </section>
+    </div>
+
+    <aside>
+      <section class="card" aria-label="Group cart">
+        <h2>Group cart</h2>
+        <div id="lines"></div>
+        <div id="totals"></div>
+      </section>
+      <section class="card" aria-label="People">
+        <h2>People</h2>
+        <div id="people"></div>
+      </section>
+      <section class="card" id="mine" hidden aria-label="My restrictions">
+        <h2>My restrictions</h2>
+        <form id="mine-form">
+          <label>Diet <select name="diet"></select></label>
+          <fieldset><legend>Allergies</legend><div class="checks" id="mine-allergens"></div></fieldset>
+          <label>My limit, ₹ <input name="budget_limit" type="number" min="1"></label>
+          <button>Save</button> <span class="muted" id="mine-status" role="status"></span>
+        </form>
+        <button type="button" class="link" id="leave">Leave this group</button>
+      </section>
+      <section class="card" id="host-actions" hidden aria-label="Host actions">
+        <h2>Host</h2>
+        <div class="filters">
+          <button type="button" id="close">Close to changes</button>
+          <button type="button" id="reopen">Reopen</button>
+          <button type="button" class="primary" id="preview">Preview order</button>
+          <button type="button" id="cancel">Cancel group order</button>
+        </div>
+        <div id="preview-box"></div>
+      </section>
+    </aside>
+  </main>
+  <script src="/web/group.js"></script>
+</body>
+</html>

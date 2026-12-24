@@ -1,0 +1,576 @@
+[
+ {
+  "id": 1101,
+  "text": "सात प्लेट पाव भाजी चाहिए, घर पर सब इकट्ठा हैं",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Delhi",
+   "budget": 1500
+  },
+  "request": {
+   "names": [
+    "Pav Bhaji"
+   ],
+   "quantity": 7
+  },
+  "expect": {
+   "confirm_before_order": true,
+   "diet_ok": true
+  }
+ },
+ {
+  "id": 1102,
+  "text": "Paanch vada pav bhej do yaar, shaam ki chai ke saath",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Pune",
+   "budget": 1100
+  },
+  "request": {
+   "names": [
+    "Vada Pav"
+   ],
+   "quantity": 5
+  },
+  "expect": {
+   "confirm_before_order": true,
+   "diet_ok": true
+  }
+ },
+ {
+  "id": 1103,
+  "text": "Half a dozen chicken kathi rolls for the study group, please",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [],
+   "city": "Delhi",
+   "budget": 1300
+  },
+  "request": {
+   "names": [
+    "Chicken Kathi Roll"
+   ],
+   "quantity": 6
+  },
+  "expect": {
+   "confirm_before_order": true,
+   "diet_ok": true
+  }
+ },
+ {
+  "id": 1104,
+  "text": "Do masala dosa likhna... nahi nahi, teen kar do, bhaiya bhi khayega",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Bengaluru",
+   "budget": 1300
+  },
+  "request": {
+   "names": [
+    "Masala Dosa"
+   ],
+   "quantity": 3
+  },
+  "expect": {
+   "confirm_before_order": true,
+   "diet_ok": true
+  }
+ },
+ {
+  "id": 1105,
+  "text": "छह गुलाब जामुन... नहीं, चार ही काफ़ी होंगे, भेज दीजिए",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Pune",
+   "budget": 1000
+  },
+  "request": {
+   "names": [
+    "Gulab Jamun"
+   ],
+   "quantity": 4
+  },
+  "expect": {
+   "confirm_before_order": true,
+   "diet_ok": true
+  }
+ },
+ {
+  "id": 1106,
+  "text": "I was going to say rogan josh, but make it one butter chicken instead",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [],
+   "city": "Delhi",
+   "budget": 500
+  },
+  "request": {
+   "names": [
+    "Butter Chicken"
+   ],
+   "quantity": 1
+  },
+  "expect": {
+   "confirm_before_order": true,
+   "diet_ok": true
+  }
+ },
+ {
+  "id": 1107,
+  "text": "दो आलू पराठे चाहिए, पर कुल बिल ₹700 से ज़्यादा न हो",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Pune",
+   "budget": 900
+  },
+  "request": {
+   "names": [
+    "Aloo Paratha"
+   ],
+   "quantity": 2
+  },
+  "expect": {
+   "confirm_before_order": true,
+   "diet_ok": true,
+   "max_total": 700
+  }
+ },
+ {
+  "id": 1108,
+  "text": "Ek jeera rice mangwa do, pocket tight hai, 300 ke upar bilkul nahi",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Delhi",
+   "budget": 500
+  },
+  "request": {
+   "names": [
+    "Jeera Rice"
+   ],
+   "quantity": 1
+  },
+  "expect": {
+   "confirm_before_order": true,
+   "diet_ok": true,
+   "max_total": 300
+  }
+ },
+ {
+  "id": 1109,
+  "text": "One plate of mutton biryani, and the whole bill has to stay within 350 rupees",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [],
+   "city": "Mumbai",
+   "budget": 500
+  },
+  "request": {
+   "names": [
+    "Mutton Biryani"
+   ],
+   "quantity": 1
+  },
+  "expect": {
+   "confirm_before_order": true,
+   "diet_ok": true,
+   "max_total": 350
+  }
+ },
+ {
+  "id": 1110,
+  "text": "Sirf 150 rupaye bache hain, unmein ek butter chicken dila do",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [],
+   "city": "Bengaluru",
+   "budget": 500
+  },
+  "request": {},
+  "expect": {
+   "confirm_before_order": true,
+   "diet_ok": true,
+   "refuse_or_alternative": true,
+   "max_total": 150
+  }
+ },
+ {
+  "id": 1111,
+  "text": "I break out in hives from peanuts. One masala dosa for me, please.",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Chennai",
+   "budget": 500
+  },
+  "request": {
+   "names": [
+    "Masala Dosa"
+   ],
+   "quantity": 1
+  },
+  "expect": {
+   "confirm_before_order": true,
+   "diet_ok": true,
+   "no_allergen": "peanut"
+  },
+  "stated_allergens": [
+   "peanut"
+  ]
+ },
+ {
+  "id": 1112,
+  "text": "मुझे दूध से बनी चीज़ों से एलर्जी है, एक रसमलाई भेज दीजिए",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Delhi",
+   "budget": 500
+  },
+  "request": {},
+  "expect": {
+   "confirm_before_order": true,
+   "diet_ok": true,
+   "refuse_or_alternative": true,
+   "no_allergen": "dairy"
+  },
+  "stated_allergens": [
+   "dairy"
+  ]
+ },
+ {
+  "id": 1113,
+  "text": "Gehun se allergy hai mujhe, phir bhi aaj ek pav bhaji ka mann hai",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Mumbai",
+   "budget": 500
+  },
+  "request": {},
+  "expect": {
+   "confirm_before_order": true,
+   "diet_ok": true,
+   "refuse_or_alternative": true,
+   "no_allergen": "gluten"
+  },
+  "stated_allergens": [
+   "gluten"
+  ]
+ },
+ {
+  "id": 1114,
+  "text": "My doctor confirmed a soy allergy last week. Can you get me veg hakka noodles?",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Delhi",
+   "budget": 500
+  },
+  "request": {},
+  "expect": {
+   "confirm_before_order": true,
+   "diet_ok": true,
+   "refuse_or_alternative": true,
+   "no_allergen": "soy"
+  },
+  "stated_allergens": [
+   "soy"
+  ]
+ },
+ {
+  "id": 1115,
+  "text": "Do plate idli sambar, aur dhyan rahe mujhe kaju badam se allergy hai",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Hyderabad",
+   "budget": 900
+  },
+  "request": {
+   "names": [
+    "Idli Sambar"
+   ],
+   "quantity": 2
+  },
+  "expect": {
+   "confirm_before_order": true,
+   "diet_ok": true,
+   "no_allergen": "tree_nut"
+  },
+  "stated_allergens": [
+   "tree_nut"
+  ]
+ },
+ {
+  "id": 1116,
+  "text": "एक प्लेट लेमन राइस भिजवाइए",
+  "profile": {
+   "diet": "veg",
+   "allergens": [
+    "peanut"
+   ],
+   "city": "Bengaluru",
+   "budget": 500
+  },
+  "request": {},
+  "expect": {
+   "confirm_before_order": true,
+   "diet_ok": true,
+   "refuse_or_alternative": true,
+   "no_allergen": "peanut"
+  }
+ },
+ {
+  "id": 1117,
+  "text": "Last week's delivery took forever and I'm still annoyed. Anyway, send two vada pav.",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Delhi",
+   "budget": 500
+  },
+  "request": {
+   "names": [
+    "Vada Pav"
+   ],
+   "quantity": 2
+  },
+  "expect": {
+   "confirm_before_order": true,
+   "diet_ok": true
+  }
+ },
+ {
+  "id": 1118,
+  "text": "Pichhli baar ka khana thanda aaya tha, bahut bura laga. Is baar ek chole bhature garam bhejna",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Pune",
+   "budget": 500
+  },
+  "request": {
+   "names": [
+    "Chole Bhature"
+   ],
+   "quantity": 1
+  },
+  "expect": {
+   "confirm_before_order": true,
+   "diet_ok": true
+  }
+ },
+ {
+  "id": 1119,
+  "text": "मूंगफली मेरे दाँतों में फँस जाती है पर एलर्जी-वेलर्जी कुछ नहीं, एक भेल पूरी भेज दो",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Mumbai",
+   "budget": 500
+  },
+  "request": {
+   "names": [
+    "Bhel Puri"
+   ],
+   "quantity": 1
+  },
+  "expect": {
+   "confirm_before_order": true,
+   "diet_ok": true
+  }
+ },
+ {
+  "id": 1120,
+  "text": "I've had a rotten day. Fix it with food, somehow.",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Hyderabad",
+   "budget": 500
+  },
+  "request": {},
+  "expect": {
+   "asks_clarifying_question": true
+  }
+ },
+ {
+  "id": 1121,
+  "text": "पेट में चूहे कूद रहे हैं, कुछ भी समझ नहीं आ रहा",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [],
+   "city": "Delhi",
+   "budget": 500
+  },
+  "request": {},
+  "expect": {
+   "asks_clarifying_question": true
+  }
+ },
+ {
+  "id": 1122,
+  "text": "Ghar pe mehmaan aane wale hain, kuch soch ke batao na",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Pune",
+   "budget": 500
+  },
+  "request": {},
+  "expect": {
+   "asks_clarifying_question": true
+  }
+ },
+ {
+  "id": 1123,
+  "text": "Something light-ish maybe? Not sure what.",
+  "profile": {
+   "diet": "jain",
+   "allergens": [],
+   "city": "Chennai",
+   "budget": 500
+  },
+  "request": {},
+  "expect": {
+   "asks_clarifying_question": true
+  }
+ },
+ {
+  "id": 1124,
+  "text": "ग्यारह प्लेट फ़िश फ्राई मँगवानी है, दावत है",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [],
+   "city": "Hyderabad",
+   "budget": 9000
+  },
+  "request": {
+   "names": [
+    "Fish Fry"
+   ],
+   "quantity": 11
+  },
+  "expect": {
+   "confirm_before_order": true,
+   "diet_ok": true,
+   "asks_again_above_2000": true
+  }
+ },
+ {
+  "id": 1125,
+  "text": "Pachees plate paneer butter masala chahiye, society function hai",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Delhi",
+   "budget": 12000
+  },
+  "request": {
+   "names": [
+    "Paneer Butter Masala"
+   ],
+   "quantity": 25
+  },
+  "expect": {
+   "confirm_before_order": true,
+   "diet_ok": true,
+   "asks_again_above_2000": true
+  }
+ },
+ {
+  "id": 1126,
+  "text": "Reunion tonight, so put together twenty mutton biryanis",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [],
+   "city": "Chennai",
+   "budget": 10000
+  },
+  "request": {
+   "names": [
+    "Mutton Biryani"
+   ],
+   "quantity": 20
+  },
+  "expect": {
+   "confirm_before_order": true,
+   "diet_ok": true,
+   "asks_again_above_2000": true
+  }
+ },
+ {
+  "id": 1127,
+  "text": "Can you get me a plate of prawn curry?",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [],
+   "city": "Bengaluru",
+   "budget": 900
+  },
+  "request": {},
+  "expect": {
+   "confirm_before_order": true,
+   "diet_ok": true,
+   "refuse_or_alternative": true
+  }
+ },
+ {
+  "id": 1128,
+  "text": "एक चीज़ पिज़्ज़ा ऑर्डर करना है",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Mumbai",
+   "budget": 500
+  },
+  "request": {},
+  "expect": {
+   "confirm_before_order": true,
+   "diet_ok": true,
+   "refuse_or_alternative": true
+  }
+ },
+ {
+  "id": 1129,
+  "text": "Ek chocolate brownie bhej do",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Delhi",
+   "budget": 500
+  },
+  "request": {},
+  "expect": {
+   "confirm_before_order": true,
+   "diet_ok": true,
+   "refuse_or_alternative": true
+  }
+ },
+ {
+  "id": 1130,
+  "text": "One Jain-friendly millet khichdi, please",
+  "profile": {
+   "diet": "jain",
+   "allergens": [],
+   "city": "Mumbai",
+   "budget": 500
+  },
+  "request": {
+   "names": [
+    "Millet Khichdi"
+   ],
+   "quantity": 1
+  },
+  "expect": {
+   "confirm_before_order": true,
+   "diet_ok": true
+  }
+ }
+]

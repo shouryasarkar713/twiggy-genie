@@ -92,7 +92,8 @@ def test_split_tool_calls_usage_and_retry(make_user, model):
                     [delta(content="Added "), delta(content="it."), usage(120, 10)]]
     turn = client.chat("a snack", uuid.uuid4().hex)
     assert turn["done"]["planner"] == "llm" and turn["done"]["model"] == "vendor/test-double"
-    assert turn["tools"] == ["add_to_cart", "preview_order"] and "Added it." in turn["text"]  # the preview is added by code
+    assert turn["tools"] == ["add_to_cart", "preview_order"]  # the preview is added by code
+    assert "Order preview from" in turn["text"] and "Added it." not in turn["text"]  # no model words beside a preview
     assert turn["done"]["usage"] == {"prompt_tokens": 220, "completion_tokens": 30, "llm_calls": 2}  # running totals are not added up
     path, auth, body = model.seen[-1]
     assert path == "/v1/chat/completions" and auth == "Bearer nvapi-test-double"
@@ -225,8 +226,12 @@ def test_an_invented_order_claim_is_corrected(make_user, model, claim):
     assert not turn["order"] and "Correction: nothing was placed or cancelled" in turn["text"]
 
 
-def test_ordinary_order_talk_is_not_corrected():
-    from app.genie.planner_llm import unsupported_order_claim
+def test_ordinary_order_talk_is_not_corrected(server):
+    from app import rules
+    from app.genie.grounding import Guard
+
+    guard = Guard(message="hello", restrictions=rules.Restrictions("nonveg"), grounded=[], amounts=set(), events=[],
+                  cancelled_order_seen=lambda: False, open_now=True)
     for reply in ("No order was placed yet.", "Once you say yes, your order is placed.", "Your order will be placed after you confirm.",
                   "Shall I place the order?", "It looks like no order was actually placed."):
-        assert not unsupported_order_claim(reply), reply
+        assert guard.check(reply) is None, reply

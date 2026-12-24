@@ -4,6 +4,7 @@ The user is taken only from the verified token. No tool accepts a user id. Resta
 descriptions are never returned, so text planted in them cannot reach a model through MCP."""
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 from typing import Annotated, Literal
@@ -16,7 +17,7 @@ from pydantic import Field
 from . import schemas
 from .config import settings
 from .errors import TwiggyError
-from .services import cart, catalog, orders, users
+from .services import cart, catalog, group_orders, orders, suggestions, users
 
 log = logging.getLogger("twiggy.mcp")
 
@@ -109,6 +110,18 @@ def build_mcp() -> FastMCP:
         return reply(schemas.CartResult, ctx, lambda user: {"cart": cart.set_quantity(
             user, dish_id, quantity, restrictions=restrictions(user, require_diet, exclude_allergens))})
 
+    @mcp.tool(annotations=destructive)
+    def replace_cart_item(ctx: Context, old_dish_id: str, new_dish_id: str, require_diet: Diet | None = None,
+                          exclude_allergens: list[str] | None = None) -> Annotated[CallToolResult, schemas.CartResult]:
+        """Swap a dish in the cart for another, keeping the quantity. Either the whole swap happens or nothing changes."""
+        return reply(schemas.CartResult, ctx, lambda user: {"cart": cart.replace(
+            user, old_dish_id, new_dish_id, restrictions=restrictions(user, require_diet, exclude_allergens))})
+
+    @mcp.tool(annotations=destructive)
+    def clear_cart(ctx: Context) -> Annotated[CallToolResult, schemas.CartResult]:
+        """Remove every dish from your own cart. A group order has its own cart, which this does not touch."""
+        return reply(schemas.CartResult, ctx, lambda user: {"cart": cart.clear(user)})
+
     @mcp.tool(annotations=read_only)
     def view_cart(ctx: Context) -> Annotated[CallToolResult, schemas.CartResult]:
         """The current cart with fees, tax, total, ETA and warnings."""
@@ -144,6 +157,21 @@ def build_mcp() -> FastMCP:
     def get_order_history(ctx: Context, limit: Annotated[int, Field(ge=1, le=20)] = 5) -> Annotated[CallToolResult, schemas.HistoryResult]:
         """Your recent orders, newest first ("my usual")."""
         return reply(schemas.HistoryResult, ctx, lambda user: {"orders": orders.history(user, limit)})
+
+    @mcp.tool(annotations=read_only)
+    def view_group_order(ctx: Context, group_id: str) -> Annotated[CallToolResult, schemas.GroupResult]:
+        """A shared-link group order that you host: who added what, subtotals and total. Read only;
+        closing and confirming a group order are done by the host in the app."""
+        return reply(schemas.GroupResult, ctx, lambda user: {"group": group_orders.view(group_id, user=user)})
+
+    @mcp.tool(annotations=read_only)
+    async def get_suggestions(ctx: Context, max_total: Annotated[int | None, Field(description="Highest all-inclusive price of one portion")] = None,
+                        require_diet: Diet | None = None, exclude_allergens: list[str] | None = None,
+                        limit: Annotated[int, Field(ge=1, le=10)] = 6) -> Annotated[CallToolResult, schemas.SuggestionResult]:
+        """Dishes that suit the time of day and the current weather in your city, safe for you and orderable now.
+        Each says why. This only suggests; it never changes the cart."""
+        return await asyncio.to_thread(reply, schemas.SuggestionResult, ctx, lambda user: suggestions.suggest(  # waits on the weather
+            user, restrictions(user, require_diet, exclude_allergens), max_total=max_total, limit=limit))
 
     return mcp
 

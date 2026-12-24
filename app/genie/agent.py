@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import re
 import time
 import uuid
 from collections import defaultdict
@@ -12,10 +13,10 @@ from .. import db, rules
 from ..config import settings
 from ..errors import TwiggyError
 from ..limits import limit_attempts
-from . import nlu, tools as mcp_tools
+from . import cart_commands, conflicts, nlu, tools as mcp_tools
 from .llm import LLMError
 from .planner_llm import LLMPlanner
-from .planner_rules import RulesPlanner
+from .planner_rules import RulesPlanner, preview_text
 
 log = logging.getLogger("twiggy.genie")
 _locks: dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
@@ -54,11 +55,25 @@ def absorb_constraints(state: dict, p: nlu.Parsed, message: str) -> None:
     """Remember what the user said. Allergies and diet stick for the whole chat; money and time
     limits belong to the current request."""
     constraints = state["constraints"]
+    # A restriction inferred from an unclear mention is provisional: the user's own "eggs are fine" lifts it.
+    # Allergies, refusals and the account profile are never lifted by chat.
+    provisional = set(state.get("provisional", []))
+    lifted = provisional & nlu.plainly_accepted(message)
+    if lifted:
+        constraints["allergens"] = sorted(set(constraints.get("allergens", [])) - lifted)
+        provisional -= lifted
+    provisional |= set(p.unclear) - set(constraints.get("allergens", []))
+    provisional -= set(p.allergens) - set(p.unclear)
+    state["provisional"] = sorted(provisional)
     if p.allergens:
         constraints["allergens"] = sorted(set(constraints.get("allergens", [])) | set(p.allergens))
     if p.diet:
         constraints["diet"] = rules.stricter_diet(constraints.get("diet", "nonveg"), p.diet)
     new_request = bool(p.dishes or p.cuisine or p.category or p.meal) and not nlu.is_yes(message)
+    if p.quantity and p.quantity > 1:
+        state["asked_quantity"] = p.quantity
+    elif new_request:
+        state.pop("asked_quantity", None)
     for key, value in (("max_total", p.max_total), ("max_eta", p.max_eta)):
         if value is not None:
             constraints[key] = value
@@ -76,6 +91,8 @@ async def _confirm(tools, state: dict) -> str:
     if result["ok"]:
         order = result["order"]
         state["pending"], state["question"] = None, None
+        state.pop("asked_quantity", None)
+        state.pop("wanted", None)
         state["constraints"].pop("max_total", None)
         state["constraints"].pop("max_eta", None)
         return (f"Order placed! {order['id']} from {order['restaurant_name']}, total ₹{order['total']}, arriving in about "
@@ -120,7 +137,7 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
                 streamed = streamed or event["type"] == "text"
                 await queue.put(event)
 
-            planner, calls, reply = "rules", 0, ""
+            planner, calls, reply, actions, filtered, ledger = "rules", 0, "", [], [], []
             try:
                 parsed = nlu.parse(message)
                 async with mcp_tools.connect(user["id"], state, emit, message) as tools:
@@ -129,12 +146,21 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
                     elif state["pending"] and nlu.is_no(message):
                         state["pending"] = None
                         planner, reply = "code", "Okay, I will not place it. Your cart is still there."
+                    elif (state["pending"] and nlu.wants_cancel(message)
+                          and not re.search(r"ord_|last order", message, re.I)):
+                        state["pending"] = None
+                        planner, reply = "code", ("Okay, I will not place it. Your cart is still there. If you meant an order "
+                                                  "you placed earlier, say \"cancel my order\" again.")
                     else:
                         # Anything other than a clear yes withdraws the previous preview.
                         state["pending"] = None
+                        offer = state.pop("offer", None)  # alternatives we offered to show; good for one reply
                         known = set(user["allergens"]) | set(state["constraints"].get("allergens", []))
                         absorb_constraints(state, parsed, message)
-                        heard = [x.replace("_", " ") for x in parsed.allergens if x not in known]
+                        state["unrecorded_reaction"] = (
+                            parsed.unrecorded_reaction if parsed.unrecorded_reaction
+                            and nlu.is_plain_complaint(parsed.text, parsed.unrecorded_reaction) else None)
+                        heard = [x.replace("_", " ") for x in parsed.allergens if x not in known and x not in parsed.unclear]
                         if heard:  # say what was inferred, so a misreading is visible and can be corrected
                             note = f"Avoiding {', '.join(heard)} for this chat, as you mentioned it."
                             unverifiable = [x.replace("_", " ") for x in parsed.allergens
@@ -143,8 +169,57 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
                                 note += (f" The menu data does not record {', '.join(unverifiable)}, so no dish can be "
                                          "verified as safe while you avoid it.")
                             await queue.put({"type": "restriction", "message": note})
-                        mode = planner_name()
-                        if mode == "rules":
+                        asked = [x.replace("_", " ") for x in parsed.unclear if x not in known]
+                        if asked:
+                            names = ", ".join(asked)
+                            await queue.put({"type": "restriction", "message":
+                                             f"Should I avoid {names}? I am leaving it out for now because you mentioned it. "
+                                             f"Say \"{asked[0]} is fine\" if you eat it."})
+                        if parsed.unrecorded_reaction:  # said, not guessed at: no allergy is invented from it
+                            word = parsed.unrecorded_reaction
+                            await queue.put({"type": "restriction", "message":
+                                             f"You said {word} makes you unwell. I have not recorded any allergy from that. If {word} is an "
+                                             f"allergy, say \"I am allergic to {word}\"; the menu data may not list it."})
+                        if parsed.diet == "eggetarian" and user["diet"] in ("veg", "jain"):
+                            await queue.put({"type": "restriction", "message":
+                                             f"Your account is set to {user['diet']}, so egg dishes stay hidden. Change it under Account to include them."})
+                        # only naming the allergy (or saying there is none) clears the block: "no egg please" does not
+                        if parsed.unresolved_allergy:
+                            state["unresolved_allergy"] = True
+                        elif nlu.clears_unread_allergy(parsed):
+                            state["unresolved_allergy"] = False
+                        mode = "unresolved" if state.get("unresolved_allergy") else planner_name()
+                        question = state.pop("cart_question", None)  # "which one?" is good for one reply
+                        command = None if mode == "unresolved" else cart_commands.parse(message)
+                        done_by_code = None
+                        if question and mode != "unresolved":
+                            done_by_code = await cart_commands.answer(question, message, tools, state, user, preview_text)
+                        if done_by_code is None and command:
+                            done_by_code = await cart_commands.execute(command, tools, state, user, preview_text)
+                        conflict = None if mode == "unresolved" or done_by_code else conflicts.find(user, state["constraints"], parsed)
+                        if done_by_code:
+                            state["question"] = None
+                            planner, reply = "code", done_by_code
+                        elif offer and conflicts.agrees(message):
+                            planner, reply = "code", await conflicts.alternatives(tools, state, user, offer)
+                        elif offer and conflicts.declines(message):
+                            planner, reply = "code", "Okay, I haven't added anything."
+                        elif conflict and (doubt := conflicts.unsure(user, state["constraints"], state.get("provisional", []), parsed)):
+                            planner, reply = "code", conflicts.question(conflict, doubt)
+                        elif conflict:  # never substitute: say why, and ask before showing anything else
+                            conflict |= {"asked": parsed.text, "quantity": parsed.quantity}
+                            state["question"] = None
+                            if conflicts.asks_for_alternatives(parsed):
+                                shown = await conflicts.alternatives(tools, state, user, conflict)
+                                planner, reply = "code", f"I can't order {conflict['food']} for you: it conflicts with {conflict['why']}.\n{shown}"
+                            else:
+                                state["offer"] = conflict
+                                planner, reply = "code", conflicts.refusal(conflict)
+                        elif mode == "unresolved":  # do nothing with food until the allergy is understood
+                            planner, reply = "code", ("I could not tell which food you are allergic to, so I have not searched or added "
+                                                      "anything. Please name all your allergies in English or Hinglish and end with 'that is all', set them "
+                                                      "under Account, or say \"no allergy\".")
+                        elif mode == "rules":
                             reply = await RulesPlanner(tools, state, user).run(message, parsed)
                         elif mode == "unavailable":
                             planner, reply = "unavailable", unavailable(settings.llm_problem)
@@ -152,14 +227,16 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
                             planner, reply = "unavailable", unavailable("its hourly limit is used up")
                         else:
                             planner = "llm"
+                            model_planner = LLMPlanner(tools, state, user, usage, emit)
                             try:
-                                reply = await LLMPlanner(tools, state, user, usage, emit).run(message)
+                                reply = await model_planner.run(message)
+                                filtered.extend(model_planner.filtered)
                             except LLMError as error:
                                 # No silent switch to another planner: say what happened.
                                 log.warning("LLM planner failed: %s", error)
                                 state["pending"] = None
                                 planner, streamed, reply = "llm-error", False, unavailable(str(error))
-                    calls = tools.calls
+                    calls, actions, ledger = tools.calls, tools.events, tools.ledger
                 if planner == "code":  # the model must know what happened while it was not asked
                     state["history"] = [*state.get("history", []), {"role": "user", "content": message},
                                         {"role": "assistant", "content": reply}][-16:]
@@ -174,6 +251,9 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
             save_state(user["id"], conversation_id, state)
             await queue.put({"type": "done", "conversation_id": conversation_id, "planner": planner, "tool_calls": calls,
                              "awaiting_confirmation": bool(state["pending"]), "usage": usage,
+                             "actions": actions,  # orders actually placed or cancelled by this message
+                             "ledger": ledger,    # every tool call attempted, with what became of it
+                             "filtered": filtered,  # model sentences removed as unverified
                              "latency_ms": round((time.perf_counter() - started) * 1000),
                              "model": settings.llm_model if planner == "llm" else None})
             await queue.put(done)

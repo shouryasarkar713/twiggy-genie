@@ -13,7 +13,7 @@ from . import db, rules
 from .config import settings
 from .errors import TwiggyError
 from .limits import client_ip, limit_attempts
-from .services import cart, catalog, groups, orders, users
+from .services import cart, catalog, groups, orders, suggestions, users
 
 router = APIRouter(prefix="/api")
 
@@ -160,6 +160,11 @@ def update_me(body: Profile, user: dict = Depends(current_user)):
 def cities():
     with db.read() as conn:
         return {"cities": sorted(users.cities(conn))}
+
+
+@router.get("/suggestions")
+def suggested(user: dict = Depends(current_user), limit: int = 6):
+    return suggestions.suggest(user, users.restrictions_of(user), limit=limit)
 
 
 # --- restaurants ------------------------------------------------------------

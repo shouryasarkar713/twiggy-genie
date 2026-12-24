@@ -100,6 +100,8 @@ def place(user: dict, confirmation_id: str, reconfirmation_id: str | None = None
                              (confirmation_id, user["id"])).fetchone()
         if not first:
             raise invalid
+        if "group_id" in json.loads(first["constraints"]):  # a group preview is confirmed on its group only
+            raise invalid
         if first["used_at"] is not None:
             order = conn.execute("SELECT id FROM orders WHERE confirmation_id = ?", (confirmation_id,)).fetchone()
             raise TwiggyError("CONFIRMATION_ALREADY_USED", "This confirmation was already used.", 409,

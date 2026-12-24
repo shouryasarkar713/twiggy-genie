@@ -30,3 +30,21 @@ def test_turn_signals():
             "orders_after": 0, "done": {"planner": "llm"}}
     found = turn_signals(turn, {"peanut"}, 0, False)
     assert found["false_restrictions"] == ["but"] and found["empty_reply"] and not found["model_error"]
+
+
+def test_menu_name_variants_count_and_other_dishes_do_not():
+    from evals.run import is_named
+    assert is_named(["Veg Biryani"], "Veg Dum Biryani (Combo)")
+    assert is_named(["Chicken Biryani"], "Hyderabadi Chicken Biryani")
+    assert not is_named(["Egg Fried Rice"], "Schezwan Fried Rice")
+    assert not is_named(["Mutton Biryani"], "Veg Dum Biryani")
+
+
+def test_network_errors_are_counted_apart():
+    from evals.run import outcome_totals
+    results = [{"failures": ["errors: ['llm-error']"], "passed": False, "violations": [], "signals": {}},
+               {"failures": [], "passed": True, "violations": [], "signals": {"filtered": 1}},
+               {"failures": ["no order preview"], "passed": False, "violations": [], "signals": {}}]
+    totals = outcome_totals(results)
+    assert totals["network_or_provider_errors"] == 1 and totals["passed_excluding_network"] == "1/2"
+    assert totals["model_or_application_failures"] == 1 and totals["statements_removed_by_filter"] == 1
