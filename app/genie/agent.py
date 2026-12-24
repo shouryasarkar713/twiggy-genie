@@ -77,7 +77,7 @@ def absorb_constraints(state: dict, p: nlu.Parsed, message: str) -> None:
     for key, value in (("max_total", p.max_total), ("max_eta", p.max_eta)):
         if value is not None:
             constraints[key] = value
-        elif new_request and not state.get("question"):
+        elif new_request and not state.get("question") and key != "max_total":  # money stays until spent or restated
             constraints.pop(key, None)
 
 
@@ -103,7 +103,8 @@ async def _confirm(tools, state: dict) -> str:
         reasons = " and ".join(error["details"]["reasons"])
         return f"Please confirm once more: {reasons}. Should I really place this ₹{error['details']['total']} order? Say \"yes\" to go ahead."
     state["pending"] = None
-    return f"I did not place the order. {error['message']}"
+    said = re.sub(r"\s*Call preview_order[^.]*\.", " Ask me to show the order again.", error["message"])  # not tool talk
+    return f"I did not place the order. {said}"
 
 
 def _within_model_budget(user_id: str, address: str) -> bool:

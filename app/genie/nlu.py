@@ -13,6 +13,11 @@ from .. import db, rules
 # Speech recognition set to Hindi writes Devanagari. The words that matter for food and safety are
 # romanised to the Hinglish the rest of this file already reads. Longer phrases come first.
 DEVANAGARI = {
+    "सांभर": "sambar", "सांबर": "sambar", "गुलाब": "gulab", "जामुन": "jamun", "रसमलाई": "rasmalai", "मसाला": "masala",
+    "बटर": "butter", "राइस": "rice", "जीरा": "jeera", "फिश": "fish", "फ्राई": "fry", "भेल": "bhel",
+    "ग्यारह": "gyarah", "बारह": "barah", "तेरह": "terah", "चौदह": "chaudah", "पंद्रह": "pandrah", "सोलह": "solah", "बीस": "bees",
+    "दर्जन": "darjan", "डेढ़": "dedh", "ढाई": "dhai", "बचे": "bache", "बचा": "bacha", "पास": "paas", "मेरे": "mere", "हैं": "hain",
+    "खर्च": "kharch", "खाने": "khane", "मन": "mann", "भूख": "bhookh", "अच्छा": "accha", "लगी": "lagi", "जाए": "jaye", "खिला": "khila",
     "बजे": "baje", "मिनट": "minute", "घंटे": "ghante",
     "चार": "chaar", "सात": "saat", "आठ": "aath", "नौ": "nau", "दस": "das", "पांच": "paanch", "पाँच": "paanch",
     "अलर्जिक": "allergic", "ऐलर्जिक": "allergic", "अलर्जी": "allergy", "ऐलर्जी": "allergy", "एलर्जीक": "allergic", "परहेज": "parhez", "कोई": "koi", "की": "ki", "का": "ka", "रखो": "rakho", "हटा": "hata", "हटाओ": "hatao", "हटाना": "hatana", "निकाल": "nikaal", "निकालो": "nikaalo",
@@ -54,7 +59,10 @@ def romanise(text: str) -> str:
 
 NUMBER_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
                 "eleven": 11, "twelve": 12, "fifteen": 15, "twenty": 20, "ek": 1, "teen": 3, "barah": 12, "char": 4, "paanch": 5,
-                "chaar": 4, "chhe": 6, "saat": 7, "aath": 8, "nau": 9, "das": 10, "gyarah": 11}
+                "chaar": 4, "chhe": 6, "saat": 7, "aath": 8, "nau": 9, "das": 10, "gyarah": 11,
+                "terah": 13, "chaudah": 14, "pandrah": 15, "solah": 16, "satrah": 17, "atharah": 18, "unnis": 19, "bees": 20,
+                "dozen": 12, "darjan": 12, "single": 1,
+                "thirteen": 13, "fourteen": 14, "sixteen": 16, "seventeen": 17, "eighteen": 18, "nineteen": 19, "thirty": 30}
 CUISINES = {"chinese": "Chinese", "south indian": "South Indian", "north indian": "North Indian", "street food": "Street Food",
             "healthy": "Healthy", "seafood": "Seafood", "biryani": "Biryani"}
 # Meal words -> dish names from this menu that fit them.
@@ -69,7 +77,7 @@ CATEGORIES = {
 MAIN_MEALS = ("lunch", "dinner", "meal", "khana", "food")
 _LIMIT_WORDS = (r"(?:under|below|within|less than|not? more than|cheaper than|at most|max(?:imum)?(?: of| is)?|"
                 r"limit(?: is| of)?|budget(?: is| of)?|(?:budget|limit|max(?:imum)?) for [a-z ]{0,25}?(?:is|of)|"
-                r"(?:want|wish|willing) to spend(?: is| only| at most| no more than)*|spend (?:at most|no more than|only)|ceiling(?: for [a-z ]{0,20}?)?(?: is| of)?|upto|up to)")
+                r"(?:want|wish|willing) to spend(?: is| only| at most| no more than)*|spend (?:at most|no more than|only)|(?:don'?t|do not|never) spend (?:more than|over|above)|ceiling(?: for [a-z ]{0,20}?)?(?: is| of)?|upto|up to)")
 _UNTRACKED_KNOWN = ("fish", "sesame", "mustard")
 _ALLERGY_WORD = r"(?:ground\s?nuts?|tree\s?nuts?|dry\s?fruits?|shell\s?fish|sea\s?food|[a-z]+)"
 
@@ -95,6 +103,8 @@ class Parsed:
     min_spice: int | None = None
     max_spice: int | None = None
     quantity: int | None = None
+    quantities: dict = field(default_factory=dict)  # dish words -> count, for numbers standing next to a dish
+    money_left: bool = False  # the limit was said as what remains to spend
     unsure_quantity: bool = False
     unrecorded_reaction: str | None = None  # "dal makes me ill": said to harm, but not something the menu records
     cuisine: str | None = None
@@ -379,6 +389,9 @@ def _digits(text: str) -> str:
         total = base * {"hundred": 100, "sau": 100, "thousand": 1000, "hazaar": 1000}[match.group(2)]
         return str(total + (50 if match.group(3) else 0))
 
+    text = re.sub(r"\bdedh sau\b", "150", re.sub(r"\bdhai sau\b", "250", text))
+    text = re.sub(r"\b(?:half a dozen|half dozen|adha darjan|aadha darjan)\b", "6", text)
+    text = re.sub(r"\b(?:a|one|ek) (?:dozen|darjan)\b", "12", text)
     return re.sub(rf"\b({units}|a|\d+) (hundred|sau|thousand|hazaar)( (?:and )?fifty)?\b", value, text)
 
 
@@ -515,7 +528,7 @@ def _unread_allergy(text: str, found: list[str], devanagari: bool) -> bool:
     return False
 
 
-_EITHER_NUMBER = re.compile(r"\b(?:ek do|do teen|teen char|char paanch|one or two|two or three|1 or 2|2 or 3)\b(?! baar)")
+_EITHER_NUMBER = re.compile(r"\b(?:ek (?:ya )?do|do (?:ya )?teen|teen (?:ya )?cha+r|cha+r (?:ya )?paanch|one or two|two or three|three or four|1 or 2|2 or 3|3 or 4)\b(?! baar)")
 
 
 class _Two:
@@ -534,10 +547,123 @@ _NOT_PORTIONS = re.compile(r"\b(?:\d|one|two|three|four|five) (?:out of|/) ?(?:5
                            r"\b(?:spice level(?: of| at| above| over| at least)?|(?:spice|rating|rated) (?:of|at|above|over|at least)) (?:\d|one|two|three|four|five)(?: (?:out of|/) ?(?:5|five))?\b|"
                            r"\b(?:at least |atleast |minimum |above |over )?(?:\d|one|two|three|four|five)(?: out of (?:5|five))? (?:on (?:the )?spice|spice\w*|stars?|rating)\b|"
                            r"\b(?:\d|one|two|three|four|five) (?:out of|/) ?(?:5|five)\b|"
+                           r"\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve) o\'?clock\b|"
+                           r"\b(?:by|till|until) (?:\d{1,2}|eight|nine|ten|seven)\b(?! ?(?:plates?|portions?))|\b\d{1,2} ?(?:tak|pm|am)\b|"
+                           r"\b(?:saat|aath|nau|das) tak\b|\b(?:terah|chaudah|pandrah|solah|bees) (?:minutes?|mins?|baje|tak)\b|"
                            r"\bkisi (?:bhi )?ek\b|\bek (?:hi )?(?:jagah|restaurant|hotel|dukaan)\b|"
                            # a time or a delay, and "saat mein" which is usually "saath" (together with)
                            r"\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|ek|do|teen|char|chaar|paanch|chhe|saat|aath|nau|das|gyarah|barah)"
                            r" (?:baje|bje|bajay|minutes?|mins?|ghante|ghanta)\b|\bsaat (?:mein|me|mai)\b")
+
+
+_RUPEES = r"(?: ?(?:rs|rupees|rupee|rupaye|rupaya|bucks)\b)"
+_REMAINS = r"(?:bache?|bacha|bachey|left|remaining|to spare)\b"
+# what is left to spend: the most an order may cost, never an amount to be spent
+_MONEY_LEFT = [re.compile(x) for x in (
+    rf"\b(?:sirf|bas|only|just) (?:rs\.? )?(\d{{2,6}}){_RUPEES}?(?: hi)?(?: is)? (?:{_REMAINS}|hain\b|hai\b)",
+    rf"\b(\d{{2,6}}){_RUPEES}(?: hi)?(?: is)? (?:{_REMAINS}|hain\b|hai\b)",
+    rf"\b(\d{{2,6}}){_RUPEES}?(?: hi)?(?: is)? {_REMAINS}",
+    rf"\b(\d{{2,6}}){_RUPEES}? hi (?:hain|hai)\b",
+    rf"\b(?:i (?:only |just )?have|i've (?:only |just )?got|i got|mere paas) (?:only |just |sirf |bas |abhi )*(?:rs\.? )?(\d{{2,6}}){_RUPEES}? ?(?=$|[.,!]|only\b|hain\b|hai\b|hi\b)",
+)]
+
+
+_MONEY_LEFT += [re.compile(x) for x in (
+    rf"\b(\d{{2,6}}){_RUPEES}? is all (?:i|we) (?:have|\'?ve got|got)\b",
+    rf"\bwallet (?:has|only has|has only|has just) (?:only |just )?(?:rs\.? )?(\d{{2,6}})\b",
+    rf"\b(?:can\'?t|cannot|can not|won\'?t|shouldn\'?t) (?:spend|pay) (?:more than|over|above) (?:rs\.? )?(\d{{2,6}})\b",
+    rf"\b(?:don\'?t|do not|never) (?:go|cross) (?:over|above|beyond) (?:rs\.? )?(\d{{2,6}})\b",
+)]
+
+
+_MONEY_LEFT += [re.compile(x) for x in (
+    rf"\b(?:can|could) (?:only )?afford (?:only |just )?(?:rs\.? )?(\d{{2,6}})\b",
+    rf"\b(\d{{2,6}}){_RUPEES}? is (?:my )?(?:max|maximum|limit|budget)\b",
+    rf"\bnothing (?:above|over) (?:rs\.? )?(\d{{2,6}})\b",
+    rf"\bonly (?:rs\.? )?(\d{{2,6}}){_RUPEES}",
+    rf"\b(\d{{2,6}}){_RUPEES} budget\b",
+    rf"\bgot (?:only |just )?(?:rs\.? )?(\d{{2,6}}){_RUPEES}? to spend\b",
+    rf"\b(\d{{3,6}}){_RUPEES}? only\b",
+)]
+
+
+_MONEY_LEFT += [re.compile(x) for x in (
+    rf"\bnot (?:above|over|beyond|more than) (?:rs\.? )?(\d{{2,6}})\b(?! ?(?:min|km|g\b|gm|people|log))",
+    rf"\bspend(?:ing)? (?:only |just |max(?:imum)? |at most |up ?to )(?:rs\.? )?(\d{{2,6}})\b",
+    rf"\b(?:only|just) spend (?:rs\.? )?(\d{{2,6}})\b",
+)]
+
+
+def money_left(text: str) -> re.Match | None:
+    for pattern in _MONEY_LEFT:
+        match = pattern.search(text)
+        if match and int(match.group(1)) >= 30:  # "bas 12 hi hain" counts something else
+            return match
+    return None
+
+
+# --- how many of which dish --------------------------------------------------------------------------
+_PORTION = r"(?:plates?|portions?|pieces?|orders?|nos?)"
+
+
+def dish_quantities(rest: str) -> dict[str, int]:
+    """{dish words: count} for every number that stands next to a dish, so that another clause in the same message
+    (an allergy, a budget, a second dish) cannot lose or move it. "do" must already be read as 2."""
+    dishes = sorted({w for n in dish_vocabulary() for w in re.findall(r"[a-z]+", n.lower())} - {"veg", "coastal", "bowl"}, key=len, reverse=True)
+    word = r"(?:" + "|".join(dishes) + r")"
+    phrase = rf"({word}(?:e?s)?(?: {word}(?:e?s)?){{0,3}})"
+    number = r"\b(\d{1,2}|" + "|".join(NUMBER_WORDS) + r")"
+    found: dict[str, int] = {}
+    before = rf"{number} (?:{_PORTION} )?(?:of (?:the )?)?(?:(?!(?:minute|baje|tak|log|people|se|ko|pe|and|aur|or|ya)\b)[a-z]+ )??{phrase}\b"
+    after = rf"\b{phrase} (?:ke |ki |ka )?{number} {_PORTION}\b"
+    for pattern, count_at, dish_at in ((before, 1, 2), (after, 2, 1)):
+        for match in re.finditer(pattern, rest):
+            value = match.group(count_at)
+            count = int(value) if value.isdigit() else NUMBER_WORDS[value]
+            words = [w if w in dishes else re.sub(r"e?s$", "", w) for w in match.group(dish_at).split()]
+            if count:
+                found.setdefault(" ".join(words), count)
+    return found
+
+
+# said about food without asking for it to be put anywhere
+_REMARK = re.compile(
+    r"\bwould be (?:nice|good|great|lovely)|\bmight be (?:nice|good)|\bsounds? (?:nice|good|tempting)|\bfeel(?:ing)? like\b|"
+    r"\bin the mood\b|\bcraving\b|\b(?:i'?m|i am) (?:feeling )?(?:very |so )?(?:hungry|peckish)\b|\bmaybe some\b|\bcould (?:go for|do with)\b|"
+    r"\bwhat should i\b|\bwhat do you (?:suggest|recommend)|\b(?:suggest|recommend)\b|\bshow (?:me )?(?:some )?options\b|"
+    r"\bdo whatever\b|\bwhatever you think\b|\bkya (?:khau\w*|khaye\w*)\b|\b(?:khane|khaane) ka (?:mann|man|dil)\b|"
+    r"\b(?:mann|man|dil) (?:hai|kar raha|ho raha)\b|\bho ja+ye\b|\bmil ja+ye\b|\b(?:accha|acha) khana\b|\bbhookh\b|"
+    r"\b(?:want|like) to eat something\b")
+_PUT_IT_IN = re.compile(r"\b(?:add|order|put|want|need|daal\w*|dal do|mangwa\w*|mangao|bhej\w*|lagao|chahiye|de do|dedo|dila\w*|"
+                        r"i'?ll (?:have|take)|you (?:choose|pick|decide)|surprise me|aap (?:choose|decide)|get (?:me|us)|give (?:me|us)|send (?:me|us)|bring (?:me|us))\b")
+_WANTS_WORDS_ONLY = re.compile(r"\b(?:give|send|get|tell|show) me (?:some )?(?:ideas?|options?|suggestions?)\b|"
+                               r"\b(?:don'?t|do not|never) (?:add|order)\b")
+# a question about food, unless it is a polite way of asking for it
+_ASKS = re.compile(r"^(?:should|why|did|do you|does|is it|is the|is this|are|how|what|which|would it)\b|^(?:can|could) i (?!have\b|get\b|order\b)|^(?:can|could|will|would) you (?:please )?(?:tell|say|check|explain)\b|"
+                   r"\bcan you not\b")
+_POLITE = re.compile(r"(?:^|[,.] )(?:(?:can|could|will|would) you (?:please )?(?:add|get|remove|delete|show|clear|empty|cancel|order|send)|"
+                     r"(?:can|could|may) i (?:have|get|order))\b")
+# food talked about, not asked for
+_STORY = re.compile(r"\b(?:was|were|had|yesterday|hate[sd]?|loved|delicious|tasty|soggy|my friend (?:had|ate|ordered|likes?|loves?)|favou?rite|yum+y?|mmm+)\b|^(?:ugh |oh )?i'?m (?:so )?starving\W*$")
+
+
+def is_question(message: str, text: str) -> bool:
+    if _POLITE.search(text):
+        return False
+    return bool(_ASKS.search(text) or re.search(r"[?？]", message))
+
+
+def is_story(text: str) -> bool:
+    return bool(_STORY.search(text)) and not _PUT_IT_IN.search(_WANTS_WORDS_ONLY.sub(" ", text))
+
+
+def is_remark(text: str) -> bool:
+    """"Kuch sweet khane ka mann hai": worth answering with options, not with a change to the cart."""
+    if _ASKS.search(text) and not _POLITE.search(text):
+        return True
+    if is_story(text):
+        return True
+    return bool(_REMARK.search(text)) and not _PUT_IT_IN.search(_WANTS_WORDS_ONLY.sub(" ", text))
 
 
 def parse(message: str) -> Parsed:
@@ -582,8 +708,11 @@ def parse(message: str) -> Parsed:
     # "300 se ek rupaya bhi upar nahi", "400 se zyada mat": the figure comes before the negation
     money = money or re.search(r"\b(\d{3,6})\s*(?:rs\.? |rupees |rupaye |rupaya )?se (?:(?:ek|1) (?:bhi )?(?:rupee|rupay[ae]|paisa) (?:bhi )?)?"
                                r"(?:upar|zyada|jyada|jada|adhik) (?:bilkul )?(?:nahi|nahin|mat|na)\b", text)
+    left = None if re.match(r"(?:is|are|does|how|why|what)\b", text) else money_left(text)
+    money = money or left
     if money:
         p.max_total = int(money.group(1))
+        p.money_left = left is not None
     eta = re.search(r"(\d{1,3})\s*(?:min(?:ute)?s?\b|mins\b)", text)
     if eta:
         p.max_eta = int(eta.group(1))
@@ -598,6 +727,8 @@ def parse(message: str) -> Parsed:
     rest = re.sub(_LIMIT_WORDS + r"\s*(?:rs\.? ?)?\d+(?:\s*min\w*)?|\d+\s*(?:min\w*|rs\b|rupees)", " ", text)
     for name in restaurant_names():
         rest = rest.replace(name, " ")
+    if left := money_left(rest):  # the money is not a number of plates
+        rest = rest[:left.start()] + " " + rest[left.end():]
     p.unsure_quantity = bool(_EITHER_NUMBER.search(rest))  # "ek do pani puri": one or two?
     rest = _NOT_PORTIONS.sub(" ", rest)  # "at least 4 on spice" is a spice level, not four of anything
     rest = _TWO.sub("2", rest)
@@ -609,9 +740,22 @@ def parse(message: str) -> Parsed:
         p.quantity = 2 if value == "do" else int(value) if value.isdigit() else NUMBER_WORDS[value]
     elif re.search(r"\ba couple\b", text) and not p.unsure_quantity:
         p.quantity = 2
+    if times := re.search(r"\bx ?(\d{1,2})\b", rest):  # "masala dosa x3"
+        p.quantity = int(times.group(1))
+    if not p.unsure_quantity:
+        p.quantities = dish_quantities(rest)
+        if len(p.quantities) == 1:
+            p.quantity = next(iter(p.quantities.values()))
+    # "two dosas, no actually just one": two different numbers for one thing, so neither is enforced
+    stated = {int(x) if x.isdigit() else NUMBER_WORDS[x]
+              for x in re.findall(r"\b(\d{1,2}|" + "|".join(NUMBER_WORDS) + r")\b", rest)}
+    if len(stated) > 1 and len(p.quantities) < 2:
+        p.quantities, p.quantity, p.unsure_quantity = {}, None, True
 
     food = re.sub(r"\b(no|without|avoid|skip|bina) " + _ALLERGY_WORD + r"|" + _ALLERGY_WORD + r"[- ]free|allerg\w+ (?:to )?" + _ALLERGY_WORD, " ", text)
     p.dishes, p.dish_phrase = match_dishes(food)
+    if p.quantity and not p.quantities and p.dish_phrase and re.search(r"\bx ?\d{1,2}\b", text):
+        p.quantities = {p.dish_phrase: p.quantity}
     for word, cuisine in CUISINES.items():
         if re.search(rf"\b{word}\b", food) and not (word in ("biryani", "seafood") and p.dish_phrase not in ("", "biryani")):
             p.cuisine = cuisine
@@ -652,6 +796,9 @@ _ACT = (r"(?:confirm(?: (?:it|this|that|the order|my order|order))?|place (?:it|
 _CONSENT = re.compile(rf"(?:{_AFFIRM} ){{0,2}}{_ACT}(?: (?:and )?{_ACT})*")
 
 
+_PRAISED_ORDER = re.compile(r"\b(?:great|perfect|good|right|fine|nice|sahi hai|looks?|sounds?|that works)\b.*\border$")
+
+
 def is_yes(message: str) -> bool:
     """Only a message that is nothing but consent. "yes but make it two" and "place order?" are not."""
     if re.search(r"[?？؟]", message):
@@ -665,7 +812,9 @@ def is_yes(message: str) -> bool:
     spoken = _bare(romanise(message)) if re.search(r"[\u0900-\u097F]", message) else text
     spoken = re.sub(r" +", " ", re.sub(r"(?: (?:now|please|pls))+$", "", spoken))
     # "order" or "please order" on its own starts a request; after a yes it answers the preview
-    return bool(_CONSENT.fullmatch(spoken)) and spoken not in {"order", "please order", "please please order", "great order", "perfect order"}
+    if _PRAISED_ORDER.search(spoken) and not re.search(r"\b(?:place|confirm|send|do|go|proceed|kar|bhej)\b", spoken):
+        return False  # "absolutely great order" praises it; it does not say to place it
+    return bool(_CONSENT.fullmatch(spoken)) and spoken not in {"order", "please order", "please please order"}
 
 
 def is_no(message: str) -> bool:

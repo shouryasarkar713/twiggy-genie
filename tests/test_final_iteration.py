@@ -1009,6 +1009,6 @@ def test_no_model_words_stand_beside_a_preview(make_user, model, words, before_t
     add, look = does("add_to_cart", {"dish_id": item["id"]}), does("preview_order", {})
     # said in the same step as the first tool call, before any preview exists, or after it
     model.script = [[delta(content=words), *add], look, says("")] if before_the_preview else [add, look, says(words)]
-    turn = client.chat(f"pandrah {item['name'].split(' (')[0]} bhej do", uuid.uuid4().hex)
+    turn = client.chat(f"{item['name'].split(' (')[0]} bhej do", uuid.uuid4().hex)
     assert words not in turn["text"] and turn["done"]["awaiting_confirmation"]
     assert "1 \u00d7" in turn["text"] or "1 x" in turn["text"]

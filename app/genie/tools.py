@@ -187,6 +187,8 @@ class Tools:
         result = response.structuredContent
         if result is None:  # argument validation failures come back as plain text
             text = " ".join(getattr(c, "text", "") for c in response.content)
+            if "quantity" in text:
+                text = "That quantity is not possible: up to 20 of one dish."
             result = {"ok": False, "error": {"code": "INVALID_ARGUMENTS", "message": text[:300], "details": {}}}
         await self.emit({"type": "tool_result", "name": name, "ok": bool(result.get("ok")), "summary": summarise(name, result)})
         self.record(name, args, result)
