@@ -95,16 +95,23 @@ class Tools:
         if name == "add_to_cart" or (name == "update_cart_item" and args.get("quantity") != 0) or name == "replace_cart_item":
             wanted = args.get("new_dish_id") if name == "replace_cart_item" else args.get("dish_id")
             with db.read() as conn:
-                row = conn.execute("SELECT name FROM dishes WHERE id = ?", (str(wanted),)).fetchone()
-            names = [row["name"]] if row else []
+                row = conn.execute("SELECT id, name FROM dishes WHERE id = ?", (str(wanted),)).fetchone()
+            names = [(row["id"], row["name"])] if row else []
         elif name == "preview_order":
-            names = [i["name"] for i in (await self.peek_cart())["items"]]
+            names = [(i["dish_id"], i["name"]) for i in (await self.peek_cart())["items"]]
         for food in foods:
-            for dish in names:
-                if nlu.covers_food(food, dish):
+            for dish_id, dish in names:
+                if nlu.covers_food(food, dish) or self._contains(dish_id, food):
                     return {"ok": False, "error": {"code": "AVOIDED_FOOD", "details": {}, "message":
                             f"{dish} is left out because you said {food} upsets you. Remove it, or say \"{food} is fine\"."}}
         return None
+
+    def _contains(self, dish_id: str, food: str) -> bool:
+        allergen = nlu.allergen_of(food)
+        if not allergen:
+            return False
+        with db.read() as conn:
+            return bool(conn.execute("SELECT 1 FROM dish_allergens WHERE dish_id = ? AND allergen = ?", (dish_id, allergen)).fetchone())
 
     def _without_avoided(self, value):
         """Searches and suggestions do not offer it either."""
@@ -114,7 +121,8 @@ class Tools:
         if isinstance(value, list):
             return [self._without_avoided(v) for v in value
                     if not (isinstance(v, dict) and str(v.get("dish_id") or v.get("id") or "").startswith("D")
-                            and any(nlu.covers_food(f, str(v.get("name", ""))) for f in foods))]
+                            and any(nlu.covers_food(f, str(v.get("name", ""))) or self._contains(str(v.get("dish_id") or v.get("id")), f)
+                                    for f in foods))]
         if isinstance(value, dict):
             return {k: (v if k in ("cart", "preview", "order", "orders") else self._without_avoided(v)) for k, v in value.items()}
         return value

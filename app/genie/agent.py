@@ -74,7 +74,21 @@ def absorb_constraints(state: dict, p: nlu.Parsed, message: str) -> None:
         state["asked_quantity"] = p.quantity
     elif new_request:
         state.pop("asked_quantity", None)
-    for key, value in (("max_total", p.max_total), ("max_eta", p.max_eta)):
+    if p.lift_limit:
+        state.pop("ceiling", None)
+        constraints.pop("max_total", None)
+    stated = p.max_total
+    if stated is not None:
+        standing = state.get("ceiling")
+        if standing and p.this_order_only:
+            pass  # this order only: the rule comes back once it is placed
+        elif standing and p.changes_limit:
+            state["ceiling"] = stated
+        elif p.ceiling and (not standing or stated <= standing):
+            state["ceiling"] = stated
+        elif standing:
+            stated = min(stated, standing)  # a lower figure narrows it; a higher one does not lift it
+    for key, value in (("max_total", stated), ("max_eta", p.max_eta)):
         if value is not None:
             constraints[key] = value
         elif new_request and not state.get("question") and key != "max_total":  # money stays until spent or restated
@@ -95,6 +109,8 @@ async def _confirm(tools, state: dict) -> str:
         state.pop("wanted", None)
         state["constraints"].pop("max_total", None)
         state["constraints"].pop("max_eta", None)
+        if state.get("ceiling"):
+            state["constraints"]["max_total"] = state["ceiling"]  # "every order": still in force
         return (f"Order placed! {order['id']} from {order['restaurant_name']}, total ₹{order['total']}, arriving in about "
                 f"{order['eta_minutes']} minutes. I'll post status updates here.")
     error = result["error"]
@@ -117,6 +133,10 @@ def _within_model_budget(user_id: str, address: str) -> bool:
     except TwiggyError:
         return False
     return True
+
+
+# fine for a first "yes", not for the second one that a large or over-budget order needs
+_TOO_LIGHT = {"ok", "okay", "k", "sure", "ha", "han", "hmm", "theek hai", "sounds good"}
 
 
 async def run_turn(user: dict, conversation_id: str | None, message: str, address: str = "?"):
@@ -142,7 +162,9 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
             try:
                 parsed = nlu.parse(message)
                 async with mcp_tools.connect(user["id"], state, emit, message) as tools:
-                    if state["pending"] and nlu.is_yes(message):
+                    if state["pending"] and state["pending"].get("reconfirmation_id") and nlu._bare(message) in _TOO_LIGHT:
+                        planner, reply = "code", "This is a large order, so I need a clear answer: say \"yes\" to place it, or \"no\"."
+                    elif state["pending"] and nlu.is_yes(message):
                         planner, reply = "code", await _confirm(tools, state)
                     elif state["pending"] and nlu.is_no(message):
                         state["pending"] = None
@@ -203,6 +225,9 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
                         done_by_code = None
                         if question and mode != "unresolved":
                             done_by_code = await cart_commands.answer(question, message, tools, state, user, preview_text)
+                        several = [] if mode == "unresolved" or command else cart_commands.parts_of(message)
+                        if done_by_code is None and several:
+                            done_by_code = await cart_commands.execute_all(several, tools, state, preview_text)
                         if done_by_code is None and command:
                             done_by_code = await cart_commands.execute(command, tools, state, user, preview_text)
                         conflict = None if mode == "unresolved" or done_by_code else conflicts.find(user, state["constraints"], parsed)

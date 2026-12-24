@@ -61,6 +61,7 @@ def model(monkeypatch):
     Model.script, Model.seen = [], []
     for key, value in {"GENIE_PLANNER": "llm", "LLM_PROVIDER": "nvidia", "LLM_MODEL": "vendor/test-double",
                        "NVIDIA_API_KEY": "nvapi-test-double", "LLM_API_KEY": "some-other-providers-key",
+                       "NVIDIA_BASE_URL": f"http://127.0.0.1:{server.server_port}/v1",
                        "LLM_BASE_URL": f"http://127.0.0.1:{server.server_port}/v1"}.items():
         monkeypatch.setenv(key, value)
     yield Model

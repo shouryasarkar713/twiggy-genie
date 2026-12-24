@@ -188,6 +188,9 @@ class RulesPlanner:
         if nlu.only_looking(message):
             return None
         if kind == "replace":
+            if nlu.is_yes(message) and re.search(r"\b(?:order|place|confirm)\b|ऑर्डर", message.lower()):
+                self.state["question"] = question  # asking to order is not agreeing to throw the cart away
+                return "I have not replaced anything or ordered. Say \"yes\" to replace your cart, or \"no\" to keep it."
             if nlu.is_yes(message):
                 await self.clear_cart()
                 await self.tools.call("add_to_cart", dish_id=question["dish"]["id"], quantity=question["quantity"])

@@ -421,3 +421,34 @@ def test_guest_access_stays_revoked_after_a_restart(tmp_path, monkeypatch):
     finally:
         process.terminate()
         process.wait(20)
+
+
+def test_saying_the_same_thing_again_leaves_the_hosts_preview_valid(make_user, server):
+    host, gid, invite = start(make_user, server)
+    guest = Guest(server, invite, "Gita", allergens=["dairy"])
+    host.http.post(f"/api/group-orders/{gid}/items", json={"dish_id": PLAIN["id"]}).raise_for_status()
+    host.http.post(f"/api/group-orders/{gid}/close").raise_for_status()
+    shown = host.http.post(f"/api/group-orders/{gid}/preview").json()
+    assert guest.http.patch("/me", json={"allergens": ["dairy"]}).status_code == 200
+    assert host.http.post(f"/api/group-orders/{gid}/confirm", json={"confirmation_id": shown["confirmation_id"]}).status_code == 200
+
+
+def test_leaving_a_shared_dish_cannot_get_another_over_their_limit_ordered(make_user, server):
+    host, gid, invite = start(make_user, server)
+    asha = Guest(server, invite, "Asha", budget_limit=PLAIN["price"])
+    bala, dev = Guest(server, invite, "Bala"), Guest(server, invite, "Dev")
+    bala.add(PLAIN).raise_for_status()
+    line = bala.view()["items"][0]["id"]
+    for guest in (asha, dev):
+        assert guest.http.put(f"/items/{line}/me").status_code == 200
+    bala.http.put(f"/items/{line}", json={"quantity": 3}).raise_for_status()
+    assert dev.http.delete(f"/items/{line}/me").status_code == 200  # leaving is always allowed
+    host.http.post(f"/api/group-orders/{gid}/close").raise_for_status()
+    refused = host.http.post(f"/api/group-orders/{gid}/preview")
+    assert code(refused) == "OVER_PERSON_LIMIT" and "Asha" in refused.json()["error"]["message"]
+
+
+def test_a_name_cannot_contain_a_comma(make_user, server):
+    host, gid, invite = start(make_user, server)
+    response = httpx.post(f"{server}/api/group-orders/join", json={"invite": invite, "name": "Asha, Bala"})
+    assert response.status_code == 422

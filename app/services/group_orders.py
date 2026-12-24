@@ -216,7 +216,7 @@ def _clean_name(name) -> str:
                 raise TwiggyError("INVALID_NAME", "Use letters, digits and spaces for your name.", 422)
             if kind == "L":
                 alphabets.add(script)
-        elif not (kind == "N" or c in " .'-_&,"):
+        elif not (kind == "N" or c in " .'-_&"):
             raise TwiggyError("INVALID_NAME", "Use letters, digits and spaces for your name.", 422)
     if len(alphabets) > 1:
         raise TwiggyError("INVALID_NAME", "Write your name in one alphabet.", 422)
@@ -389,6 +389,7 @@ def update_me(group_id: str, changes: dict, *, user: dict | None = None, token: 
                 or ("allergens" in sets and not set(json.loads(me["allergens"])) <= set(json.loads(sets["allergens"])))
                 or ("budget_limit" in sets and me["budget_limit"] and (not sets["budget_limit"] or sets["budget_limit"] > me["budget_limit"]))):
             raise TwiggyError("GROUP_CLOSED", "The group is closed: you can add restrictions, not remove them.", 409)
+        sets = {k: v for k, v in sets.items() if v != me[k]}  # saying the same thing again changes nothing
         if sets:
             conn.execute(f"UPDATE group_members SET {', '.join(k + ' = ?' for k in sets)} WHERE id = ?", (*sets.values(), me["id"]))
             _touch(conn, group_id)

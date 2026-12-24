@@ -12,7 +12,8 @@ from .. import pricing, rules
 from . import nlu
 
 _NUMBERS = {**nlu.NUMBER_WORDS, "do": 2, "a": 1, "another": 1}
-_N = r"(?P<n>\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|ek|teen|char|paanch)"
+_N = (r"(?P<n>\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|"
+      r"nineteen|twenty|ek|teen|char|chaar|paanch|chhe|saat|aath|nau|das|bees|single)")
 _N_HI = _N.replace("|ek|", "|ek|do|")  # "do" is two only beside Hindi words: "just do" is not a number
 # the line meant: a pronoun, "the quantity", or words from a dish name
 _IT = r"(?:it|that|this|them|those|these|that one|this one|this dish|that dish|this item|that item|isko|ise|isse|yeh|ye)"
@@ -21,6 +22,9 @@ _MILD = r"(?:less spicy|milder|mild|not so spicy|not as spicy|less hot|kam (?:sp
 _ATTR = rf"(?P<attr>{_MILD}|cheaper|sasta)"
 _WALA = r"(?: (?:wala|wali|one|dish|option|version|alternative))?"
 _DO_IT = r"(?:kar do|kardo|kar dijiye|karo|de do|dedo|do|chahiye|dijiye)"
+_PLATE = r"(?: (?:plates?|portions?|pieces?))?"
+_KEEP = r"(?:rehne do|rehne dena|rakhna|rakho|rahe|rahne do|chahiye|kar do|kardo|karo|kar dijiye|kar dena)"
+_NAMED = r"(?P<item>(?!(?:it|that|this|them|just|only|sirf|bas|make|keep|add|one|ek|quantity) )[a-z]+(?: (?!(?:sirf|bas|only|just|ko|hi)\b)[a-z]+){0,3}?)"
 
 _PATTERNS = [(kind, re.compile(p)) for kind, p in (
     ("clear", r"(?:please )?(?:empty|clear)(?: out)?(?: (?:my|the|this))?(?: whole| entire)? (?:cart|basket)"),
@@ -32,7 +36,18 @@ _PATTERNS = [(kind, re.compile(p)) for kind, p in (
     ("inc", rf"(?:increase|raise) (?:it|that|the quantity)? ?by {_N}"),
     ("dec", rf"(?:remove|take out|take off) {_N}(?: (?:of )?{_T})?"),
     ("dec", rf"(?:reduce|decrease|lower) (?:{_T} )?by {_N}"),
-    ("dec", rf"(?P<one>one) less(?: (?:of )?{_T})?|(?P<one2>ek) kam (?:kar do|karo|kardo)"),
+    ("dec", rf"(?P<one>one){_PLATE} (?:less|fewer)(?: (?:of )?{_T})?|(?P<one2>ek){_PLATE} kam (?:kar do|karo|kardo|kar dijiye|kar dena|karna)"),
+    ("dec", rf"{_N}{_PLATE} (?:less|fewer|kam (?:kar do|karo|kardo|kar dijiye))"),
+    ("dec", rf"(?:{_NAMED} )(?:ka |ki )?(?:ek|one){_PLATE} (?:less|kam(?: (?:kar do|karo|kardo))?)"),
+    # the dish first: "jeera rice sirf ek", "chole bhature do hi rakho"
+    ("set", rf"{_NAMED} (?:ko )?(?:(?:sirf|bas|only|just) ){_N_HI}(?: hi)?{_PLATE}(?: {_KEEP})?"),
+    ("set", rf"{_NAMED} (?:ko )?{_N_HI}{_PLATE} hi(?: {_KEEP})?"),
+    ("set", rf"{_NAMED} (?:ko )?{_N_HI}{_PLATE} {_KEEP}"),
+    ("set", rf"(?:(?:sirf|bas) )?{_N_HI}{_PLATE} hi {_KEEP}"),
+    ("set", rf"{_N_HI}{_PLATE} hi"),
+    ("set", rf"(?:(?:only|just) )?{_N}{_PLATE} (?:only|is fine|will do)"),
+    ("set", rf"(?:make|keep) (?:it|that|this|them)(?: at| to)? (?:(?:just|only) )?(?:a )?{_N}{_PLATE}(?: only)?"),
+    ("set", rf"(?:(?:only|just) )?(?:a )?{_N} (?:plate|portion|piece)s?"),
     ("dec_unknown", r"(?:quantity|matra) kam (?:kar do|karo|kardo)|(?:reduce|decrease|lower) (?:the )?quantity"),
     ("set", rf"(?:make|set|change|keep) {_T} (?:to )?{_N}(?: (?:plates?|portions?|of them))?"),
     ("set", rf"(?:change|set|update) (?:the )?quantity(?: of (?:the )?(?P<of2>[a-z ]+?))? to {_N}"),
@@ -45,7 +60,7 @@ _PATTERNS = [(kind, re.compile(p)) for kind, p in (
     ("set", rf"{_N_HI} hi (?:rehne do|rakhna|rakho|chahiye|kar do|kardo|karo)"),
     ("set", rf"(?:quantity |matra )?{_N_HI} (?:kar do|kardo|karo|kar dijiye|rehne do)"),
     ("remove", r"(?:remove|delete|drop) (?:it|that|this|that one|this one|the (?P<last>last)(?: (?:item|one|dish))?|(?:this|that) (?:item|dish))"),
-    ("remove", r"(?:remove|delete|drop) (?:the |my )?(?P<item>[a-z]+(?: [a-z]+){0,3}?)(?: from (?:my |the )?cart)?"),
+    ("remove", r"(?:remove|delete|drop|scrap) (?:the |my )?(?P<item>[a-z]+(?: [a-z]+){0,3}?)(?: from (?:my |the )?cart)?"),
     ("remove", r"take (?:the )?(?P<item>[a-z]+(?: [a-z]+){0,3}?) (?:out|off)"),
     ("remove", r"(?:isko|ise|yeh|ye|(?P<item>[a-z]+(?: [a-z]+){0,2}?)) (?:ko )?(?:hata do|hatao|nikaal do|nikal do)"),
     ("replace", rf"(?:replace|swap|change|switch) {_T} (?:with|for|to) (?:a |an |the |something )?{_ATTR}{_WALA}"),
@@ -58,11 +73,13 @@ _PATTERNS = [(kind, re.compile(p)) for kind, p in (
 )]
 
 # "no, make it two" corrects; "no one more" refuses, so a bare no is only skipped before a comma
-_LEAD = re.compile(r"^(?:(?:(?:no|nahi) , )|(?:(?:thoda|thora|actually|ok|okay|hey|please|pls|so|wait|sorry|yaar|bhai|haan|accha|achha|hmm|and|then|can you|could you) (?:, )?))+")
-_TAIL = re.compile(r"(?: (?:, )?(?:please|pls|now|instead|thanks|thank you|yaar|bhai|na|for me))+$")
+_LEAD = re.compile(r"^(?:(?:(?:no|nahi|rehne do|rehne de|chhodo)(?: yaar| bhai)? , )|(?:(?:thoda|thora|actually|ok|okay|hey|please|pls|so|wait|sorry|yaar|bhai|haan|accha|achha|hmm|and|then|can you|could you|arre|arey) (?:, )?))+")
+_TAIL = re.compile(r"(?: (?:, )?(?:please|pls|now|instead|then|thanks|thank you|yaar|bhai|na|for me|altogether|completely|entirely|"
+                   r"(?:and |aur )?(?:show (?:me )?(?:the )?(?:bill|total)|(?:the )?bill (?:dikhao|dikha do|dikhaiye))))+$")
 # a remark that explains the instruction which follows it
 _REASON = re.compile(r"^(?:(?:no )*(?:(?:that'?s|[a-z0-9]+ (?:is|are)) )?(?:way )?too (?:many|much|spicy|hot) (?:, )?|"
-                     r"(?:that|it|this)(?:'ll| will) burn (?:my|the) (?:mouth|tongue) (?:, )?)")
+                     r"(?:that|it|this)(?:'ll| will) burn (?:my|the) (?:mouth|tongue) (?:, )?|"
+                     r"(?:[a-z0-9]+ )?(?:bahut )?(?:zyada|jyada) (?:ho (?:jayenge|jaenge|jayega|jaega|rahe hain)|hai|hain|hote hain) (?:, )?)")
 _FILLER_WORDS = frozenset("the a of dish one".split())
 _GENERIC = _FILLER_WORDS | frozenset("veg special regular combo large".split())
 
@@ -85,10 +102,38 @@ def _clean(message: str) -> str:
     return _REASON.sub("", text)
 
 
+def _after_a_remark(text: str) -> str:
+    """"priya just bailed , so one plate less": a short remark with no number, dish or refusal in it."""
+    match = re.fullmatch(r"([^,]{1,60}?) , (?:so )?(.+)", text)
+    if not match:
+        return text
+    remark = match.group(1)
+    dishes = {w for n in nlu.dish_vocabulary() for w in n.lower().split()}
+    # only a remark that says someone or something has dropped out; anything else may be changing the instruction
+    if not re.search(r"\b(?:bailed|left|cancelled|canceled|dropped out|backed out|already ate|ate already|is full|changed (?:his|her|their) mind|went home)\b", remark) \
+            or len(remark.split()) > 6 or _NEGATION.search(remark) or re.search(r"\d", remark) \
+            or re.search(r"\b(?:add|more|want\w*|need\w*|how|had|get|give|bring|also|another|aur|extra|cost|price|much|for)\b", remark) \
+            or set(remark.split()) & (dishes | set(nlu.NUMBER_WORDS) | {"if", "agar", "said", "says", "cart", "order"}):
+        return text
+    return match.group(2)
+
+
+def parts_of(message: str) -> list[Command]:
+    """"chole bhature do kar do aur jeera rice sirf ek": two instructions, each naming its dish. All of them must be
+    understood, or none is taken."""
+    if re.search(r"[?？؟]", message) or parse(message):
+        return []
+    pieces = [x for x in re.split(r" (?:aur|and) | , ", _clean(message)) if x]
+    commands = [parse(piece) for piece in pieces]
+    if len(commands) < 2 or any(c is None or c.kind not in ("set", "remove") or not c.target for c in commands):
+        return []
+    return commands
+
+
 def parse(message: str) -> Command | None:
     if re.search(r"[?？؟]", message):
         return None
-    text = _clean(message)
+    text = _after_a_remark(_clean(message))
     for kind, pattern in _PATTERNS:
         if not (match := pattern.fullmatch(text)):
             continue
@@ -262,6 +307,26 @@ async def execute(command: Command, tools, state: dict, user: dict, preview_text
     else:
         said = f"{line['name']}: quantity is now {quantity} (it was {line['quantity']})."
     return f"{said}\n{await _show(tools, state, preview_text)}".rstrip()
+
+
+async def execute_all(commands: list[Command], tools, state: dict, preview_text) -> str | None:
+    """Several named lines at once. Every one must mean exactly one line before any of them is changed."""
+    items = (await tools.peek_cart())["items"]
+    matched = [lines_named(items, c.target) for c in commands]
+    if not items or any(len(m) != 1 for m in matched) or len({m[0]["dish_id"] for m in matched}) != len(matched):
+        return None
+    said = []
+    for command, (line,) in zip(commands, matched):
+        quantity = 0 if command.kind == "remove" else command.n
+        if quantity != line["quantity"]:
+            result = await tools.call("update_cart_item", dish_id=line["dish_id"], quantity=quantity)
+            if not result["ok"]:
+                said.append(f"I did not change {line['name']}. {result['error']['message']}")
+                continue
+        said.append(f"{line['name']}: now {quantity} (it was {line['quantity']}).")
+    if not (await tools.peek_cart())["items"]:
+        return "\n".join([*said, "Your cart is now empty."])
+    return "\n".join([*said, await _show(tools, state, preview_text)])
 
 
 async def _show(tools, state: dict, preview_text) -> str:

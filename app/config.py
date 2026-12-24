@@ -109,13 +109,14 @@ class Settings:
     def llm_base_url(self) -> str:
         url = env("LLM_BASE_URL").rstrip("/")
         if self.llm_provider == "nvidia":
-            # A generic URL left over from another provider must never receive the NVIDIA key. Only NIM itself or
-            # this machine is accepted from it; a self-hosted NIM is named on purpose with NVIDIA_BASE_URL.
-            local = re.match(r"https?://(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?(?:/|$)", url)
-            return env("NVIDIA_BASE_URL").rstrip("/") or (url if url == OPENAI_COMPATIBLE["nvidia"] or local else "")
+            # A generic URL left over from another provider, local ones included, never receives the NVIDIA key.
+            # A self-hosted NIM is named on purpose with NVIDIA_BASE_URL.
+            return env("NVIDIA_BASE_URL").rstrip("/") or (url if url == OPENAI_COMPATIBLE["nvidia"] else "")
         # left behind in .env after switching provider: it must not receive the new provider's key
         return "" if url == OPENAI_COMPATIBLE["nvidia"] and self.llm_provider != "nvidia" else url
 
+    # Left to the model by default. "none" is much faster on NIM's default model, but it then asks "shall I add it?"
+    # instead of adding for requests like "a vegetarian dinner under 350" (docs/EVALUATION.md).
     llm_effort = property(lambda self: env("LLM_EFFORT"))
     llm_price_in = property(lambda self: env("LLM_PRICE_INPUT_PER_MTOK"))
     llm_price_out = property(lambda self: env("LLM_PRICE_OUTPUT_PER_MTOK"))
@@ -127,6 +128,8 @@ class Settings:
             return f"LLM_PROVIDER '{self.llm_provider}' is not supported"
         if not self.llm_api_key:
             return ("NVIDIA_API_KEY" if self.llm_provider == "nvidia" else "LLM_API_KEY") + " is not set"
+        if not re.fullmatch(r"[!-~]+", self.llm_api_key):  # a broken key would be quoted back by the HTTP library
+            return "the API key is malformed (it contains a space or an unprintable character)"
         if not self.llm_model:
             return f"LLM_MODEL is required for provider '{self.llm_provider}'"
         return None

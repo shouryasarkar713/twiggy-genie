@@ -48,6 +48,7 @@ def model(monkeypatch):
     monkeypatch.setenv("LLM_MODEL", "scripted-test-double")
     monkeypatch.setenv("LLM_API_KEY", "test-key")
     monkeypatch.setenv("LLM_BASE_URL", f"http://127.0.0.1:{server.server_port}/v1")
+    monkeypatch.setenv("NVIDIA_BASE_URL", f"http://127.0.0.1:{server.server_port}/v1")
     yield Model
     server.shutdown()
 

@@ -89,7 +89,8 @@ def model_server():
     model = ThreadingHTTPServer(("127.0.0.1", 0), SlowModel)
     threading.Thread(target=model.serve_forever, daemon=True).start()
     yield from serve(GENIE_PLANNER="llm", LLM_PROVIDER="nvidia", LLM_MODEL="scripted/test-double", NVIDIA_API_KEY="test-only",
-                     LLM_BASE_URL=f"http://127.0.0.1:{model.server_port}/v1")
+                     LLM_BASE_URL=f"http://127.0.0.1:{model.server_port}/v1",
+                     NVIDIA_BASE_URL=f"http://127.0.0.1:{model.server_port}/v1")
     model.shutdown()
 
 

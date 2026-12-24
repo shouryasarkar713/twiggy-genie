@@ -13,6 +13,8 @@ from .. import db, rules
 # Speech recognition set to Hindi writes Devanagari. The words that matter for food and safety are
 # romanised to the Hinglish the rest of this file already reads. Longer phrases come first.
 DEVANAGARI = {
+    "हर": "har", "रखिए": "rakho", "रखिये": "rakho", "रखें": "rakho", "रहे": "rahe", "हो": "ho", "जाएँगे": "jayenge", "जाएंगे": "jayenge",
+    "पार": "paar", "नही": "nahi",
     "पेट": "pet", "खराब": "kharab", "दर्द": "dard", "उल्टी": "ulti", "दाने": "daane", "तबीयत": "tabiyat", "सूट": "suit",
     "करता": "karta", "करती": "karti", "जाता": "jata", "जाती": "jati",
     "सांभर": "sambar", "सांबर": "sambar", "गुलाब": "gulab", "जामुन": "jamun", "रसमलाई": "rasmalai", "मसाला": "masala",
@@ -105,6 +107,10 @@ class Parsed:
     min_spice: int | None = None
     max_spice: int | None = None
     adverse: list = field(default_factory=list)  # foods the user says upset them: left out for this chat
+    ceiling: bool = False  # the limit was said of every order: it outlives the order it is first used on
+    lift_limit: bool = False  # "no limit now"
+    changes_limit: bool = False  # said as a change, so it may raise a standing ceiling
+    this_order_only: bool = False  # "for this order my limit is 900"
     quantity: int | None = None
     quantities: dict = field(default_factory=dict)  # dish words -> count, for numbers standing next to a dish
     money_left: bool = False  # the limit was said as what remains to spend
@@ -298,7 +304,7 @@ _ABOUT_ORDER = re.compile(
 
 
 _BILL_REQUEST = re.compile(r"(?:\bshow(?: me)? (?:the |my )?(?:bill|total)|\blet me see (?:the )?(?:bill|total)|\bbill dikha\w*(?: zara| do| dijiye)?|"
-                           r"\bbill dikha do|\btotal dikha\w*)$")
+                           r"\bbill dikha do|\btotal dikha\w*|(?:\band|,) show(?: me)? my order)$")
 
 
 def asks_for_own_order(text: str) -> bool:
@@ -606,6 +612,56 @@ _MONEY_LEFT += [re.compile(x) for x in (
 )]
 
 
+# --- a ceiling on what an order may cost -----------------------------------------------------------
+_CROSS = r"(?:cross(?:es)?|exceed(?:s)?|go(?:es)? (?:above|over|beyond|past)|be (?:above|over|more than))"
+_MONEY_LEFT += [re.compile(x) for x in (
+    rf"\b(?:change|raise|set|increase|update|lower) (?:my |the )?(?:spending |budget )?(?:limit|budget|maximum) to (?:rs\.? )?(\d{{2,6}})\b",
+    rf"\bno(?:ne)?\b[^.?!]{{0,40}}?\b(?:should|must|can|may|will|is to) {_CROSS} (?:rs\.? )?(\d{{2,6}})\b",
+    rf"\b(?:should|must|can|will|may|shall)(?: ?not|n't| never) {_CROSS} (?:rs\.? )?(\d{{2,6}})\b",
+    rf"\b(?:don'?t|do not|never) (?:let )?[^.?!]{{0,30}}?\b(?:cross|exceed|go(?:es)? (?:above|over|beyond|past)) (?:rs\.? )?(\d{{2,6}})\b",
+    rf"\bnot (?:to )?(?:cross|exceed) (?:rs\.? )?(\d{{2,6}})\b",
+    rf"\b(?:maximum|max|limit|cap|ceiling)\b(?:(?! (?:time|delivery|wait))[^.?!\d]){{0,30}}?\b(?:is|of|=) (?:now )?(?:rs\.? )?(\d{{2,6}})\b(?! ?(?:min|km|hour|ghant))",
+    rf"\b(?:cap|limit|keep) (?:every|each|all|any|my)(?: of my)? orders? (?:at|to) (?:rs\.? )?(\d{{2,6}})\b",
+    rf"\b(?:never|not) more than (?:rs\.? )?(\d{{2,6}})(?: ?(?:rs|rupees))? (?:per|for (?:a|each|any|one)) order\b",
+    rf"\bno orders? (?:over|above|more than) (?:rs\.? )?(\d{{2,6}})\b",
+    rf"\b(?:do not|don'?t) want (?:any|an) order (?:costing |to cost )?(?:more than|over|above) (?:rs\.? )?(\d{{2,6}})\b",
+    rf"\b(\d{{2,6}}){_RUPEES}? (?:se )?(?:upar |zyada )?(?:paar |cross )(?:nahi|mat|na)\b",
+    rf"\b(\d{{2,6}}){_RUPEES}? se (?:upar|zyada|jyada) (?:kuch )?(?:bhi )?(?:nahi|mat|na)\b",
+)]
+_EVERY_ORDER = re.compile(r"\b(?:every|each|all(?: (?:my|the))?) orders?\b|\bany (?:single |one )?order\b|\bno (?:single |one )?orders?\b|"
+                          r"\b(?:cap|limit) my orders\b|\b(?:for|per) (?:one|a|each) order\b|\bper[- ]order\b|\b(?:har|kisi bhi|koi bhi) (?:ek )?order\b|"
+                          r"\bek order (?:(?:ka|ki) (?:limit|budget)|(?:rs\.? )?\d+ (?:rs |rupees )?(?:ke andar|se))\b|"
+                          r"\border(?:s)? (?:should|must) (?:not|never)\b")
+# Lifting or raising a standing ceiling is the dangerous direction, so each needs a plain statement of its own: at the
+# start of a clause, not asked, not refused, not someone else's.
+_START = r"(?:^|[.;,!] |\b(?:and|please|ok|okay|so|now|actually) )"
+_LIFT_LIMIT = re.compile(_START + r"(?:(?:please|now) )?(?:(?:remove|drop|forget|lift|cancel) (?:the |my )?(?:spending |budget )?(?:limit|cap|ceiling)\b|"
+                         r"no (?:spending |budget )?(?:limit|cap) (?:now|any ?more|today)\b|(?:limit|cap) (?:hata do|hatao|khatam karo)\b)")
+_RAISE = re.compile(_START + r"(?:(?:please|now) )?(?:(?:change|raise|increase|update|set) (?:my |the )?(?:spending |budget )?(?:limit|budget|maximum|ceiling) to|"
+                    r"(?:my )?(?:new )?(?:limit|budget|maximum) is now|you (?:can|may) now (?:go|spend) up ?to) (?:rs\.? )?\d")
+_THIS_ORDER_ONLY = re.compile(r"\b(?:for|on) (?:this|the current) (?:one|order)\b|\b(?:just )?this (?:time|once)\b|\bis baar\b")
+_ONE_OFF = re.compile(r"\b(?:my )?(?:limit|budget|maximum) is\b|\b(?:can|will) (?:go|spend) up ?to\b|\bgo up ?to\b|\bstretch to\b")
+_ASKED = re.compile(r"[?？]|^(?:did|do|does|should|shall|why|what|is|are|was|would|could|can|how|have|has|kya|kyu|kyun)\b")
+_REFUSED = re.compile(r"\b(?:don'?t|do not|never|not|didn'?t|did not|shouldn'?t|can'?t|cannot|won'?t|wouldn'?t|couldn'?t|mat|nahi)\b")
+# put off, conditional or someone's wish: not a change being made now
+_HEDGED = re.compile(r"\b(?:maybe|perhaps|later|when|if|once|after|whether|wants?|wanted|reads|shayad|baad)\b")
+_SOMEONE_ELSE = re.compile(r"\b(?:his|her|their|[a-z]+'s|friend|flatmate|boss|dad|mom|mum|brother|sister|uska|uski|unka|unki)\b")
+
+
+def _plain_statement(message: str, text: str) -> bool:
+    return not (_ASKED.search(text) or re.search(r"[?？]", message) or _REFUSED.search(text) or _SOMEONE_ELSE.search(text) or _HEDGED.search(text)
+                or not_the_speakers_own(message, text))
+
+
+def not_the_speakers_own(message: str, text: str) -> bool:
+    """Quoted, reported, supposed or asked about: it states no limit of the speaker's."""
+    return bool(re.search(r"[\"\u201c\u201d]", message) or re.search(r"\b(?:says?|said|told|reckons|wrote)\b|\b(?:bolta|kehta|kehti|bola|boli|kaha)\b", text)
+                or re.match(r"(?:what if|if|suppose|imagine|agar|maan lo)\b", text)
+                or re.search(r"\b(?:my )?(?:friend|flatmate|boss|dad|mom|mum|brother|sister)(?:'s)? (?:limit|budget|rule|maximum)\b", text)
+                or (re.search(r"[?？]", message) and re.match(r"(?:is|are|does|do|would|will|can|could|how|why|what|kya)\b", text)
+                    and not re.match(r"(?:can|could|will) (?:you|i)\b", text)))
+
+
 def money_left(text: str) -> re.Match | None:
     for pattern in _MONEY_LEFT:
         match = pattern.search(text)
@@ -698,7 +754,7 @@ _DEGREE = r"(?:(?:a|an|the|some|very|really|so|bad|worst|upset|terrible|severe|m
 
 def _food_words() -> str:
     words = {w for n in dish_vocabulary() for w in re.findall(r"[a-z]+", n.lower())} - {"veg", "coastal", "bowl"}
-    words |= {"dairy", "milk", "curd", "gluten", "wheat", "soya", "soy", "egg", "eggs", "shellfish", "prawn", "peanut", "peanuts", "nuts"}
+    words |= set(_IN_THE_DATA) | {"nuts"}
     one = r"(?:" + "|".join(sorted(words, key=len, reverse=True)) + r")(?:e?s)?"
     return rf"(?P<food>{one}(?: {one}){{0,2}})"
 
@@ -735,6 +791,16 @@ def adverse_foods(text: str) -> list[str]:
                     continue
                 found.append(match.group("food"))
     return list(dict.fromkeys(found))
+
+
+# food words that the catalogue records only as an allergen; it has no ingredient list for anything else
+_IN_THE_DATA = {"curd": "dairy", "dahi": "dairy", "yogurt": "dairy", "yoghurt": "dairy", "milk": "dairy", "lactose": "dairy", "dairy": "dairy",
+                "curds": "dairy", "wheat": "gluten", "maida": "gluten", "gluten": "gluten", "egg": "egg", "eggs": "egg", "soy": "soy", "soya": "soy",
+                "peanut": "peanut", "peanuts": "peanut", "shellfish": "shellfish", "prawn": "shellfish", "prawns": "shellfish"}
+
+
+def allergen_of(food: str) -> str | None:
+    return _IN_THE_DATA.get(food)
 
 
 def covers_food(food: str, dish_name: str) -> bool:
@@ -795,9 +861,14 @@ def parse(message: str) -> Parsed:
                                r"(?:upar|zyada|jyada|jada|adhik) (?:bilkul )?(?:nahi|nahin|mat|na)\b", text)
     left = None if re.match(r"(?:is|are|does|how|why|what)\b", text) else money_left(text)
     money = money or left
-    if money:
+    if money and not not_the_speakers_own(message, text):
         p.max_total = int(money.group(1))
         p.money_left = left is not None
+        said_plainly = not (re.search(r"[?？]", message) or _ASKED.search(text) or _SOMEONE_ELSE.search(text))
+        p.ceiling = said_plainly and bool(_EVERY_ORDER.search(text))
+        p.changes_limit = bool(_RAISE.search(text)) and _plain_statement(message, text)
+        p.this_order_only = bool(_THIS_ORDER_ONLY.search(text)) and bool(_ONE_OFF.search(text)) and _plain_statement(message, text)
+    p.lift_limit = bool(_LIFT_LIMIT.search(text)) and _plain_statement(message, text)
     eta = re.search(r"(\d{1,3})\s*(?:min(?:ute)?s?\b|mins\b)", text)
     if eta:
         p.max_eta = int(eta.group(1))
@@ -931,7 +1002,8 @@ def wants_cancel(message: str) -> bool:
 _DONT_ADD = re.compile(
     r"\b(?:don'?t|do not|without|no need to|not) (?:\w+ )?(?:add|adding|order|ordering|buy|buying|put|putting)\b|"
     r"\b(?:add|order) nothing\b|\bnever add|\bhold off\b|\b(?:mat|na) (?:add|order|daal|dal)\w*|\b(?:add|order|daal|dal)\w* (?:mat|na|nahi)\b|\bnot (?:yet|now)\b|\bjust (?:show|browsing|browse|looking|look|tell|checking)\b|"
-    r"\b(?:add|order|place)\b[^.;!?]{0,20}\b(?:mat|nahi)\b|\b(?:abhi|filhal) (?:mat|nahi)\b|\bsirf (?:dikhao|batao)\b")
+    r"\b(?:add|order|place)\b[^.;!?]{0,20}\b(?:mat|nahi)\b|\bnothing (?:goes?|should go|to go|gets added) (?:in|into|to)\b|"
+    r"\b(?:\d{1,2}|one|two|three|four|five|ek|do|teen|chaar)\b(?:(?!,)[^.;!?]){0,25}?\b(?:nahi|nahin) (?:chahiye|chaahiye)\b|\b(?:daal|dal|laga\w*|jod)(?: do)? (?:mat|na|nahi)\b|\b(?:abhi|filhal) (?:mat|nahi)\b|\bsirf (?:dikhao|batao)\b")
 # says in so many words that the cart is not to be added to: it outranks a leading "ok" or "yes". The negation
 # must sit on the verb: "don't forget to add" and "without onion and add" are requests.
 _VERB_HI = r"(?:add|daalo|dalo|daalna|dalna|daalein|daal do|dal do|rakho|rakhna)"
@@ -964,7 +1036,7 @@ _BROWSE = re.compile(
     r"\boptions?\b|\bdo you have\b|\bdikhao\b|\bbatao\b|\b(?:kya|kaun se) .*\bhain?\b|\bsuggest|\brecommend|"
     r"\b(?:thinking (?:about|of)|i (?:like|love|enjoy)) ")
 _ADD_REQUEST = re.compile(
-    r"\b(?:add|order (?:it|that|this|me|a|an|one|two|the|from|\d)|get me|i'?ll (?:have|take)|i want|send me|chahiye|mangwa|mangao|bhej do)\b")
+    r"\b(?:add|order (?:it|that|this|me|a|an|one|two|the|from|\d)|get me|i'?ll (?:have|take)|i want|send me|chahiye|mangwa|mangao|bhej do|lagao|laga do|daal do|jod do)\b")
 
 
 _PUT_IN = re.compile(r"\bput (?:it|that|this|one|them) (?:in|into|on) (?:my |the )?(?:order|cart)\b")
@@ -983,7 +1055,12 @@ _COUNTED_DISH = re.compile(r"\b(?:\d{1,2}|one|two|three|four|five|six|eight|ten|
 
 _OPENS_WITH_ORDER = re.compile(r"^(?:(?:ok(?:ay)?|and|please|hi|hey|so)[ ,]+)*(?:\d{1,2}|one|two|three|four|five|six|eight|ten|ek|do|teen|char|chaar|paanch|a plate of)\b"
                                r"(?: \w+)?(?: \w+)? ?(?:dosa|biryani|roll|pav|idli|vada|bhature|curry|curries|fry|brownies?|jamun|paratha|thali|rice|puri|chikki|dabeli)")
-_JUST_ASKING = re.compile(r"\b(?:tell|check\w*|how much|before|only|just|looking|would|if|options?|menu|suggest|recommend|don'?t|do not|not)\b")
+_JUST_ASKING = re.compile(r"\b(?:tell|check\w*|how much|before|only|just|looking|would|if|options?|menu|suggest|recommend|don'?t|do not|not|nahi|nahin|mat|nothing|later)\b")
+# these say how much, not "don't": "not a rupee over", "400 se upar nahi"
+_A_LIMIT_PHRASE = re.compile(r"\bnot (?:a (?:single )?(?:rupee|paisa) (?:over|more)|(?:more|over|above)(?: than)?)\b|"
+                             r"\bse (?:upar|zyada|jyada) (?:(?:ek )?(?:paisa|rupaya) )?(?:bhi )?(?:nahi|nahin|mat)\b|\b(?:upar|zyada|jyada) (?:bhi )?(?:nahi|nahin)\b")
+# "you choose": the choice is delegated, so asking for the total is asking for the order
+_YOU_CHOOSE = re.compile(r"\b(?:you|tum|aap) (?:choose|pick|decide)\b|\bkoi bhi (?:restaurant )?(?:chalega|de do)\b|\bany (?:restaurant|one|place)(?: is)? (?:fine|ok|okay)\b")
 
 
 def only_looking(message: str) -> bool:
@@ -996,7 +1073,10 @@ def only_looking(message: str) -> bool:
         return True
     # only when the message opens with the order itself ("two dabeli ..., show the bill"), never for a question about a price
     if (_OPENS_WITH_ORDER.search(text) or re.search(r"^(?:ok(?:ay)? |and |please )*make (?:it|that|them|the \w+)\b", text)) \
-            and _WANTS_BILL.search(text) and not _JUST_ASKING.search(text) and not re.search(r"[?？]", text):
+            and _WANTS_BILL.search(text) and not _JUST_ASKING.search(_A_LIMIT_PHRASE.sub(" ", text)) and not re.search(r"[?？]", text):
+        return False
+    if _YOU_CHOOSE.search(text) and _WANTS_BILL.search(text) and not is_price_question(text) \
+            and not _JUST_ASKING.search(_A_LIMIT_PHRASE.sub(" ", text)) and not re.search(r"[?？]", text):
         return False
     put = _PUT_IN.search(text)
     if put and re.search(r"\b(?:whether|before|should|later)\b", text):  # weighing it up, not asking for it
