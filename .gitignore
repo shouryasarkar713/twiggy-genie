@@ -5,3 +5,7 @@ __pycache__/
 *.pyc
 .pytest_cache/
 .claude/
+
+# Raw evaluation output (transcripts, call logs) stays local; curated summaries are in evals/results/.
+# Files already tracked under evals/reports/ on main remain tracked.
+evals/reports/

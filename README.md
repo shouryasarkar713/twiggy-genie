@@ -12,7 +12,7 @@ Safety (diet, allergens, budget, confirmation, opening hours) is enforced in the
 
 Also: **voice** ordering in English, Hindi and Hinglish, **group orders** from a shared link, and **suggestions** by time of day and live weather.
 
-**Measured with real models.** With Claude Haiku 5.5 as an evaluation-only stand-in, on requests written blind and run once: 22 to 29 of every 30 to 36 single requests passed, but only 8 of 33 multi-turn conversations. Most conversation failures end without an order, after a phrasing Genie did not read. No diet or allergen violations; two orders over a stated amount and one with the wrong quantity, each after a "yes" to a preview showing the figures (two since fixed). NVIDIA Nemotron 3 Ultra, the model the app is set up for, was last measured on earlier code (30 of 32 new requests). See [docs/EVALUATION.md](docs/EVALUATION.md). Not deployed.
+**Measured with real models.** With Claude Haiku 5.5 as an evaluation-only stand-in, on requests written blind and run once: 22 to 29 of every 30 to 36 single requests passed, but only 8 of 33 multi-turn conversations. Three successive hold-outs ran on three different revisions (3/14, 2/10, 3/9 conversations), so that is not one version's score; the current code has had only a targeted 24-conversation check. Most conversation failures end without an order, after a phrasing Genie did not read. No diet or allergen violations; two orders over a stated amount and one with the wrong quantity, each after a "yes" to a preview showing the figures (all three fixed since, with regression tests). NVIDIA Nemotron 3 Ultra, the model the app is set up for, was last measured on earlier code (30 of 32 new requests). See [docs/EVALUATION.md](docs/EVALUATION.md). Not deployed.
 
 Features: [voice](docs/VOICE.md) · [group orders](docs/GROUP_ORDERS.md) · [suggestions](docs/RECOMMENDATIONS.md) · [migrations](docs/MIGRATIONS.md) · [manual checks](docs/MANUAL_TESTING.md)
 
@@ -225,10 +225,12 @@ python scripts/verify_deployment.py http://127.0.0.1:8000
 
 ## Known limitations
 
-- **Check the preview before saying yes.** It is printed by code and is exactly what will be ordered. Genie can misread a number or an amount; "sirf 150 rupaye bache hain" is not read as a limit, and "do plate X, aur ..." can preview one.
+- **Check the preview before saying yes.** It is printed by code and is exactly what will be ordered. Amounts and numbers are read by word patterns, so an unusual wording can still be missed.
+- A limit you state stays for the chat until you order or state another. The offline planner asks you to add one dish at a time.
 - Longer conversations often need rephrasing: quantity changes, "cancel" in other words, or asking for the total may be refused or not show a preview. "cancel my order", "show my order" and a plain number work best.
 - On a turn that ends with a preview, only the code-written summary is shown; the model's own comments are dropped.
-- A vague remark ("something sweet would be nice") can sometimes add a dish to the cart. Nothing is ordered without a yes.
+- A remark worded unusually can still add a dish to the cart. Nothing is ordered without a yes.
+- A food said to harm you in words the app does not know ("gives me a bad stomach") is not treated as an allergy. Save allergies on the profile.
 - An external MCP client's model can call `preview_order` and `place_order` back to back. The server guarantees the order matches a fresh preview and that large orders take a second call; it cannot prove a human agreed. Genie's own chat does require the user's yes, in code.
 - Chat restrictions are picked up by the model and by a simple parser. Only allergies and diet saved on the **profile** are guaranteed whatever the wording.
 - Allergen data covers peanut, tree nut, dairy, gluten, soy, egg and shellfish. Any other declared allergy blocks every dish, because safety cannot be verified. "Fish" blocks non-vegetarian dishes.
@@ -247,7 +249,7 @@ python scripts/verify_deployment.py http://127.0.0.1:8000
 app/       API, MCP server, services, rules, Genie (genie/), migrations
 web/       single-page client
 data/      supplied dataset, unmodified
-evals/     runners, cases, reports
+evals/     runners, cases, curated results
 tests/     pytest suite against a real server
 docs/      requirements, audits, evaluation, MCP client configs
 scripts/   external verification

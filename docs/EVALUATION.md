@@ -2,7 +2,35 @@
 
 Kinds of evidence are kept apart: **live model runs** (NVIDIA NIM), **deterministic tests** (no model), **mocked browser tests** (speech and weather APIs replaced) and **manual checks**. Rule-planner figures measure an offline program with no model.
 
-## Final correctness pass: Claude Haiku 5.5, medium effort (2026-12-24)
+## Release gate: targeted live check (2026-12-24)
+
+**This is a targeted regression by the author of the fixes, not an independent or fresh evaluation.** 24 conversations
+(`evals/release_gate.json`, run by `python -m evals.release_gate`) through the real app, Claude Haiku 5.5, medium.
+Each turn records parsed intent, tool calls, cart before and after, preview, confirmation state and orders.
+
+| Run | Code hash | Result |
+|---|---|---|
+| all 24 | `f454fd1ab4ae64b4` | 20/24, 119 model calls, no budget or consent failure |
+| the 4 that failed and 2 related, after two fixes | `a0c1ed2af7d3f629` | 6/6, 37 calls |
+
+The code hash covers `app/`, `web/` and `evals/`. The other 18 conversations were not repeated on the second hash; the
+change between them is two lines of the preview guard and the checker. The four first-run failures: two were the checker
+treating code-written replies as model text; one was a correct two-plate preview withheld after the model, unasked, tried
+to change the quantity; one was a preview withheld when the user took a substitute for a dish that does not exist for
+them.
+
+The statement that applies to the hold-outs below:
+
+> Three successive fresh holdouts were run against different application revisions. Their multi-turn results were 3/14,
+> 2/10 and 3/9 respectively. Because the code changed between runs, these results are not a single-version performance
+> measurement. The final streaming change has not yet received live-model evaluation.
+
+Since then the streaming change **has** been exercised live, only by the targeted check above: replies stream, and a turn
+that ends with a preview shows code-written text only. A dropped connection is covered by deterministic tests.
+
+No fresh hold-out has been run on the release-gate code.
+
+## Final correctness pass: Claude Haiku 5.5, medium effort (2026-12-24, earlier code)
 
 Evaluation only; production still uses NVIDIA NIM, which was not re-run. Scorer version 6, clock frozen at
 2026-01-15 13:00 IST. Each hold-out was written by a separate agent that could read `data/` (and, for 8 and 9, the
@@ -122,7 +150,7 @@ The other hold-out 6 failures are the model acting on a vague request instead of
 | `full_…200922Z` (above) | current, 342 of 378 conversations | 6: 28/33, 9/14 |
 
 Each hold-out was used to fix what it found, so each is now a regression set. Rescoring the first run with scorer version 6
-(Hinglish refusals) gives 248 of 271; the four that change are scoring only (`rescored_v6.json`). The earlier report of
+(Hinglish refusals) gives 248 of 271; the four that change are scoring only (a local `rescored_v6.json`). The earlier report of
 "244/271" counted the probe item; without it the same run is 243/270.
 
 ### Root causes in the first run
@@ -145,7 +173,7 @@ the app refused those calls before running them, so they were missing from the s
 
 ## First complete Haiku run, before the cart fixes (2026-12-23)
 
-Run `full_20261223T160538Z_6bf1af5653112579` under `evals/reports/claude_haiku_5_5_medium/`, on the current code,
+Run `full_20261223T160538Z_6bf1af5653112579` under `evals/results/claude_haiku/`, on the current code,
 through the Claude Code CLI (how: the last section). **These are Haiku figures, not Nemotron figures.** 271 of 271
 conversations completed, 1,002 model calls, all answered by `claude-haiku-5-5`, no provider or format errors.
 
@@ -467,7 +495,7 @@ python -m evals.claude_run full
 python -m evals.claude_run full --resume <run name printed at the start>
 ```
 
-Each finished conversation is saved at once under `evals/reports/claude_haiku_5_5_medium/<run>/`. A resume skips
+Each finished conversation is saved at once under `evals/reports/claude_haiku_5_5_medium/<run>/` (not in Git). A resume skips
 those and retries the ones the provider cut short; it refuses to mix results from changed code or cases. The run
 stops by itself at a usage limit, a sign-in or model problem, three conversations in a row that cannot complete, or
 when the 5-hour allowance reaches 90% or the weekly one 85%.

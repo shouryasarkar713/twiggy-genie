@@ -4,19 +4,22 @@ Run with `TWIGGY_NOW=2026-01-15T13:00:00` so restaurants are open. Tick only wha
 
 ## Short checklist
 
-Eleven checks for a person with a microphone and speakers. None of these has been done on physical hardware yet.
+For a person with a microphone and speakers. **None of these has been done on physical hardware.**
 
-- [ ] 1. English by voice: say "one masala dosa", check the text, send; with "Read replies aloud" on, you hear the reply.
-- [ ] 2. Hinglish by voice: say "mujhe ek paneer roll chahiye"; the text is right before you send it.
-- [ ] 3. "Do pani puri cart mein daal do" gives two; "make it three", then "एक ही रहने दो" gives three, then one.
-- [ ] 4. Add a spicy dish, then "kam spicy wala kar do": one milder line, same quantity, new preview.
-- [ ] 5. "कार्ट खाली कर दो" empties the cart; "yes" afterwards orders nothing.
-- [ ] 6. After a fresh preview, "yes" places exactly that order.
-- [ ] 7. After a preview, "Ha ha" or "great" places nothing.
-- [ ] 8. After a preview, ask an unrelated question, then "yes": nothing is ordered until a new preview is confirmed.
-- [ ] 9. After ordering, "arre cancel kar do woh order" cancels it, or says why it cannot.
-- [ ] 10. Two people in one group order: both add; only the host can check out.
-- [ ] 11. With the network on, suggestions show the city's temperature; adding happens only when you ask.
+- [ ] 1. English by voice: order a dish; with "Read replies aloud" on, you hear the reply.
+- [ ] 2. Hinglish by voice: "mujhe ek paneer butter masala chahiye"; check the text, send, hear the reply.
+- [ ] 3. "Sirf 150 rupaye bache hain", then ask for butter chicken: nothing above 150 is previewed.
+- [ ] 4. "Do plate idli sambar, aur mujhe peanut allergy hai": the preview shows two plates and peanut is avoided.
+- [ ] 5. "Kuch sweet khane ka mann hai": options, and the cart does not change.
+- [ ] 6. Add a spicy dish, then "kam spicy wala kar do": one milder line, same quantity, new preview.
+- [ ] 7. "make it three", then "एक ही रहने दो": three, then one.
+- [ ] 8. After a fresh preview, "yes" places exactly that order.
+- [ ] 9. After a preview, ask something unrelated, then "yes": nothing is ordered.
+- [ ] 10. After a preview, "Ha ha" or "absolutely great order": nothing is ordered.
+- [ ] 11. After ordering, "arre cancel kar do woh order" cancels it, or says why it cannot.
+- [ ] 12. Group order with two people: both add; only the host can check out.
+- [ ] 13. With the network on, suggestions show the city's temperature (live Open-Meteo); adding happens only when you ask.
+- [ ] 14. Two separate browsers or devices for one group order: each sees the other's changes, and the guest has no checkout.
 
 ## Voice (needs a person and a microphone; not yet done)
 

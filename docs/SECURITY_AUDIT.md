@@ -2,6 +2,59 @@
 
 Five review rounds attacked the running application. Each was done by a separate AI agent with a fresh context, given the requirements and code but not the implementer's conclusions. They are instances of the same model family as the implementer, so this is **not** a substitute for a human or third-party review.
 
+## Round 9 (release gate, 2026-12-24)
+
+Two further reviewers, each with fresh context and no earlier involvement: one for group orders, one for the offline
+planner (which then also reviewed that day's changes to the model path). Real app, synthetic users, temporary databases,
+scripted stand-in models. Neither opened `.env` or edited the project.
+
+### Offline planner and model path
+
+| Severity | Finding | State |
+|---|---|---|
+| High | "absolutely great order" and similar placed the order (both planners) | Fixed; re-checked |
+| High | offline: questions and "don't ..." cleared, removed or changed the cart | Fixed; re-checked |
+| High | a stated limit was dropped once a dish was named; many wordings set none | Fixed for every reported wording; re-checked |
+| High | offline: two dishes silently lost one, "one more" lowered the count, times read as quantities | Fixed; re-checked |
+| High | a food said to be deadly was added (both planners) | Fixed; re-checked |
+| High | with two live orders the wrong one could be cancelled | Fixed offline; re-checked |
+| High | a corrected number ("no, just one") was raised back to the first one by code | Fixed; re-checked |
+| Medium | statements and questions let a model add food | Fixed for reported wordings; re-checked |
+| Medium | "chole gives me a bad stomach" still adds chole; "yes" then orders it (shown in the preview) | **Accepted**: wording is not an allergy statement; save allergies on the profile |
+| Medium | "can you tell me if masala dosa is spicy" let a model add it | Fixed after the last check of it; covered by the question rule, **not re-checked** |
+| Low to Medium | with one vaguely named dish, a different dish in the right number passes the count guard (needs a model mistake; the preview shows it) | **Accepted** |
+| Low | when a call is refused, a model's "Added." can still reach the user | **Open** |
+| Low | "ok" counts as the second confirmation above 2000 | **Accepted** by design |
+
+Last check: no critical or high finding in the cases tested.
+
+### Group orders
+
+No critical, high or medium finding. Held: guests cannot act as host, touch others' lines, cross groups, replay or forge
+confirmation; eight parallel confirms make one order; tokens are not in the database or logs in clear; instructions in
+guest names changed nothing.
+
+| Severity | Finding | State |
+|---|---|---|
+| Low | participant tokens never expire; guests keep read access after the group expires or is placed | **Open** |
+| Low | a guest can keep invalidating the host's preview with changes that change nothing (host can remove them) | **Open** |
+| Low | leaving a shared dish can push another over their limit; checkout is then refused until changed | **Open** |
+| Low | names may contain commas, so one guest can look like two in lists | **Open** |
+| Note | older `/api/groups/{code}` endpoints are still mounted: anyone with the code reads member names and adds items (read in code, not probed) | **Open** |
+
+### Earlier open items
+
+| Item | Now |
+|---|---|
+| offline tool wording reaching users | fixed for the reported cases; re-checked |
+| "deadly chole makes me ill" | fixed; re-checked |
+| "pandrah" not read; "sham saat tak" read as seven | fixed; re-checked |
+| tool-call arguments shown in the trace | **open**, low |
+| guest reads after expiry | **open**, low (above) |
+| over-limit after a participant leaves | **open**, low (above); preview refuses it |
+| guest names reach model context | **open**, low; no permission changes from them |
+| malformed NVIDIA key in DEBUG logs; localhost `LLM_BASE_URL` receives the key | **open**, low; not re-tested in this round. Do not run with DEBUG logging |
+
 ## Round 8 (fresh reviewer, 2026-12-24)
 
 A new reviewer with no earlier involvement attacked the working tree in five passes, with synthetic data and a scripted

@@ -1,0 +1,14 @@
+{
+ "model": "claude-haiku-5-5",
+ "effort": "medium",
+ "code": {
+  "commit": "25776328ddc8893a02685584b473cf1d2e7ee97f",
+  "uncommitted_changes": true,
+  "source_sha256": "a0c1ed2af7d3f629"
+ },
+ "kind": "targeted regression, not a hold-out",
+ "conversations": 6,
+ "passed": 6,
+ "model_calls": 37,
+ "failures": {}
+}

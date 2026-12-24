@@ -59,11 +59,11 @@ Independent review results and open items: [SECURITY_AUDIT.md](SECURITY_AUDIT.md
 
 | Requirement | State | Evidence |
 |---|---|---|
-| "do pani puri" read as two; ambiguous numbers are asked about | met for tested wording; a misread case remains (h9 1115) | `tests/test_final_iteration.py` |
+| "do pani puri" read as two; ambiguous numbers are asked about; numbers stay with their dish | met for tested wording | `tests/test_final_iteration.py` |
 | Natural confirmations without permissive consent | met; laughter and praise never order | tests, independent review |
 | Hinglish cancellation | partial: listed forms work, others ask for "cancel my order" | tests, hold-outs 8 and 9 |
-| Per-order budget, not saved, ₹2,000 second yes kept | partial: some wordings set no limit | tests, h9 1110 |
-| No additions on vague requests | partial: some Hinglish and Hindi remarks still add to the cart | hold-outs |
+| Per-order budget, including "money left", not saved, ₹2,000 second yes kept | met for tested wording; other wordings can be missed | tests, release gate |
+| No additions on vague requests | met for tested wording | tests, release gate |
 | A complaint does not record another food's allergy | met for tested wording | tests, independent review |
-| Independent security review | done; no critical or high open | docs/SECURITY_AUDIT.md |
+| Independent security review, including group orders and the offline planner | done; no critical or high open in what was tested | docs/SECURITY_AUDIT.md |
 | Physical microphone and speaker | **not verified** | docs/MANUAL_TESTING.md |

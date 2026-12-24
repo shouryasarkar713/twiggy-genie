@@ -1,0 +1,10 @@
+{
+ "mode": "targeted",
+ "model": "claude-haiku-5-5",
+ "effort": "medium",
+ "code": {
+  "commit": "3f81e65 plus uncommitted changes",
+  "uncommitted_changes": null,
+  "source_sha256": "74ffa107918b7bc0"
+ }
+}

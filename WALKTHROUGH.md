@@ -1,6 +1,6 @@
 # Walkthrough
 
-Conversations below are real, from the 2026-12-23 runs with `nvidia/nemotron-3-ultra-550b-a55b` (`evals/reports/llm_r8_*.json`), shortened only where marked "...". Sections 5 and 8 say which fixes came after them.
+Conversations below are real, from the 2026-12-23 runs with `nvidia/nemotron-3-ultra-550b-a55b` (summaries: `evals/results/nvidia/llm_r8_*.md`), shortened only where marked "...". Sections 5 and 8 say which fixes came after them.
 
 ## 1. Why does the confirmation id live in backend code?
 
@@ -150,7 +150,7 @@ These need a person at the keyboard; [docs/MANUAL_TESTING.md](docs/MANUAL_TESTIN
 Plain cart instructions are carried out by code, not by the model (`app/genie/cart_commands.py`): set, add to, take from,
 remove a line, empty, and replace. The whole message has to be the instruction; anything more goes to the model, whose
 tool calls pass the same checks as before. Replies below are from a Claude Haiku 5.5 run on 2026-12-23
-(`evals/reports/claude_haiku_5_5_medium/targeted_2/`), shortened to the lines that matter.
+(`evals/results/claude_haiku/targeted_2/`), shortened to the lines that matter.
 
 | User | What happened |
 |---|---|
