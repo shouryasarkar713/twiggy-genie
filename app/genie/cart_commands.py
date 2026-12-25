@@ -24,7 +24,7 @@ _WALA = r"(?: (?:wala|wali|one|dish|option|version|alternative))?"
 _DO_IT = r"(?:kar do|kardo|kar dijiye|karo|de do|dedo|do|chahiye|dijiye)"
 _PLATE = r"(?: (?:plates?|portions?|pieces?))?"
 _KEEP = r"(?:rehne do|rehne dena|rakhna|rakho|rahe|rahne do|chahiye|kar do|kardo|karo|kar dijiye|kar dena)"
-_NAMED = r"(?P<item>(?!(?:it|that|this|them|just|only|sirf|bas|make|keep|add|one|ek|quantity) )[a-z]+(?: (?!(?:sirf|bas|only|just|ko|hi)\b)[a-z]+){0,3}?)"
+_NAMED = r"(?P<item>(?!(?:it|that|this|them|just|only|sirf|bas|make|keep|add|one|ek|quantity|wapas) )[a-z]+(?: (?!(?:sirf|bas|only|just|ko|hi)\b)[a-z]+){0,3}?)"
 
 _PATTERNS = [(kind, re.compile(p)) for kind, p in (
     ("clear", r"(?:please )?(?:empty|clear)(?: out)?(?: (?:my|the|this))?(?: whole| entire)? (?:cart|basket)"),
@@ -54,9 +54,11 @@ _PATTERNS = [(kind, re.compile(p)) for kind, p in (
     ("set", rf"(?:(?:lets|let's) )?(?:stay with|stick to|stick with|drop it back to|go back to|back to) {_N}{_PLATE}"),
     ("set", rf"{_N_HI}{_PLATE} hi (?:kaafi|bahut) (?:hai|hain|rahega|rahenge)"),
     ("set", rf"{_NAMED} (?:\d|do|teen|char|chaar|paanch) (?:nahi|nahin)(?: (?:yaar|bhai))? (?:, )?{_N_HI}{_PLATE} hi (?:kaafi|bahut) (?:hai|hain)"),
+    ("set", rf"(?:wapas )?{_N_HI} hi{_PLATE} (?:rakho|rakhna|rakh do|chahiye)"),
+    ("remove", rf"(?:and )?(?:the )?{_NAMED} can go(?: too)?"),
     ("set", rf"(?:scrap|drop|remove) the extra {_NAMED} (?:, )?(?:just|only|keep) (?:the )?(?P<n>one)"),
     ("dec", rf"(?:scrap|drop|remove) the extra {_NAMED}"),
-    ("change", r"(?:swap|replace|change|switch) (?:the |my )?(?P<item>[a-z]+(?: [a-z]+){0,3}?) (?:for|with) (?:a |an |some |the )?(?P<new>[a-z]+(?: [a-z]+){0,3})"),
+    ("change", r"(?:swap|replace|change|switch|trade) (?:the |my )?(?P<item>[a-z]+(?: [a-z]+){0,3}?) (?:for|with) (?:a |an |some |the )?(?P<new>[a-z]+(?: [a-z]+){0,3})"),
     ("change", r"(?P<item>[a-z]+(?: [a-z]+){0,3}?) (?:ki jagah|ke badle) (?P<new>[a-z]+(?: [a-z]+){0,3}?) (?:kar do|de do|daal do|laga do|chahiye)"),
     ("set", rf"(?:change|set|update) (?:the )?quantity(?: of (?:the )?(?P<of2>[a-z ]+?))? to {_N}"),
     ("set", rf"(?:bring|take) (?:{_T} )?(?:back )?(?:down|up) to {_N}"),
@@ -81,7 +83,7 @@ _PATTERNS = [(kind, re.compile(p)) for kind, p in (
 )]
 
 # "no, make it two" corrects; "no one more" refuses, so a bare no is only skipped before a comma
-_LEAD = re.compile(r"^(?:(?:(?:no|nah|nahi|fine|rehne do|rehne de|chhodo)(?: yaar| bhai)? , )|(?:(?:one|two|three|four|five|ek|do|teen|chaar|paanch|\d) (?:nahi|nahin)(?: yaar| bhai)? , )|(?:not (?:one|two|three|four|five|\d) , )|(?:(?:thoda|thora|actually|ok|okay|hey|please|pls|so|oh|nah(?= (?:scrap|remove|drop|delete)\b)|wait|sorry|yaar|bhai|haan|accha|achha|hmm|and|then|can you|could you|arre|arey) (?:, )?))+")
+_LEAD = re.compile(r"^(?:(?:(?:no|nah|nahi|fine|maaf (?:kijiye|karein|karo)|माफ (?:कीजिए|करें|करिए|कीजिये)|wapas|rehne do|rehne de|chhodo)(?: yaar| bhai)? , )|(?:(?:one|two|three|four|five|ek|do|teen|chaar|paanch|\d) (?:nahi|nahin)(?: yaar| bhai)? , )|(?:not (?:one|two|three|four|five|\d) , )|(?:(?:thoda|thora|actually|ok|okay|hey|please|pls|so|oh|nah(?= (?:scrap|remove|drop|delete)\b)|wait|sorry|yaar|bhai|haan|accha|achha|hmm|and|then|can you|could you|arre|arey) (?:, )?))+")
 _TAIL = re.compile(r"(?: (?:, )?(?:please|pls|now|instead|then|thanks|thank you|yaar|bhai|na|for me|altogether|completely|entirely|again|if (?:that|it) fits|"
                    r"(?:and |aur )?(?:show (?:me )?(?:the )?(?:bill|total)|(?:the )?bill (?:dikhao|dikha do|dikhaiye))))+$")
 _LEFT_ALONE = re.compile(r" , (?:and |but )?(?:the )?(?P<other>[a-z]+(?: [a-z]+){0,2}?)(?:'s| is) fine(?: as it is)?$")

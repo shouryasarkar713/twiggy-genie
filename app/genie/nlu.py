@@ -488,7 +488,8 @@ def _allergens(text: str) -> list[str]:
         found.append("fish")
     # "peanut chikki, can't have it": a health reason with no other food named is about the dish
     # ...but only if the complaint points at nothing else: in "dal makes me ill, i want peanut chikki" it is the dal
-    if not found and _HEALTH_CUE.search(text) and not _NO_ALLERGY.search(text) and not _other_subject(text):
+    if not found and _HEALTH_CUE.search(text) and not _NO_ALLERGY.search(text) and not _other_subject(text) \
+            and not re.search(r"\bthe allergy\b", text):  # "right, the allergy. a fish fry instead" names no new one
         for word in re.findall(r"[a-z]+", text):
             found += _known(word)
     return list(dict.fromkeys(found))
@@ -862,6 +863,9 @@ def parse(message: str) -> Parsed:
     # "300 se ek rupaya bhi upar nahi", "400 se zyada mat": the figure comes before the negation
     money = money or re.search(r"\b(\d{3,6})\s*(?:rs\.? |rupees |rupaye |rupaya )?se (?:(?:ek|1) (?:bhi )?(?:rupee|rupay[ae]|paisa) (?:bhi )?)?"
                                r"(?:upar|zyada|jyada|jada|adhik) (?:bilkul )?(?:nahi|nahin|mat|na)\b", text)
+    if not re.search(r"\b(?:no way|can'?t|cannot|won'?t|don'?t|do not|never|not)\b", text):
+        money = money or re.search(r"\b(?:stretch(?: it)? to|go up to|i meant) (?:rs\.? ?|₹ ?)?(\d{3,6})"
+                                   r"(?= ?(?:rs\b|rupees|rupaye)|\s*(?:$|[.,!;]))", text)
     left = None if re.match(r"(?:is|are|does|how|why|what)\b", text) else money_left(text)
     money = money or left
     if money and not not_the_speakers_own(message, text):
@@ -994,6 +998,8 @@ def confirms_shown(message: str, items: list) -> bool:
     match = _REFERS.fullmatch(_bare(message))
     if not match or not items:
         return False
+    if match["dish"] == "one":
+        return len(items) == 1 and (items[0][1] == 1 or bool(re.search(r"\bthat one\b", message.lower())))
     if match["dish"]:
         words = set(match["dish"].split()) - {"one", "my", "please"}
         if len(items) != 1 or not words or not words <= set(re.findall(r"[a-z]+", items[0][0].lower())):

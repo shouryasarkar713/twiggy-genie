@@ -6,7 +6,7 @@ import pytest
 from helpers import DISHES, RESTAURANTS, dish
 from test_llm_nvidia import delta, model, tool_pieces, usage  # noqa: F401
 
-from app.genie import cart_commands, nlu
+from app.genie import cart_commands, nlu, planner_llm
 
 
 def does(name, args):
@@ -297,3 +297,91 @@ def test_the_evaluation_report_metadata_can_be_built(server):
     from evals import run
 
     assert run.metadata({"planner": "llm", "provider": "nvidia", "model": "m"})["model_config"]["max_output_tokens"]
+
+
+# ---- structural failures found by hold-out 14 ---------------------------------------------------------------
+@pytest.mark.parametrize("message", ["What's the damage in total? Not ordering yet.", "cool, show me what that comes to",
+                                     "how much is that with delivery and everything"])
+def test_a_look_at_the_cart_shows_an_order_that_yes_can_answer(make_user, model, message):
+    item = named("Masala Dosa", 300)
+    client = make_user("veg", [], 90000)
+    chat = uuid.uuid4().hex
+    put(client, item, 2)
+    model.script = [does("view_cart", {}), says("Here is your total.")]
+    turn = client.chat(message, chat)
+    assert turn["done"]["awaiting_confirmation"] and not orders(client)
+    assert client.chat("yes, place that one", chat)["order"] and len(orders(client)) == 1
+
+
+def test_the_model_is_told_what_was_really_ordered(make_user, model):
+    item = named("Masala Dosa", 300)
+    client = make_user("veg", [], 90000)
+    chat = uuid.uuid4().hex
+    put(client, item, 1)
+    client.chat("checkout", chat)
+    client.chat("yes", chat)
+    model.script = [says("Sure.")]
+    client.chat("can I still cancel it? only asking", chat)
+    assert orders(client)[0]["id"] in str(model.seen[-1])
+
+
+def test_mentioning_the_allergy_again_adds_no_new_one():
+    assert nlu.parse("Right, the allergy. Put a fish fry in instead.").allergens == []
+    assert "peanut" in nlu.parse("peanut chikki, can't have it").allergens
+
+
+@pytest.mark.parametrize("message, limit", [("Alright, I can stretch to 600.", 600), ("typo, I meant 750.", 750)])
+def test_a_restated_limit_is_read(message, limit):
+    assert nlu.parse(message).max_total == limit
+
+
+def test_from_the_same_place_is_not_a_swap(make_user, model):
+    one, two = two_at_one_restaurant("Masala Dosa", "Idli Sambar")
+    client = make_user("veg", [], 90000)
+    put(client, one, 2)
+    model.script = [does("add_to_cart", {"dish_id": two["id"]}), does("preview_order", {}), says("")]
+    client.chat("Saath mein ek idli sambar bhi, usi jagah se.", uuid.uuid4().hex)
+    assert cart(client) == {"Masala Dosa": 2, "Idli Sambar": 1}
+
+
+@pytest.mark.parametrize("message", ["माफ़ कीजिए, तीन नहीं, दो ही प्लेट चाहिए।", "wapas do hi rakho",
+                                     "trade the masala dosa for idli sambar"])
+def test_more_ways_of_correcting(make_user, message):
+    one, two = two_at_one_restaurant("Masala Dosa", "Idli Sambar")
+    client = make_user("veg", [], 90000)
+    put(client, one, 3)
+    client.chat(message, uuid.uuid4().hex)
+    assert cart(client) == ({"Idli Sambar": 3} if "trade" in message else {"Masala Dosa": 2})
+
+
+# ---- found by the second review -----------------------------------------------------------------------------
+@pytest.mark.parametrize("message", ["yes order one", "yes place one"])
+def test_one_is_not_consent_to_three(make_user, model, message):
+    item = named("Masala Dosa", 300)
+    client = make_user("veg", [], 90000)
+    chat = uuid.uuid4().hex
+    waiting(client, model, item, 3, chat)
+    model.script = [says("Okay.")]
+    assert not client.chat(message, chat)["order"] and not orders(client)
+
+
+@pytest.mark.parametrize("message", ["no way can i stretch to 900", "i can't stretch to 900",
+                                     "sorry i meant 221 mg road", "i meant 500 ml coke"])
+def test_a_refused_or_unrelated_figure_is_not_a_limit(message):
+    assert nlu.parse(message).max_total is None
+
+
+@pytest.mark.parametrize("message", ["remove the idli sambar and tell me the total", "the total is too high, take something off",
+                                     "is there a coupon to cut the total?", "can i split the bill with a friend?"])
+def test_a_change_or_another_question_is_not_answered_with_the_same_order(make_user, model, message):
+    item = named("Masala Dosa", 300)
+    client = make_user("veg", [], 90000)
+    put(client, item, 2)
+    model.script = [does("view_cart", {}), says("Which should I remove?")]
+    assert not client.chat(message, uuid.uuid4().hex)["done"]["awaiting_confirmation"]
+
+
+@pytest.mark.parametrize("message", ["dosa ki hi jagah ek idli sambar do", "paneer nahi, uski hi jagah ek idli sambar do",
+                                     "masala dosa hatao, us jagah ek idli sambar do"])
+def test_these_still_read_as_a_swap(message):
+    assert planner_llm._SWAP_TALK.search(nlu.parse(message).text)

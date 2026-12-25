@@ -140,6 +140,13 @@ _ONLY_A_COUNT = re.compile(r"(?:(?:ok|okay|fine|alright|haan|so|then|no|nah)[ ,]
 _PREVIEW_HEADING = "Order preview from "
 
 
+_NOT_JUST_LOOKING = re.compile(r"\b(?:remove|delete|take|drop|add|make|change|swap|replace|reduce|increase|hata\w*|nikal\w*|kam|"
+                               r"badha\w*|daal\w*|coupons?|discounts?|split)\b|(?<!order )\b(?:karo|kar do|kardo)\b")
+
+
+_BILL_UNWANTED = re.compile(r"\b(?:don'?t|do not|never) (?:show|give|tell|send)\b|\b(?:says?|said|told)\b")
+
+
 def _covers(words: str, dish_name: str) -> bool:
     """"dosa" covers "Masala Dosa"; "idli sambar" covers "Idli Sambar"."""
     return set(words.split()) <= set(dish_name.lower().split())
@@ -160,7 +167,7 @@ _BARE_FOOD = re.compile(r"(?:(?:hmm|um+|uh+) )*(?:some )?(?:biryani|dosa|pizza|b
 _NOT_TAKING = re.compile(r"\b(?:no need to|don'?t|do not|never|without|not|rather than|no reason to)\b[^.;!?,]{0,30}?\b(?:remov|delet|drop|replac|swap|chang|clear|empt|cancel)\w*|"
                          r"\b(?:remove|delete|replace|hata\w*|swap|change|badal\w*)\b (?:mat|na|nahi|nahin)\b(?: kar\w*)?|\b(?:mat|nahi) (?:hata|badal)\w*")
 _ADDING = re.compile(r"\b(?:add|daalo|dalo|daal do|dal do|get me|send me|bhej do|dena|de do|chahiye|lagao|mangwa\w*|mangao)\b")
-_SWAP_TALK = re.compile(r"\b(?:replac\w*|swap\w*|instead|badal\w*|badle|jagah)\b")
+_SWAP_TALK = re.compile(r"\b(?:replac\w*|swap\w*|instead|badal\w*|badle|(?:iski|iske|uski|uske|ki|ke)(?: (?:hi|bhi))? jagah|(?:hata\w*|nikal\w*|remove)\b.*\buss? jagah)\b")
 _NEGATION = re.compile(r"\b(?:shouldn'?t|won'?t|can'?t|refuse|mana|don'?t|do not|never|without|nahi|nahin|mat|rather than|no need|no reason|instead of (?:removing|replacing))\b")
 # the message is about the order itself, so showing its preview again is an answer to it
 
@@ -245,6 +252,7 @@ class LLMPlanner:
             "cart_in_order_added": {"restaurant": cart["restaurant"] and cart["restaurant"]["name"], "items": items, "total": cart["total"]},
             "preview_waiting_for_yes": bool(self.state.get("pending")),
             "last_order_id": self.state.get("last_order_id"),
+            "orders_the_app_really_placed": [{k: o[k] for k in ("id", "status", "total")} for o in orders.history(self.user, 3)],
             "dishes_seen_earlier": self.state.get("seen", []),
             "local_time": pricing.now_local().strftime("%A %H:%M IST"),
         }
@@ -363,6 +371,10 @@ class LLMPlanner:
             # asked about the order: answer with the order itself, so that the next yes replies to something shown
             needs_preview = needs_preview or (not previewed and not changed and self.tools.preview is None and
                                               (self._asks_for_own_order() or _CONSENTING.match(self.parsed.text)))
+            if not (needs_preview or changed or previewed) and self.tools.preview is None and not self.state.get("pending"):
+                needs_preview = await self._showing_the_cart(message, reply)
+                if needs_preview and not unclear:
+                    await say("Your cart is unchanged.")
             if needs_preview and not unclear and (await self.tools.peek_cart())["items"]:
                 result = await self._preview()
                 if not result["ok"]:
@@ -532,6 +544,20 @@ class LLMPlanner:
             return True
         # a bare food word opening the chat; after options have been listed it is a choice
         return not self.state.get("history") and bool(_BARE_FOOD.fullmatch(text))
+
+    async def _showing_the_cart(self, message: str, reply: str) -> bool:
+        """Was this turn an answer about the cart as it stands? A preview places nothing; without one the user has
+        only the model's summary, and their yes would be to nothing."""
+        cart = await self.tools.peek_cart()
+        if not cart["items"] or any(not e["ok"] and e["name"] in _CHANGES for e in self.tools.ledger):
+            return False
+        text = self.parsed.text
+        if _NOT_JUST_LOOKING.search(text) or _BILL_UNWANTED.search(text):
+            return False
+        if (self.parsed.dishes or self.parsed.cuisine) and not re.search(r"\b(?:total|bill|cart|my order|the order)\b", text):
+            return False  # about a dish on a menu, not about the cart
+        return (any(e["ok"] and e["name"] == "view_cart" for e in self.tools.ledger)
+                or str(cart["total"]) in reply.replace(",", ""))
 
     def _about_the_order(self, message: str) -> bool:
         text = self.parsed.text
