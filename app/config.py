@@ -118,6 +118,8 @@ class Settings:
     # Left to the model by default. "none" is much faster on NIM's default model, but it then asks "shall I add it?"
     # instead of adding for requests like "a vegetarian dinner under 350" (docs/EVALUATION.md).
     llm_effort = property(lambda self: env("LLM_EFFORT"))
+    # reasoning shares this budget with the answer; NIM only, so other providers keep their own limit
+    nvidia_max_tokens = property(lambda self: int(env("NVIDIA_MAX_TOKENS", "16384")))
     llm_price_in = property(lambda self: env("LLM_PRICE_INPUT_PER_MTOK"))
     llm_price_out = property(lambda self: env("LLM_PRICE_OUTPUT_PER_MTOK"))
 

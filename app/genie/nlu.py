@@ -79,7 +79,7 @@ CATEGORIES = {
     "snack": ["Bhel Puri", "Pani Puri", "Vada Pav", "Dabeli", "Medu Vada", "Sprouts Chaat"],
 }
 MAIN_MEALS = ("lunch", "dinner", "meal", "khana", "food")
-_LIMIT_WORDS = (r"(?:under|below|within|less than|not? more than|cheaper than|at most|max(?:imum)?(?: of| is)?|"
+_LIMIT_WORDS = (r"(?:under|below|within|less than|not? more than|not a (?:single )?(?:rupee|paisa|penny) (?:over|above|more than)|never (?:more than|over|above)|cheaper than|at most|max(?:imum)?(?: of| is)?|"
                 r"limit(?: is| of)?|budget(?: is| of)?|(?:budget|limit|max(?:imum)?) for [a-z ]{0,25}?(?:is|of)|"
                 r"(?:want|wish|willing) to spend(?: is| only| at most| no more than)*|spend (?:at most|no more than|only)|(?:don'?t|do not|never) spend (?:more than|over|above)|ceiling(?: for [a-z ]{0,20}?)?(?: is| of)?|upto|up to)")
 _UNTRACKED_KNOWN = ("fish", "sesame", "mustard")
@@ -309,6 +309,7 @@ _BILL_REQUEST = re.compile(r"(?:\bshow(?: me)? (?:the |my )?(?:bill|total)|\blet
 
 def asks_for_own_order(text: str) -> bool:
     """The whole message is about seeing, timing or placing the user's own order. Used on normalised text."""
+    text = _NOT_YET_ORDERING.sub(" ", text).strip(" ,.")  # "total kitna hua? order abhi nahi karna"
     if _ABOUT_ORDER.fullmatch(_LEAD_IN_WORDS.sub("", text).strip(" ?.!,")):
         return True
     # a longer message ending in a request for the bill, unless it is refused or only reported
@@ -721,6 +722,8 @@ _PRICE_ASKED = re.compile(r"\b(?:tell|batao|bata|bataiye|check\w*|know|how much|
 
 
 def is_price_question(text: str) -> bool:
+    if asks_for_a_bill_of(text):  # "do plate medu vada, total batao" is the order
+        return False
     return bool(_PRICE_WORD.search(text) and _PRICE_ASKED.search(text)) \
         and not _PUT_IT_IN.search(_WANTS_WORDS_ONLY.sub(" ", re.sub(r"\b(?:tell|give|send) me\b|\b(?:want|need) to know\b", " ", text))) \
         and not re.search(r"\b(?:my|mera|meri) (?:cart|order)\b", text)
@@ -974,6 +977,33 @@ def is_yes(message: str) -> bool:
     return bool(_CONSENT.fullmatch(spoken)) and spoken not in {"order", "please order", "please please order"}
 
 
+_REFERS = re.compile(
+    r"(?:(?:ok|okay|alright|right|fine) )*(?:back to (?:the )?(?:food|order) )?"
+    r"(?P<yes>(?:(?:yes|yeah|yep|yup|ok|okay|sure|haan(?: ji)?|i'?m sure) )(?:(?:yes|yeah|ok|okay|sure|then|i'?m sure) )*)"
+    r"(?:go(?: ahead)?|go for it|do it|place|confirm|order|send)(?: (?:and )?(?:place|order|confirm))?(?: (?:it|that|this|the|my))?"
+    r"(?: (?P<dish>(?!order\b|with\b)[a-z]+(?: (?!order\b|with\b)[a-z]+){0,3}))?(?: order)?"
+    r"(?: (?:that )?(?:you )?(?:just )?(?:showed(?: me)?|shown(?: above)?|above))?"
+    r"(?: with (?:the )?(?P<n>\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten))?")
+
+
+def confirms_shown(message: str, items: list) -> bool:
+    """Consent that names what is on screen. `items` are (name, quantity) of the waiting preview: any dish or number
+    said must be in it, or it is not consent to it."""
+    if re.search(r"[?？؟]", message):
+        return False
+    match = _REFERS.fullmatch(_bare(message))
+    if not match or not items:
+        return False
+    if match["dish"]:
+        words = set(match["dish"].split()) - {"one", "my", "please"}
+        if len(items) != 1 or not words or not words <= set(re.findall(r"[a-z]+", items[0][0].lower())):
+            return False
+    if match["n"]:
+        said = int(match["n"]) if match["n"].isdigit() else NUMBER_WORDS[match["n"]]
+        return said == sum(q for _, q in items)
+    return True
+
+
 def is_no(message: str) -> bool:
     return _bare(message) in _NO
 
@@ -1045,7 +1075,7 @@ _PUT_IN = re.compile(r"\bput (?:it|that|this|one|them) (?:in|into|on) (?:my |the
 _ADD_TO_CART = re.compile(r"\b(?:put|add)\b[^.;!?,]{0,40}?\b(?:cart|basket)\b|\bcart (?:mein|me)\b[^.;!?,]{0,30}?\b(?:daal|dal|add|rakh)\w*|"
                           r"^(?:(?:please|ok|so) )*add\b")
 _NOT_YET_ORDERING = re.compile(r"\b(?:but |and )?(?:(?:don'?t|do not|not|without) (?:order\w*|plac\w*|check\w* ?out|buy\w*)(?: (?:it|that|yet|now|anything))*|"
-                               r"(?:abhi )?order (?:abhi )?(?:mat|na|nahi)(?: (?:karo|karna|kar))?)")
+                               r"(?:abhi )?order (?:abhi )?(?:mat|nahin|nahi|na)\b(?: (?:karo|karna|kar)\b)?)")
 
 
 _WANTS_BILL = re.compile(r"\b(?:bill|total)\b")
@@ -1063,6 +1093,25 @@ _A_LIMIT_PHRASE = re.compile(r"\bnot (?:a (?:single )?(?:rupee|paisa) (?:over|mo
 _YOU_CHOOSE = re.compile(r"\b(?:you|tum|aap) (?:choose|pick|decide)\b|\bkoi bhi (?:restaurant )?(?:chalega|de do)\b|\bany (?:restaurant|one|place)(?: is)? (?:fine|ok|okay)\b")
 
 
+# a bill asked for a stated number of something is the order itself; a price, a rate or "what would it come to" is not
+_SHOW_BILL = re.compile(r"\b(?:show(?: me)?|let me see|dikha\w*|batao|bataiye)\b[^.;!?]{0,30}\b(?:bill|total)\b|"
+                        r"\b(?:bill|total)\b[^.;!?]{0,12}\b(?:dikha\w*|batao|bataiye|show)\b|\b(?:and|aur|,) ?(?:the )?(?:total|bill)\b|"
+                        r"\bshow (?:me )?what it comes to\b")
+_A_NUMBER = re.compile(r"\b(?:\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|ek|teen|chaar|char|paanch|aath) "
+                       r"(?:plates?|portions?)\b|\b(?:\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|ek|do|teen|chaar|char|paanch|aath) "
+                       r"(?:\w+ ){0,2}?(?:dosa|biryani|roll|pav|idli|vada|bhature|curry|curries|fry|brownies?|jamun|paratha|thali|rice|puri|"
+                       r"chikki|dabeli|noodles|manchurian|custard|masala|makhani|bhaji|chaat|naan|upma|khichdi|salad|chicken|paneer)s?\b")
+_ASKS_PRICE = re.compile(r"\b(?:how much|price|cost|rate|keemat|kitn[aei]|check\w*|tell me|before i|whether)\b|\bka (?:total|bill)\b|"
+                         r"^(?:and |ok )?(?:the )?(?:total|bill) (?:for|of)\b|[?？]")
+
+
+def asks_for_a_bill_of(text: str) -> bool:
+    plain = _A_LIMIT_PHRASE.sub(" ", text)
+    return bool(_SHOW_BILL.search(text) and _A_NUMBER.search(text)) and not _ASKS_PRICE.search(plain) \
+        and not re.search(r"\b(?:don'?t|do not|not|nahi|nahin|mat|nothing|options?|menu|suggest|recommend|would|if|later|only looking|just looking|kya)\b|"
+                          r"\bbefore (?:i )?(?:add|decid)|\bfits? (?:in|into|within|my)\b|\b(?:in|within) my budget\b|^(?:can|could|will|does|do|is|are)\b", plain)
+
+
 def only_looking(message: str) -> bool:
     """The user wants to see, not to change the cart. An explicit "don't add" always wins; otherwise a request
     to add outranks words like "show"."""
@@ -1077,6 +1126,8 @@ def only_looking(message: str) -> bool:
         return False
     if _YOU_CHOOSE.search(text) and _WANTS_BILL.search(text) and not is_price_question(text) \
             and not _JUST_ASKING.search(_A_LIMIT_PHRASE.sub(" ", text)) and not re.search(r"[?？]", text):
+        return False
+    if asks_for_a_bill_of(text):
         return False
     put = _PUT_IN.search(text)
     if put and re.search(r"\b(?:whether|before|should|later)\b", text):  # weighing it up, not asking for it

@@ -128,6 +128,18 @@ def without_success_claims(text: str) -> str:
     return " ".join(s for s in kept if s.strip())
 
 
+_CONSENTING = re.compile(r"(?:(?:ok|okay|alright) ?,? )*(?:back to (?:the )?(?:food|order) ?[.,]? )?(?:yes|yeah|yep|haan)\b ?,? ?"
+                         r"(?:go ahead|place|confirm|order it)\b(?![^.]*\b(?:not|don'?t|but|add|another)\b)")
+
+
+_ONLY_A_COUNT = re.compile(r"(?:(?:ok|okay|fine|alright|haan|so|then|no|nah)[ ,]+)*(?:(?:just|only|sirf|bas)[ ,]+)?"
+                           r"(?P<n>\d{1,2}|one|two|three|four|five|six|ek|teen|chaar|paanch)"
+                           r"(?:[ ,]+(?:then|only|hi|is fine|is enough|please|will do|rehne do))*")
+
+
+_PREVIEW_HEADING = "Order preview from "
+
+
 def _covers(words: str, dish_name: str) -> bool:
     """"dosa" covers "Masala Dosa"; "idli sambar" covers "Idli Sambar"."""
     return set(words.split()) <= set(dish_name.lower().split())
@@ -200,7 +212,8 @@ def substitution(parsed: nlu.Parsed, dish_id: str) -> str | None:
                            (dish_id,)).fetchone()
     if not row:
         return None
-    if named_dish and nlu.base_name(row["name"]) not in parsed.dishes:
+    if named_dish and nlu.base_name(row["name"]) not in parsed.dishes \
+            and not re.search(rf"\b{re.escape(nlu.base_name(row['name']).lower())}(?:e?s)?\b", parsed.text):
         return f"the user asked for {parsed.dish_phrase}"
     if not named_dish and parsed.cuisine.lower() not in row["cuisine"].lower():
         return f"the user asked for {parsed.cuisine} food"
@@ -247,6 +260,7 @@ class LLMPlanner:
         self.changed_cart = False
         self.message_now = message
         self.refused_quantities: dict[str, int] = {}
+        self.not_found: dict[str, bool] = {}  # dish searched for -> still not found anywhere
         self._remember_quantity(message)
         history = self.state.setdefault("history", [])
         context = await self._context()
@@ -296,8 +310,8 @@ class LLMPlanner:
                 results = []
                 for call in calls:
                     key = (call.name, json.dumps(call.args, sort_keys=True))
-                    looking = call.name in ("search_restaurants", "get_menu")
-                    searches += looking
+                    looking = call.name in ("search_restaurants", "get_menu", "view_cart")
+                    searches += looking and call.name != "view_cart"
                     if looking and searches > MAX_SEARCHES:
                         result = {"ok": False, "error": {"code": "ENOUGH_SEARCHING", "message": "Stop searching. Answer the user now with what you already have, or say it is not available."}}
                     elif looking and key in done:
@@ -308,7 +322,11 @@ class LLMPlanner:
                         if len(self.tools.ledger) == attempted and not result.get("ok"):  # refused before it ran
                             self.tools.record(call.name, call.args or {}, result)
                             self._note_refused_quantity(call, result)
+                    if call.name == "search_restaurants" and result.get("ok") and (dish := str(call.args.get("dish_query") or "").strip().lower()):
+                        self.not_found[dish] = self.not_found.get(dish, True) and not result.get("restaurants")
                     done.add(key)
+                    if result.get("ok") and call.name in _CHANGES:
+                        done = {k for k in done if k[0] != "view_cart"}  # the cart changed: looking again is fine
                     if call.name in _CHANGES and not result.get("ok"):
                         error = result.get("error") or {}
                         if error.get("code") != "ALREADY_THERE":
@@ -329,7 +347,7 @@ class LLMPlanner:
                 await say("I could not finish that, so your cart is unchanged by the last step. Please try asking in a simpler way.")
             await stream.flush()
             # a preview made before the refusal must not stay confirmable either
-            unclear = await self._unmet_quantity() or await self._wrong_counts()
+            unclear = (await self._unmet_quantity() or await self._wrong_counts()) and bool((await self.tools.peek_cart())["items"])
             if unclear:
                 self.state["pending"], self.tools.preview = None, None
                 if _HOW_MANY_NOW not in reply:
@@ -343,7 +361,8 @@ class LLMPlanner:
                                                              and self._about_the_order(message)
                                                              and (asked_for_yes or "claim" in guard.removed))
             # asked about the order: answer with the order itself, so that the next yes replies to something shown
-            needs_preview = needs_preview or (not previewed and not changed and self.tools.preview is None and self._asks_for_own_order())
+            needs_preview = needs_preview or (not previewed and not changed and self.tools.preview is None and
+                                              (self._asks_for_own_order() or _CONSENTING.match(self.parsed.text)))
             if needs_preview and not unclear and (await self.tools.peek_cart())["items"]:
                 result = await self._preview()
                 if not result["ok"]:
@@ -368,6 +387,15 @@ class LLMPlanner:
             await say(f"{head}: {'; '.join(dict.fromkeys(refusals))}.")
             if not succeeded and self.tools.preview is None:
                 await self.emit({"type": "replace", "text": reply})
+        # A dish the user named that no search found must be said, not quietly dropped beside the ones that were.
+        missing = [d for d, nowhere in self.not_found.items() if nowhere and set(d.split()) <= set(re.findall(r"[a-z]+", self.parsed.text))
+                   and d not in reply.lower()]
+        if missing:
+            await say(f"I found no {' or '.join(missing)} within your limits, so none is included.")
+        # A preview is only ever written by code. A model that types one out from memory would ask for a yes to nothing.
+        if self.tools.preview is None and _PREVIEW_HEADING in "".join(from_model):
+            reply = "\n\n".join(written_by_code) or "I have not shown an order to confirm. Ask me to show your order."
+            await self.emit({"type": "replace", "text": reply})
         # Wording checks can be beaten, so code states the fact: whenever a reply talks about ordering and
         # nothing was ordered or cancelled, it says so itself. A preview printed below says it too.
         if self.tools.preview is None and not self.tools.events and (nlu.is_yes(message) or _ORDER_TALK.search(reply)):
@@ -553,14 +581,18 @@ class LLMPlanner:
         items = {d: n for d, n in parsed.quantities.items()
                  if not any(re.search(rf"\b{re.escape(d)}", c) for c in refused)}
         # a price question or a story asks for nothing
-        ordering = not re.search(r"[?？]", message) and not _PRICE.search(asked) \
-            and not nlu.only_looking(message)
+        ordering = not re.search(r"[?？]", message) and not _PRICE.search(asked) and not nlu.is_price_question(parsed.text)
         if not parsed.quantities and ordering and parsed.quantity and parsed.quantity > 1 and parsed.dish_phrase \
                 and not refused and not re.search(r"\b(?:and|aur|plus)\b", parsed.text):
             items = {parsed.dish_phrase: parsed.quantity}
+        recount = wanted and len(wanted.get("items", {})) == 1 and _ONLY_A_COUNT.fullmatch(nlu._bare(self.message_now))
         if ordering and items:
-            self.state["wanted"] = {"items": items, "turns": 2}
-        elif wanted and (parsed.quantity or (parsed.dishes and not any(_covers(d, x) for d in wanted.get("items", {})
+            self.state["wanted"] = {"items": items, "turns": 4}
+        elif recount:  # "ok just one then": the same dish, a new number
+            number = recount["n"]
+            self.state["wanted"] = {"items": {d: int(number) if number.isdigit() else nlu.NUMBER_WORDS[number] for d in wanted["items"]},
+                                    "turns": 4}
+        elif wanted and (parsed.quantity or (parsed.dishes and not parsed.quantities and not any(_covers(d, x) for d in wanted.get("items", {})
                                                                        for x in parsed.dishes)) or wanted["turns"] < 1):
             self.state.pop("wanted", None)  # it answers the next two messages at most
         elif wanted:

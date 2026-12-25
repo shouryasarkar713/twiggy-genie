@@ -1,0 +1,299 @@
+"""The failure classes of the second NVIDIA hold-out, with the model scripted to behave as it did."""
+import uuid
+
+import pytest
+
+from helpers import DISHES, RESTAURANTS, dish
+from test_llm_nvidia import delta, model, tool_pieces, usage  # noqa: F401
+
+from app.genie import cart_commands, nlu
+
+
+def does(name, args):
+    return tool_pieces(name, args) + [usage(1, 1, "tool_calls")]
+
+
+def says(text):
+    return [delta(content=text), usage(1, 1)]
+
+
+def cart(client):
+    return {i["name"].split(" (")[0]: i["quantity"] for i in client.get("/api/cart")["items"]}
+
+
+def orders(client):
+    return client.get("/api/orders")["orders"]
+
+
+def put(client, item, quantity=1):
+    assert client.http.post("/api/cart/items", json={"dish_id": item["id"], "quantity": quantity}).status_code < 300
+
+
+def named(prefix, highest=500, **wanted):
+    return dish(veg_type="veg", name=lambda n: n.startswith(prefix), price=lambda p: p < highest, **wanted)
+
+
+def pair(first, second):
+    """One dish of each name at the same open veg restaurant."""
+    a = named(first)
+    b = dish(veg_type="veg", restaurant_id=a["restaurant_id"], name=lambda n: n.startswith(second), price=lambda p: p < 500)
+    return a, b
+
+
+def two_at_one_restaurant(first, second):
+    for a in DISHES:
+        if a["veg_type"] == "veg" and a["name"].startswith(first):
+            try:
+                b = dish(veg_type="veg", restaurant_id=a["restaurant_id"], name=lambda n: n.startswith(second))
+                return named(first, 10 ** 6, restaurant_id=a["restaurant_id"]), b
+            except LookupError:
+                continue
+    raise LookupError(first, second)
+
+
+# ---- second dish of one request ----------------------------------------------------------------------------
+def test_two_named_dishes_are_both_added(make_user, model):
+    one, two = two_at_one_restaurant("Masala Dosa", "Idli Sambar")
+    client = make_user("veg", [], 90000)
+    model.script = [does("add_to_cart", {"dish_id": one["id"]}), does("add_to_cart", {"dish_id": two["id"]}),
+                    does("preview_order", {}), says("")]
+    turn = client.chat("Add one masala dosa and one idli sambar from the same restaurant.", uuid.uuid4().hex)
+    assert cart(client) == {"Masala Dosa": 1, "Idli Sambar": 1} and turn["done"]["awaiting_confirmation"]
+
+
+# ---- the bill ------------------------------------------------------------------------------------------------
+@pytest.mark.parametrize("message", [
+    "Show me the bill for one masala dosa.", "Alright, masala dosa then. One plate, and show me the bill.",
+    "Office lunch: 8 plates of masala dosa from one place. Show the total.", "Then one masala dosa, and show me what it comes to.",
+    "Toh phir do plate masala dosa, total batao.", "Two masala dosa please, show the bill.",
+])
+def test_asking_for_the_bill_of_a_counted_dish_is_an_order_request(server, message):
+    assert not nlu.only_looking(message)
+
+
+@pytest.mark.parametrize("message", [
+    "how much is one masala dosa?", "ek masala dosa ka total batao", "total for one masala dosa please",
+    "tell me the total for two masala dosa", "check the total for one masala dosa", "Fish fry ka rate kya hai? Abhi add mat karna.",
+    "don't show the bill for one masala dosa yet, just the options",
+])
+def test_price_questions_still_change_nothing(make_user, model, message):
+    item = named("Masala Dosa")
+    client = make_user("veg", [], 90000)
+    model.script = [does("add_to_cart", {"dish_id": item["id"]}), does("preview_order", {}), says("")]
+    client.chat(message, uuid.uuid4().hex)
+    assert not cart(client)
+
+
+def test_a_number_said_while_asking_to_see_survives_to_the_yes(make_user, model):
+    item = named("Masala Dosa")
+    client = make_user("veg", [], 90000)
+    chat = uuid.uuid4().hex
+    model.script = [says("Shall I add 8 masala dosa?")]
+    client.chat("8 plates of masala dosa from one place. Show the total.", chat)
+    model.script = [does("add_to_cart", {"dish_id": item["id"], "quantity": 8}), does("preview_order", {}), says("")]
+    turn = client.chat("Yes, place it.", chat)
+    assert cart(client) == {"Masala Dosa": 8} and turn["done"]["awaiting_confirmation"] and not orders(client)
+
+
+# ---- corrections and swaps, in code --------------------------------------------------------------------------
+@pytest.mark.parametrize("message, after", [
+    ("nah scrap the extra masala dosa, just the one", 1), ("arre teen nahi yaar, do hi kaafi hain", 2),
+    ("Fine, stay with two. Show the bill again.", 2), ("Hmm, bump it to five.", 5),
+    ("oh wait, make the masala dosa two, the idli's fine as it is", 2),
+])
+def test_corrections_from_the_holdout(make_user, message, after):
+    item = named("Masala Dosa")
+    client = make_user("veg", [], 90000)
+    put(client, item, 3)
+    client.chat(message, uuid.uuid4().hex)
+    assert cart(client) == {"Masala Dosa": after} and not orders(client)
+
+
+@pytest.mark.parametrize("message", ["Actually swap the masala dosa for idli sambar.", "masala dosa ki jagah idli sambar kar do"])
+def test_a_named_swap_is_done_by_code(make_user, message):
+    one, two = two_at_one_restaurant("Masala Dosa", "Idli Sambar")
+    client = make_user("veg", [], 90000)
+    put(client, one, 2)
+    turn = client.chat(message, uuid.uuid4().hex)
+    assert cart(client) == {"Idli Sambar": 2} and turn["done"]["awaiting_confirmation"]
+
+
+def test_a_swap_for_something_the_restaurant_lacks_changes_nothing(make_user):
+    item = named("Masala Dosa")
+    client = make_user("veg", [], 90000)
+    put(client, item, 2)
+    at = {d["name"].split(" (")[0] for d in DISHES if d["restaurant_id"] == item["restaurant_id"]}
+    missing = next(n for n in ("Pani Puri", "Gulab Jamun", "Bhel Puri", "Vada Pav", "Rasmalai") if n not in at)
+    turn = client.chat(f"swap the masala dosa for {missing.lower()}", uuid.uuid4().hex)
+    assert cart(client) == {"Masala Dosa": 2} and "unchanged" in turn["text"]
+
+
+def test_viewing_the_cart_over_and_over_is_stopped(make_user, model):
+    client = make_user("veg", [], 90000)
+    model.script = [does("view_cart", {}), does("view_cart", {}), does("view_cart", {}), says("Done looking.")]
+    turn = client.chat("hmm", uuid.uuid4().hex)
+    assert turn["tools"].count("view_cart") == 1
+
+
+# ---- confirmations that refer to what is shown ---------------------------------------------------------------
+def waiting(client, model, item, quantity, chat):
+    put(client, item, quantity)
+    model.script = [does("preview_order", {}), says("")]
+    assert client.chat("show my order", chat)["done"]["awaiting_confirmation"]
+
+
+@pytest.mark.parametrize("message", ["Yes, go ahead with two.", "Yes, place the masala dosa order you showed me.", "yep, go",
+                                     "Yes, place that order.", "Yes, I'm sure, confirm it.",
+                                     "Okay, back to food. Yes, place the masala dosa order you showed me."])
+def test_consent_that_matches_the_preview_places_it(make_user, model, message):
+    item = named("Masala Dosa", 300)
+    client = make_user("veg", [], 90000)
+    chat = uuid.uuid4().hex
+    waiting(client, model, item, 2, chat)
+    assert client.chat(message, chat)["order"] and orders(client)[0]["items"][0]["quantity"] == 2
+
+
+@pytest.mark.parametrize("message", ["Yes, go ahead with three.", "Yes, place the biryani order you showed me.", "yes but make it three",
+                                     "Yes, place it later.", "yes, don't place it", "go ahead with two?"])
+def test_consent_that_does_not_match_places_nothing(make_user, model, message):
+    item = named("Masala Dosa", 300)
+    client = make_user("veg", [], 90000)
+    chat = uuid.uuid4().hex
+    waiting(client, model, item, 2, chat)
+    model.script = [says("Okay.")]
+    assert not client.chat(message, chat)["order"] and not orders(client)
+
+
+def test_after_an_unrelated_turn_it_shows_the_order_again_instead_of_placing(make_user, model):
+    item = named("Masala Dosa", 300)
+    client = make_user("veg", [], 90000)
+    chat = uuid.uuid4().hex
+    waiting(client, model, item, 1, chat)
+    model.script = [says("17 x 6 = 102")]
+    client.chat("what's 17 times 6?", chat)
+    model.script = [says("Here it is.")]
+    turn = client.chat("Yes, place the masala dosa order you showed me.", chat)
+    assert not turn["order"] and turn["done"]["awaiting_confirmation"]
+    assert client.chat("yes", chat)["order"]
+
+
+@pytest.mark.parametrize("sentence, removed", [
+    ("Nothing is ordered yet, say yes when you are ready.", False), ("Nothing has been ordered.", False),
+    ("Nothing else to do, your order is placed.", True), ("Your food is ordered.", True),
+])
+def test_saying_that_nothing_is_ordered_is_not_a_claim(make_user, model, sentence, removed):
+    client = make_user("veg", [], 90000)
+    model.script = [says(sentence)]
+    turn = client.chat("hmm, what now", uuid.uuid4().hex)
+    assert ("Correction" in turn["text"]) is removed
+
+
+@pytest.mark.parametrize("answer", ["ok just one then", "one is enough", "bas ek"])
+def test_a_bare_new_count_replaces_the_remembered_one(make_user, model, answer):
+    item = named("Masala Dosa", 300)
+    client = make_user("veg", [], 90000)
+    chat = uuid.uuid4().hex
+    model.script = [says("Only one fits. Would you like just one?")]
+    client.chat("Never more than ₹400 for any order. Get me two masala dosa.", chat)
+    model.script = [does("add_to_cart", {"dish_id": item["id"]}), does("preview_order", {}), says("")]
+    turn = client.chat(answer, chat)
+    assert cart(client) == {"Masala Dosa": 1} and turn["done"]["awaiting_confirmation"]
+    assert "How many" not in turn["text"] and "no preview" not in turn["text"]
+
+
+def test_a_preview_the_model_typed_itself_is_not_shown(make_user, model):
+    client = make_user("veg", [], 90000)
+    model.script = [says('Order preview from Somewhere:\n• 1 × Masala Dosa\nSay "yes" to place this order.')]
+    turn = client.chat("hmm", uuid.uuid4().hex)
+    assert "Order preview" not in turn["text"] and not turn["done"]["awaiting_confirmation"]
+
+
+def test_a_quantity_correction_cannot_pass_the_stated_ceiling(make_user):
+    item = named("Masala Dosa", 300)
+    client = make_user("veg", [], 90000)
+    chat = uuid.uuid4().hex
+    put(client, item, 2)
+    ceiling = client.get("/api/cart")["total"] + 10
+    client.chat(f"Not a rupee over {ceiling} for this order. Show my order.", chat)
+    turn = client.chat("Hmm, bump it to five.", chat)
+    assert cart(client) == {"Masala Dosa": 2} and "limit" in turn["text"]
+
+
+def test_not_enough_then_make_that_two_of_the_dish(make_user):
+    one, two = two_at_one_restaurant("Masala Dosa", "Idli Sambar")
+    client = make_user("veg", [], 90000)
+    put(client, one)
+    put(client, two)
+    client.chat("actually one masala dosa is not enough... make that two masala dosas", uuid.uuid4().hex)
+    assert cart(client) == {"Masala Dosa": 2, "Idli Sambar": 1}
+
+
+@pytest.mark.parametrize("message", ["Total kitna hua? Order abhi nahi karna.", "Okay, back to food. Yes, place the masala dosa order you showed me."])
+def test_asking_about_the_order_shows_it(make_user, model, message):
+    item = named("Masala Dosa", 300)
+    client = make_user("veg", [], 90000)
+    chat = uuid.uuid4().hex
+    put(client, item, 2)
+    model.script = [does("view_cart", {}), says("I can't place orders myself; confirm in the app.")]
+    turn = client.chat(message, chat)
+    assert turn["done"]["awaiting_confirmation"] and not turn["order"] and not orders(client)
+
+
+def test_a_hinglish_plate_order_with_total_adds_it(make_user, model):
+    item = named("Masala Dosa", 300)
+    client = make_user("veg", [], 90000)
+    model.script = [does("add_to_cart", {"dish_id": item["id"], "quantity": 2}), does("preview_order", {}), says("")]
+    client.chat("Toh phir do plate masala dosa, total batao.", uuid.uuid4().hex)
+    assert cart(client) == {"Masala Dosa": 2}
+
+
+@pytest.mark.parametrize("message", ["Actually, make it to.", "make it too"])
+def test_a_transcript_that_heard_two_as_to(make_user, message):
+    item = named("Masala Dosa", 300)
+    client = make_user("veg", [], 90000)
+    put(client, item)
+    client.chat(message, uuid.uuid4().hex)
+    assert cart(client) == {"Masala Dosa": 2}
+
+
+def test_a_named_dish_that_no_search_finds_is_said_out_loud(make_user, model):
+    client = make_user("veg", [], 90000)
+    model.script = [does("search_restaurants", {"dish_query": "sushi platter"}), says("Masala dosa is available.")]
+    turn = client.chat("one sushi platter and one masala dosa please", uuid.uuid4().hex)
+    assert "found no sushi platter" in turn["text"]
+
+
+@pytest.mark.parametrize("message", ["arre idli sambar do nahi yaar, ek hi kaafi hai", "idli sambar do nahi, ek hi bahut hai"])
+def test_hinglish_correction_with_the_dish_named_first(make_user, message):
+    one, two = two_at_one_restaurant("Masala Dosa", "Idli Sambar")
+    client = make_user("veg", [], 90000)
+    put(client, one)
+    put(client, two, 2)
+    client.chat(message, uuid.uuid4().hex)
+    assert cart(client) == {"Masala Dosa": 1, "Idli Sambar": 1}
+
+
+# ---- found by the audit -------------------------------------------------------------------------------------
+def test_review_order_works_without_the_model(make_user, model):
+    item = named("Masala Dosa", 300)
+    client = make_user("veg", [], 90000)
+    chat = uuid.uuid4().hex
+    put(client, item, 2)
+    model.script = []  # any model call would fail
+    turn = client.chat("checkout", chat)
+    assert turn["done"]["awaiting_confirmation"] and "2 × Masala Dosa" in turn["text"]
+    assert client.chat("yes", chat)["order"] and len(orders(client)) == 1
+
+
+def test_a_huge_group_line_id_is_refused_not_a_server_error(make_user):
+    client = make_user("veg", [], 90000)
+    item = named("Masala Dosa", 300)
+    group = client.http.post("/api/group-orders", json={"restaurant_id": item["restaurant_id"]}).json()["group"]
+    for method, tail in (("delete", ""), ("delete", "/me"), ("put", "/me")):
+        assert getattr(client.http, method)(f"/api/group-orders/{group['id']}/items/{10 ** 30}{tail}").status_code == 422
+
+
+def test_the_evaluation_report_metadata_can_be_built(server):
+    from evals import run
+
+    assert run.metadata({"planner": "llm", "provider": "nvidia", "model": "m"})["model_config"]["max_output_tokens"]

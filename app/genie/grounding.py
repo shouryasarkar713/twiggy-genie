@@ -51,7 +51,7 @@ _CANCELLED_BY_ME = re.compile(r"\brefund (?:has been|is being|was) (?:initiated|
 _CANCELLED_STATE = re.compile(r"\border\b[^.?!]{0,40}?\b(?:has been|is|was|'s)(?: now)? cancell?ed\b|\b(?:cancelled|canceled) (?:your |the )?order\b|"
                               r"\border cancel(?:led)? (?:ho|kar) (?:gaya|diya)\b|ऑर्डर (?:रद्द|कैंसल) हो", re.I)
 # A claim is excused only by what comes before it ("once you say yes, your order is placed") or a condition right after it.
-_HEDGE_BEFORE = re.compile(r"\b(?:not|never|once|after|when|if|before|until|unless|to be|to get|nahi|would|should|whether|want)\b|n't|\bno\b(?!\s*,| (?:problem|worries|need))", re.I)
+_HEDGE_BEFORE = re.compile(r"\b(?:not|never|once|after|when|if|before|until|unless|to be|to get|nahi|would|should|whether|want)\b|n't|\bno\b(?!\s*,| (?:problem|worries|need))|\bnothing(?: has| had)?(?: been)?\s*$", re.I)
 _CONDITION = re.compile(r"\b(?:yes|confirm\w*|say|reply|tap)\b", re.I)
 _HEDGE_AFTER = re.compile(r"^\W*(?:\w+\W+){0,2}?(?:once|after|when|if|as soon as|only)\b", re.I)
 CLOSED_CLAIM = re.compile(

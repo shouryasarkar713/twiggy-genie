@@ -426,11 +426,12 @@ def categorise(failures: list[str]) -> list[str]:
 
 
 def metadata(status: dict) -> dict:
+    from app.config import settings
     llm = status["planner"] == "llm"
     return {
         "eval_version": EVAL_VERSION, "planner": status["planner"], "provider": status.get("provider"), "model": status.get("model"),
         "adapter": "app/genie/llm.py (the production adapter)" if status.get("provider") != "claude_cli" else "evals/claude_cli.py",
-        "model_config": {"effort": os.environ.get("LLM_EFFORT") or "provider default", "max_tool_rounds": 10, "max_output_tokens": 4096,
+        "model_config": {"effort": os.environ.get("LLM_EFFORT") or "provider default", "max_tool_rounds": 10, "max_output_tokens": settings.nvidia_max_tokens if settings.llm_provider == "nvidia" else 4096,
                          "extra_body": os.environ.get("LLM_EXTRA_BODY") or None,
                          "temperature": os.environ.get("LLM_TEMPERATURE") or ("0.1" if status.get("provider") == "nvidia" else "provider default"),
                          "custom_base_url": bool(os.environ.get("LLM_BASE_URL"))} if llm else None,

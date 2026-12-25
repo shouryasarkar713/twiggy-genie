@@ -49,7 +49,15 @@ _PATTERNS = [(kind, re.compile(p)) for kind, p in (
     ("set", rf"(?:make|keep) (?:it|that|this|them)(?: at| to)? (?:(?:just|only) )?(?:a )?{_N}{_PLATE}(?: only)?"),
     ("set", rf"(?:(?:only|just) )?(?:a )?{_N} (?:plate|portion|piece)s?"),
     ("dec_unknown", r"(?:quantity|matra) kam (?:kar do|karo|kardo)|(?:reduce|decrease|lower) (?:the )?quantity"),
-    ("set", rf"(?:make|set|change|keep) {_T} (?:to )?{_N}(?: (?:plates?|portions?|of them))?"),
+    ("set", rf"(?:make|set|change|keep|bump|push) {_T} (?:up )?(?:to )?{_N}(?: (?:plates?|portions?|of them))?"),
+    ("set", rf"make (?:it|that|them) {_N} (?P<item>[a-z]+(?: [a-z]+){{0,2}})"),
+    ("set", rf"(?:(?:lets|let's) )?(?:stay with|stick to|stick with|drop it back to|go back to|back to) {_N}{_PLATE}"),
+    ("set", rf"{_N_HI}{_PLATE} hi (?:kaafi|bahut) (?:hai|hain|rahega|rahenge)"),
+    ("set", rf"{_NAMED} (?:\d|do|teen|char|chaar|paanch) (?:nahi|nahin)(?: (?:yaar|bhai))? (?:, )?{_N_HI}{_PLATE} hi (?:kaafi|bahut) (?:hai|hain)"),
+    ("set", rf"(?:scrap|drop|remove) the extra {_NAMED} (?:, )?(?:just|only|keep) (?:the )?(?P<n>one)"),
+    ("dec", rf"(?:scrap|drop|remove) the extra {_NAMED}"),
+    ("change", r"(?:swap|replace|change|switch) (?:the |my )?(?P<item>[a-z]+(?: [a-z]+){0,3}?) (?:for|with) (?:a |an |some |the )?(?P<new>[a-z]+(?: [a-z]+){0,3})"),
+    ("change", r"(?P<item>[a-z]+(?: [a-z]+){0,3}?) (?:ki jagah|ke badle) (?P<new>[a-z]+(?: [a-z]+){0,3}?) (?:kar do|de do|daal do|laga do|chahiye)"),
     ("set", rf"(?:change|set|update) (?:the )?quantity(?: of (?:the )?(?P<of2>[a-z ]+?))? to {_N}"),
     ("set", rf"(?:bring|take) (?:{_T} )?(?:back )?(?:down|up) to {_N}"),
     ("set", rf"(?:reduce|decrease|increase|lower|raise) (?:{_T} )?to {_N}"),
@@ -73,11 +81,15 @@ _PATTERNS = [(kind, re.compile(p)) for kind, p in (
 )]
 
 # "no, make it two" corrects; "no one more" refuses, so a bare no is only skipped before a comma
-_LEAD = re.compile(r"^(?:(?:(?:no|nahi|rehne do|rehne de|chhodo)(?: yaar| bhai)? , )|(?:(?:thoda|thora|actually|ok|okay|hey|please|pls|so|wait|sorry|yaar|bhai|haan|accha|achha|hmm|and|then|can you|could you|arre|arey) (?:, )?))+")
-_TAIL = re.compile(r"(?: (?:, )?(?:please|pls|now|instead|then|thanks|thank you|yaar|bhai|na|for me|altogether|completely|entirely|"
+_LEAD = re.compile(r"^(?:(?:(?:no|nah|nahi|fine|rehne do|rehne de|chhodo)(?: yaar| bhai)? , )|(?:(?:one|two|three|four|five|ek|do|teen|chaar|paanch|\d) (?:nahi|nahin)(?: yaar| bhai)? , )|(?:not (?:one|two|three|four|five|\d) , )|(?:(?:thoda|thora|actually|ok|okay|hey|please|pls|so|oh|nah(?= (?:scrap|remove|drop|delete)\b)|wait|sorry|yaar|bhai|haan|accha|achha|hmm|and|then|can you|could you|arre|arey) (?:, )?))+")
+_TAIL = re.compile(r"(?: (?:, )?(?:please|pls|now|instead|then|thanks|thank you|yaar|bhai|na|for me|altogether|completely|entirely|again|if (?:that|it) fits|"
                    r"(?:and |aur )?(?:show (?:me )?(?:the )?(?:bill|total)|(?:the )?bill (?:dikhao|dikha do|dikhaiye))))+$")
+_LEFT_ALONE = re.compile(r" , (?:and |but )?(?:the )?(?P<other>[a-z]+(?: [a-z]+){0,2}?)(?:'s| is) fine(?: as it is)?$")
+_EXTRA = re.compile(r"(?:scrap|drop|remove) the extra (?P<what>[a-z]+(?: (?!(?:just|only|keep)\b)[a-z]+){0,3})")
+# "the extra dosa" is one dosa too many; "the extra sambar" or "cheese" is a side, not a portion of the dish
+_PORTIONS = frozenset("dosa rice biryani naan paratha roll vada noodles manchurian pav idli bhature thali brownie jamun".split())
 # a remark that explains the instruction which follows it
-_REASON = re.compile(r"^(?:(?:no )*(?:(?:that'?s|[a-z0-9]+ (?:is|are)) )?(?:way )?too (?:many|much|spicy|hot) (?:, )?|"
+_REASON = re.compile(r"^(?:(?:just )?(?:one|1|ek) [a-z ]{1,30}?(?:is|are) not enough (?:, )?|(?:no )*(?:(?:that'?s|[a-z0-9]+ (?:is|are)) )?(?:way )?too (?:many|much|spicy|hot) (?:, )?|"
                      r"(?:that|it|this)(?:'ll| will) burn (?:my|the) (?:mouth|tongue) (?:, )?|"
                      r"(?:[a-z0-9]+ )?(?:bahut )?(?:zyada|jyada) (?:ho (?:jayenge|jaenge|jayega|jaega|rahe hain)|hai|hain|hote hain) (?:, )?)")
 _FILLER_WORDS = frozenset("the a of dish one".split())
@@ -91,6 +103,14 @@ class Command:
     target: str | None = None      # words naming a line; None means "it"
     attr: str | None = None        # milder | cheaper, for replace
     last: bool = False
+    new: str | None = None         # the dish asked for instead, for change
+    was: int | None = None         # the number being corrected ("teen nahi"), which says which line is meant
+
+
+def _is_dish(words: str | None) -> bool:
+    """Every word belongs to some dish name, and at least one dish has them all."""
+    wanted = _words(words or "")
+    return bool(wanted) and any(wanted <= _words(n) | {"veg"} for n in nlu.dish_vocabulary())
 
 
 def _clean(message: str) -> str:
@@ -130,10 +150,20 @@ def parts_of(message: str) -> list[Command]:
     return commands
 
 
+_CORRECTED = re.compile(r"\bnot (?P<a>\d{1,2}|one|two|three|four|five)\b|\b(?P<b>\d{1,2}|one|two|three|four|five|ek|do|teen|chaar|paanch) (?:nahi|nahin)\b")
+
+
 def parse(message: str) -> Command | None:
     if re.search(r"[?？؟]", message):
         return None
     text = _after_a_remark(_clean(message))
+    if (aside := _LEFT_ALONE.search(text)) and not re.search(r"\b(?:no|not|wait|actually|says?|said)\b", aside["other"]) \
+            and not _words(aside["other"]) & _words(text[:aside.start()]):
+        text = text[:aside.start()]
+    if (extra := _EXTRA.match(text)) and extra["what"].rstrip("s") not in _PORTIONS | {w.rstrip("s") for w in _PORTIONS} \
+            and extra["what"].rstrip("s") not in {n.lower() for n in nlu.dish_vocabulary()}:
+        return None
+    text = re.sub(r"^((?:make|keep) (?:it|that)) (?:to|too)$", r"\1 two", text)  # speech-to-text for "two"
     for kind, pattern in _PATTERNS:
         if not (match := pattern.fullmatch(text)):
             continue
@@ -150,7 +180,13 @@ def parse(message: str) -> Command | None:
         target = groups.get("item") or groups.get("of") or groups.get("of2")
         if target in ("quantity", "it", "that", "this", "last"):
             target = None
-        return Command(kind, n, target, attr, bool(groups.get("last")))
+        new = groups.get("new")
+        if kind == "change" and (new in ("something", "something else") or not _is_dish(new)):
+            continue  # "swap it for something milder", or words that name no dish
+        old = _CORRECTED.search(nlu.normalise(message))
+        was = old and (old["a"] or old["b"])
+        was = None if not was else int(was) if was.isdigit() else _NUMBERS.get(was)
+        return Command(kind, n, target, attr, bool(groups.get("last")), new, was)
     return None
 
 
@@ -281,6 +317,8 @@ async def execute(command: Command, tools, state: dict, user: dict, preview_text
             return None
     else:
         matches = [items[-1]] if command.last else items
+        if len(matches) > 1 and command.was and len(corrected := [i for i in items if i["quantity"] == command.was]) == 1:
+            matches = corrected
     if len(matches) > 1:
         state["cart_question"] = {"command": vars(command), "options": [i["name"] for i in matches]}
         return f"Which one do you mean?\n{_numbered([i['name'] for i in matches])}\nYour cart is unchanged."
@@ -288,6 +326,8 @@ async def execute(command: Command, tools, state: dict, user: dict, preview_text
 
     if command.kind == "replace":
         return await _replace(command, tools, state, user, cart, line, preview_text)
+    if command.kind == "change":
+        return await _change(command, tools, state, user, cart, line, preview_text)
     if command.kind == "dec_unknown":
         return f"How many {line['name']} should there be? You have {line['quantity']} now. Your cart is unchanged."
     quantity = {"set": command.n, "remove": 0, "inc": line["quantity"] + (command.n or 1),
@@ -295,6 +335,12 @@ async def execute(command: Command, tools, state: dict, user: dict, preview_text
     if command.kind == "dec" and quantity <= 0:
         return (f"You have {line['quantity']} × {line['name']}. Say \"remove it\" to take it out, or tell me how many "
                 "to keep. Your cart is unchanged.")
+    ceiling = tools.limit("max_total")
+    after = [(i["unit_price"], quantity if i is line else i["quantity"]) for i in items]
+    if ceiling and quantity > line["quantity"] and (total := _total(cart, after)) > ceiling:
+        state["pending"] = None  # they asked for something else, so a bare yes must not place the old preview
+        return (f"{quantity} × {line['name']} would make the total ₹{total}, above your limit of ₹{ceiling}. "
+                "Your cart is unchanged.")
     if quantity == line["quantity"]:
         return f"Your cart already has {quantity} × {line['name']}.\n{await _show(tools, state, preview_text)}".rstrip()
     result = await tools.call("update_cart_item", dish_id=line["dish_id"], quantity=quantity)
@@ -370,6 +416,20 @@ async def _replace(command: Command, tools, state: dict, user: dict, cart: dict,
         listing = _numbered([f"{d['name']} (₹{d['price']}, spice {d['spice_level']}/5)" for d in offered])
         return f"Which should replace {line['name']}?\n{listing}\nYour cart is unchanged."
     return await swap(tools, state, line, related[0]["id"], preview_text)
+
+
+async def _change(command: Command, tools, state: dict, user: dict, cart: dict, line: dict, preview_text) -> str:
+    """"swap the noodles for veg manchurian": the named dish, from the same restaurant, in the same number."""
+    menu = await tools.call("get_menu", restaurant_id=cart["restaurant"]["id"], only_safe=True)
+    if not menu["ok"]:
+        return f"I did not change your cart. {menu['error']['message']}"
+    wanted = _words(command.new)
+    found = [d for d in menu["dishes"] if d["safe_for_you"] and wanted <= _words(d["name"]) | {"veg"} and d["id"] != line["dish_id"]]
+    if not found:
+        return (f"{cart['restaurant']['name']} has no {command.new} that is safe for you. Your cart is unchanged. "
+                "Say which dish to take instead.")
+    best = min(found, key=lambda d: (len(_words(d["name"]) - wanted), d["price"]))
+    return await swap(tools, state, line, best["id"], preview_text)
 
 
 async def swap(tools, state: dict, line: dict, new_id: str, preview_text) -> str:

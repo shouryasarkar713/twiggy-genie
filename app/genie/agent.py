@@ -164,7 +164,7 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
                 async with mcp_tools.connect(user["id"], state, emit, message) as tools:
                     if state["pending"] and state["pending"].get("reconfirmation_id") and nlu._bare(message) in _TOO_LIGHT:
                         planner, reply = "code", "This is a large order, so I need a clear answer: say \"yes\" to place it, or \"no\"."
-                    elif state["pending"] and nlu.is_yes(message):
+                    elif state["pending"] and (nlu.is_yes(message) or nlu.confirms_shown(message, state["pending"].get("items") or [])):
                         planner, reply = "code", await _confirm(tools, state)
                     elif state["pending"] and nlu.is_no(message):
                         state["pending"] = None
@@ -174,6 +174,16 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
                         state["pending"] = None
                         planner, reply = "code", ("Okay, I will not place it. Your cart is still there. If you meant an order "
                                                   "you placed earlier, say \"cancel my order\" again.")
+                    elif message.strip().lower() == "checkout":  # the cart's "Review order" button
+                        planner, state["pending"] = "code", None
+                        # the user asked to see this cart: the default budget is noted, a stated limit still applies
+                        result = await tools.call("preview_order", accept_over_budget=True)
+                        if result["ok"]:
+                            reply = preview_text(result["preview"])
+                            if result["preview"]["cart"]["total"] > user["default_budget"]:
+                                reply += f"\nThis is above your default budget of ₹{user['default_budget']}."
+                        else:
+                            reply = result["error"]["message"].split(" Tell the user")[0] + " Nothing is ordered."
                     else:
                         # Anything other than a clear yes withdraws the previous preview.
                         state["pending"] = None

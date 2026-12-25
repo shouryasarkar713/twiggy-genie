@@ -258,7 +258,8 @@ class Tools:
                 await self.emit({"type": "cart", "cart": result["cart"]})
             elif name == "preview_order":
                 preview = result["preview"]
-                self.state["pending"] = {"confirmation_id": preview["confirmation_id"], "total": preview["cart"]["total"]}
+                self.state["pending"] = {"confirmation_id": preview["confirmation_id"], "total": preview["cart"]["total"],
+                                         "items": [(i["name"], i["quantity"]) for i in preview["cart"]["items"]]}
                 await self.emit({"type": "cart", "cart": preview["cart"]})
                 await self.emit({"type": "preview", "preview": preview})
                 self.preview = preview

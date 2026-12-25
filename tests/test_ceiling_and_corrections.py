@@ -163,7 +163,8 @@ def test_a_correction_under_a_ceiling_replaces_the_preview(make_user, model):
     model.script = [does("preview_order", {}), says("")]
     assert client.chat("show my order", chat)["done"]["awaiting_confirmation"]
     over = client.chat("make it five", chat)
-    assert cart(client) == {item["id"]: 5} and not over["done"]["awaiting_confirmation"]
+    # the ceiling covers cart changes too: nothing is changed, and the old preview is withdrawn
+    assert cart(client) == {item["id"]: 2} and not over["done"]["awaiting_confirmation"]
     assert not client.chat("yes", chat)["order"] and not orders(client)
     assert client.chat("sirf ek", chat)["done"]["awaiting_confirmation"]
     assert client.chat("yes", chat)["order"] and orders(client)[0]["items"][0]["quantity"] == 1

@@ -103,7 +103,7 @@ class OpenAIConversation:
         payload = {"model": settings.llm_model, "messages": self.messages, "tools": self.tools,
                    "stream": True, "stream_options": {"include_usage": True}}
         if settings.llm_provider == "nvidia":
-            payload.update(max_tokens=MAX_OUTPUT_TOKENS, temperature=0.1)  # NIM's own default can cut a tool call short
+            payload.update(max_tokens=settings.nvidia_max_tokens, temperature=0.1)  # NIM's own default can cut a tool call short
         if settings.llm_temperature:
             payload["temperature"] = float(settings.llm_temperature)
         if settings.llm_effort:
