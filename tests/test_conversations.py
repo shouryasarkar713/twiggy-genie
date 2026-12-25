@@ -506,3 +506,53 @@ def test_lifting_a_limit_by_its_figure_really_lifts_it(make_user, model, message
     client.chat(message, chat)
     client.chat("make it two", chat)
     assert cart(client) == {"Masala Dosa": 2}
+
+
+# ---- lowering a quantity in the user's own words --------------------------------------------------------------
+def _lowering(make_user, model, message, to):
+    one, two = two_at_one_restaurant("Masala Dosa", "Idli Sambar")
+    client = make_user("veg", [], 90000)
+    put(client, one, 3)
+    put(client, two, 3)
+    model.script = [does("update_cart_item", {"dish_id": one["id"], "quantity": to}), says("")]
+    client.chat(message, uuid.uuid4().hex)
+    return cart(client)
+
+
+@pytest.mark.parametrize("message, to", [
+    ("Actually one masala dosa will do.", 1), ("Never mind that. Keep it to two and show the bill.", 2),
+    ("Two masala dosa in total, and show the bill.", 2), ("Pehle wale ko wapas ek kar do.", 1),
+    ("I reckon a pair is too much, one is fine for me", 1), ("can we settle on two", 2),
+])
+def test_a_stated_lower_number_is_carried_out(make_user, model, message, to):
+    assert _lowering(make_user, model, message, to)["Masala Dosa"] == to
+
+
+@pytest.mark.parametrize("message, to", [
+    ("is one masala dosa enough?", 1), ("my friend said keep one", 1), ("maybe one, I am not sure", 1),
+    ("if I say one later, ignore me", 1), ("I like that one", 1), ("give me one sec", 1), ("don't make it one", 1),
+    ("we had one yesterday, it was great", 1), ("one more please", 1), ("one idli sambar will do", 1),
+    ("deliver to flat two", 2),
+])
+def test_a_number_that_is_not_an_order_to_lower_changes_nothing(make_user, model, message, to):
+    assert _lowering(make_user, model, message, to)["Masala Dosa"] == 3
+
+
+@pytest.mark.parametrize("message", [
+    "order kar do", "haan kar do", "confirm kar do", "yes do it", "please do", "do you deliver here", "do minute ruko",
+    "one is not enough", "one isn't enough for us", "not one, keep them all", "make it one or two", "one or two, not sure",
+    "my address is house 1, sector 2", "we are a family of two", "table for two", "split it two ways", "deliver by one",
+    "i give them one star", "he wants one", "spice level two", "ek baar cart dikhao", "ek dum sahi hai",
+    "one coke as well", "and one water bottle", "two spoons please", "apply one coupon", "show me one dessert",
+])
+def test_a_number_about_something_else_lowers_nothing(make_user, model, message):
+    for to in (1, 2):
+        assert _lowering(make_user, model, message, to)["Masala Dosa"] == 3
+
+
+@pytest.mark.parametrize("message, to", [
+    ("sirf ek dosa", 1), ("सिर्फ दो डोसा", 2), ("dosa do hi rakho", 2), ("one dosa is enough", 1),
+    ("dosa bas do plate", 2), ("dosa, two then", 2), ("reduce the dosa to 2", 2),
+])
+def test_more_ways_of_stating_the_lower_number(make_user, model, message, to):
+    assert _lowering(make_user, model, message, to)["Masala Dosa"] == to
