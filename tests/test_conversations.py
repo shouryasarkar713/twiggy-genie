@@ -648,3 +648,13 @@ def test_these_are_still_not_a_yes(make_user, model, message):
     waiting(client, model, item, 1, chat)
     model.script = [says("ठीक।")]
     assert not client.chat(message, chat)["order"] and not orders(client)
+
+
+@pytest.mark.parametrize("message", ["बिल्कुल नहीं", "बिल्कुल नहीं, रहने दो"])
+def test_absolutely_not_is_not_asking_for_the_bill(make_user, model, message):
+    item = named("Masala Dosa", 300)
+    client = make_user("veg", [], 90000)
+    chat = uuid.uuid4().hex
+    put(client, item, 1)
+    model.script = [does("view_cart", {}), says("ठीक।")]
+    assert not client.chat(message, chat)["done"]["awaiting_confirmation"]
