@@ -242,10 +242,11 @@ async def order_events(order_id: str, user: dict = Depends(current_user)):
         last = None
         while True:
             order = await asyncio.to_thread(orders.get, user, order_id)
-            if order["status"] != last:
-                last = order["status"]
+            now = (order["status"], order.get("minutes_remaining"))
+            if now != last:
+                last = now
                 yield f"data: {json.dumps(order)}\n\n"
-            if last in ("DELIVERED", "CANCELLED"):
+            if order["status"] in ("DELIVERED", "CANCELLED"):
                 return
             await asyncio.sleep(1)
 

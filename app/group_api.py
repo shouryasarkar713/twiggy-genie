@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header, Request
+from fastapi import APIRouter, Depends, Header, Request, Path
 from pydantic import Field
 
 from .api import Allergen, Body, current_user
@@ -16,6 +16,7 @@ from .errors import TwiggyError
 from .limits import client_ip, limit_attempts
 from .services import group_orders as groups
 
+LineId = Annotated[int, Path(ge=1, le=2**63 - 1)]
 router = APIRouter(prefix="/api/group-orders")
 
 
@@ -109,25 +110,25 @@ def add(group_id: str, body: Item, who: dict = Depends(caller)):
 
 
 @router.put("/{group_id}/items/{line_id}")
-def change(group_id: str, line_id: int, body: Amount, who: dict = Depends(caller)):
+def change(group_id: str, line_id: LineId, body: Amount, who: dict = Depends(caller)):
     groups.set_quantity(group_id, line_id, body.quantity, **who)
     return groups.view(group_id, **who)
 
 
 @router.delete("/{group_id}/items/{line_id}")
-def remove(group_id: str, line_id: int, who: dict = Depends(caller)):
+def remove(group_id: str, line_id: LineId, who: dict = Depends(caller)):
     groups.remove_item(group_id, line_id, **who)
     return groups.view(group_id, **who)
 
 
 @router.put("/{group_id}/items/{line_id}/me")
-def eat_too(group_id: str, line_id: int, who: dict = Depends(caller)):
+def eat_too(group_id: str, line_id: LineId, who: dict = Depends(caller)):
     groups.set_sharing(group_id, line_id, True, **who)
     return groups.view(group_id, **who)
 
 
 @router.delete("/{group_id}/items/{line_id}/me")
-def not_eating(group_id: str, line_id: int, who: dict = Depends(caller)):
+def not_eating(group_id: str, line_id: LineId, who: dict = Depends(caller)):
     groups.set_sharing(group_id, line_id, False, **who)
     return groups.view(group_id, **who)
 

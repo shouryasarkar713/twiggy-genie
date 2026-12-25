@@ -174,8 +174,13 @@ async function cartAction(action) {
   }
 }
 
+let shownCart = "";
+
 function renderCart(cart) {
   const box = $("#cart");
+  const snapshot = JSON.stringify(cart);
+  if (snapshot === shownCart && box.childElementCount) return;
+  shownCart = snapshot;
   if (!cart.items.length) return box.replaceChildren(el("p", { className: "muted", textContent: "Empty. Ask Genie for something." }));
   const set = (item, quantity) => cartAction(() => api(`/cart/items/${item.dish_id}`, { method: "PUT", body: { quantity } }));
   const money = (label, value) => el("div", { className: "row muted" }, el("span", { textContent: label }), el("span", { textContent: `₹${value}` }));
