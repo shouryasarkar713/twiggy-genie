@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import os
 import secrets
 import shutil
@@ -341,5 +342,8 @@ class ClaudeCLIConversation:
 
 def _log(record: dict) -> None:
     if path := os.environ.get("TWIGGY_CLAUDE_LOG"):
-        with open(path, "a", encoding="utf-8") as handle:
-            handle.write(json.dumps(record) + "\n")
+        try:
+            with open(path, "a", encoding="utf-8") as handle:
+                handle.write(json.dumps(record) + "\n")
+        except OSError as error:  # a diagnostic file must never cost the user their reply
+            logging.getLogger("twiggy.genie").warning("could not write the CLI call log (%s)", type(error).__name__)
