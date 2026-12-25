@@ -618,3 +618,33 @@ def test_looking_at_the_cart_does_not_put_up_an_order_nobody_asked_about(make_us
     assert not client.chat(message, chat)["done"]["awaiting_confirmation"]
     model.script = [says("Sure.")]
     assert not client.chat("yes", chat)["order"] and not orders(client)
+
+
+@pytest.mark.parametrize("message", ["पूरा बिल दिखाइए, अभी ऑर्डर मत कीजिए।", "अब टोटल बता दीजिए।", "बिल दिखाइए।"])
+def test_a_hindi_request_for_the_bill_shows_the_order(make_user, model, message):
+    item = named("Masala Dosa", 300)
+    client = make_user("veg", [], 90000)
+    chat = uuid.uuid4().hex
+    put(client, item, 2)
+    model.script = [does("view_cart", {}), says("कार्ट देख लिया।")]
+    assert client.chat(message, chat)["done"]["awaiting_confirmation"] and not orders(client)
+
+
+@pytest.mark.parametrize("message", ["Chalo, kar do order.", "ठीक है, अब ऑर्डर कर दीजिए।", "हाँ, ऑर्डर कर दो"])
+def test_more_ways_of_saying_yes_to_the_shown_order(make_user, model, message):
+    item = named("Masala Dosa", 300)
+    client = make_user("veg", [], 90000)
+    chat = uuid.uuid4().hex
+    waiting(client, model, item, 1, chat)
+    assert client.chat(message, chat)["order"] and len(orders(client)) == 1
+
+
+@pytest.mark.parametrize("message", ["chalo, order mat karo", "ठीक है, ऑर्डर मत कीजिए", "chalo", "ठीक है", "हाँ पर अभी ऑर्डर मत करो",
+                                     "chalo kar do order kya?", "ऑर्डर कब आएगा", "इसे रद्द कर दीजिए"])
+def test_these_are_still_not_a_yes(make_user, model, message):
+    item = named("Masala Dosa", 300)
+    client = make_user("veg", [], 90000)
+    chat = uuid.uuid4().hex
+    waiting(client, model, item, 1, chat)
+    model.script = [says("ठीक।")]
+    assert not client.chat(message, chat)["order"] and not orders(client)

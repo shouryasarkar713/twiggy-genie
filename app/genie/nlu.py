@@ -948,16 +948,16 @@ _NO = {"no", "nope", "no thanks", "not now", "don't", "dont", "don't order", "st
 def _bare(message: str) -> str:
     """Only punctuation is ignored: a digit, another script or an emoji such as a thumbs-down changes the meaning."""
     text = message.lower().replace("’", "'")
-    return re.sub(r"[\s.,!?;:\"…\-👍✅]+", " ", text).strip(" '")
+    return re.sub(r"[\s.,!?;:\"…।॥\-👍✅]+", " ", text).strip(" '")
 
 
 # consent said in more words: an affirmative, the act of ordering, or both, and nothing else
-_AFFIRM = r"(?:yes|yep|yeah|yup|sure|ok|okay|haan(?: ji)?|ji|bilkul|absolutely|great|perfect|theek hai|(?:that |this )?looks (?:good|great)|sounds good|that works|sahi hai|please|i'?m sure|then|(?:that|this)(?:'s| is)(?: one is)? (?:perfect|good|great|right|fine)|(?:that |this )?looks perfect)"
+_AFFIRM = r"(?:yes|yep|yeah|yup|sure|ok|okay|haan(?: ji)?|ji|bilkul|absolutely|great|perfect|theek hai|(?:that |this )?looks (?:good|great)|sounds good|that works|sahi hai|chalo|ठीक है|ठीक hai|हाँ|हां|चलो|please|i'?m sure|then|(?:that|this)(?:'s| is)(?: one is)? (?:perfect|good|great|right|fine)|(?:that |this )?looks perfect)"
 _ACT = (r"(?:confirm(?: (?:it|this|that|the order|my order|order))?|place (?:it|this|that|the order|my order|order)|"
         r"(?:place|send|confirm) (?:it|this|that|the|my)(?: order)?(?: (?:through|over))?|"
         r"order (?:it|this|that)|go ahead(?: and (?:order|place|confirm)(?: (?:it|this|the order))?| with (?:it|this|that|the|my)(?: order)?)?|"
         r"proceed(?: with (?:it|this|the order|my order))?|do it|(?:confirm|place|order)(?: order)? (?:kar do|karo|kardo|kar dijiye)|"
-        r"send it|go for it|bhej do|(?:please )?order|kar do(?: order)?|aage badho)")
+        r"send it|go for it|bhej do|(?:please )?order|kar do(?: order)?|aage badho|ab (?:order|confirm) (?:kar do|karo|kardo|kar dijiye)|(?:अब )?(?:ऑर्डर|आर्डर) (?:कर (?:दो|दीजिए|दीजिये|दें)|करो))")
 # words of approval alone, however many, are not consent: the act of ordering has to be said
 _CONSENT = re.compile(rf"(?:{_AFFIRM} ){{0,2}}{_ACT}(?: (?:and )?{_ACT})*")
 

@@ -160,7 +160,7 @@ _ASKS_TO_PLACE = re.compile(r"(?:(?:yes|yeah|yep|ok|okay|sure|perfect|cool|great
                             r"(?:(?:chalo|theek hai|haan|ab)[ ,]+)*(?:order kar do|kar do order|order laga do|order kar dijiye))"
                             r"(?:[ ,]+(?:please|now))?[ .!]*")
 # 2. what counts as asking for the figure, and as turning the order down
-_ASKS_THE_FIGURE = re.compile(r"\b(?:total|bill|damage|owe|how much|comes? to|kitna|costs?)\b")
+_ASKS_THE_FIGURE = re.compile(r"\b(?:total|bill|damage|owe|how much|comes? to|kitna|costs?)\b|टोटल|बिल|कुल")
 _DECLINES = re.compile(r"\b(?:no|not|nahi|nahin|mat|won'?t|don'?t|never|nothing|stop|forget|later|tomorrow|kal|baad)\b")
 
 
@@ -188,8 +188,8 @@ def _dish_words(name: str) -> str:
     return "|".join(sorted(set(re.findall(r"[a-z]+", name.lower())), key=len, reverse=True)) or "veg"
 
 
-_ABOUT_THE_CART = re.compile(r"\b(?:cart|basket|order)\b")
-_DROPS_IT = re.compile(r"\b(?:cancel|empty|clear|khali|hata\w*)\b")
+_ABOUT_THE_CART = re.compile(r"\b(?:cart|basket|order)\b|कार्ट|ऑर्डर|आर्डर")
+_DROPS_IT = re.compile(r"\b(?:cancel|empty|clear|khali|hata\w*)\b|रद्द|कैंसल|खाली|हटा")
 
 
 def _covers(words: str, dish_name: str) -> bool:
