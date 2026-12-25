@@ -101,7 +101,7 @@ All are optional locally; [.env.example](.env.example) lists them with comments.
 | `PORT`, `HOST` | 8000, 127.0.0.1 | where `python -m app` listens |
 | `DATABASE_PATH` | `var/twiggy.db` | SQLite file |
 | `JWT_SECRET` | generated next to the database | at least 32 characters |
-| `GENIE_PLANNER`, `NVIDIA_API_KEY`, `LLM_*` | `llm` | see above; `LLM_EFFORT`, `LLM_TEMPERATURE`, `LLM_EXTRA_BODY`, `LLM_BASE_URL` optional. With `nvidia`, `LLM_BASE_URL` is used only if it is NIM's own address; set `NVIDIA_BASE_URL` for a self-hosted NIM, which then receives the key |
+| `GENIE_PLANNER`, `NVIDIA_API_KEY`, `LLM_*` | `llm` | see above; `LLM_EFFORT`, `LLM_TEMPERATURE`, `LLM_EXTRA_BODY`, `LLM_BASE_URL` optional; `NVIDIA_MAX_TOKENS` (default 16384) is the output budget per NVIDIA call, reasoning included. With `nvidia`, `LLM_BASE_URL` is used only if it is NIM's own address; set `NVIDIA_BASE_URL` for a self-hosted NIM, which then receives the key |
 | `STT_PROVIDER`, `STT_BASE_URL`, `STT_API_KEY`, `STT_MODEL` | `auto` | server transcription; see docs/VOICE.md |
 | `WEATHER_ENABLED` | 1 | Open-Meteo suggestions |
 | `GROUP_TTL_SECONDS`, `GROUP_JOINS_PER_MINUTE` | 14400, 30 | group orders |

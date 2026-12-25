@@ -2,6 +2,33 @@
 
 Run with `TWIGGY_NOW=2026-01-15T13:00:00` so restaurants are open. Tick only what you actually did.
 
+## Visible-browser run, 2026-12-25 (performed by the coding agent)
+
+The real app with the real NVIDIA model (`nvidia/nemotron-3.5-super-vl-120b-a12b`), a fresh local database and the clock
+at 13:00 on 2026-01-15. The agent clicked and typed in the Claude desktop app's built-in browser; the second group
+participant and read-aloud used a separate Microsoft Edge window with its own profile, driven by Playwright. Carts and
+orders were checked on screen and in the database. Nobody spoke into a microphone or listened to a speaker.
+
+| | Test | How | Result |
+|---|---|---|---|
+| A | order, "make it two", summary, confirm | typed, built-in browser | pass: one order of two, still there after a server restart |
+| B | quantity changes, swap, removal, total without ordering | typed | pass after a fix (a correction now finds the line by the old number) |
+| C | English voice and a spoken correction | **synthesized audio** fed to the real mic button, NVIDIA transcription | first sentence exact; "two" was heard as "to" (now accepted). Physical microphone **not tested** |
+| D | Hinglish voice | **synthesized audio**, US English voice | **not verified**: the voice mangled the words. The app asked which dish and changed nothing |
+| E | Hindi | typed Devanagari only | typed removal passes. Hindi speech **blocked** (no Hindi voice, no speaker) |
+| F | read-aloud and Stop | Edge | pass: the browser reported speech starting and stopping. Sound **not heard** |
+| G | microphone denied | built-in browser, which refuses the microphone | pass: a message explains, typing works |
+| H | group order: invite, join, add, change, remove, leave, new link, host checkout | built-in browser (host) and Edge (guest), one computer | pass: old link and signed-out request refused; no checkout control for the guest |
+| I | guest's peanut allergy | same | pass: the dish is marked, and sharing the host's peanut dish is refused |
+| J | a ceiling of 400 with corrections and a raise | typed | pass after fixes (a repeated preview refusal and two unread limit phrasings) |
+| K | Hinglish two-dish order, correction, total without ordering | typed | pass after a fix |
+| L | suggestions | built-in browser, live Open-Meteo | pass: diet and budget respected, weather shown; the hour is the frozen clock's |
+
+Fixes were made as the run went. Each row passed on the code as it stood then; changes made afterwards (including the
+ones from the review) are covered by the automated tests, not by a repeat of this run.
+
+Not done by anyone: a physical microphone or speakers, two physical devices, a phone.
+
 ## Short checklist
 
 For a person with a microphone and speakers. **None of these has been done on physical hardware.**

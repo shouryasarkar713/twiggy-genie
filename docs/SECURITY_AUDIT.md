@@ -2,6 +2,35 @@
 
 Five review rounds attacked the running application. Each was done by a separate AI agent with a fresh context, given the requirements and code but not the implementer's conclusions. They are instances of the same model family as the implementer, so this is **not** a substitute for a human or third-party review.
 
+## Round 12 (conversation fixes and manual run, 2026-12-25)
+
+A fresh reviewer attacked the loosened parsing rules and a second audited the backend, MCP, groups and frontend. All of
+their confirmed findings are fixed and have tests in `tests/test_conversations.py`.
+
+| Finding | Severity | Fix |
+|---|---|---|
+| naming one dish of a two-dish preview ("then order idli sambar") placed the whole order; introduced and caught before commit | high | naming a dish is consent only when it is the whole order; a number must equal the order's total count |
+| "remove it, no wait it's fine", "scrap the extra sambar" (a side) and "nah one more" changed the cart; introduced and caught before commit | medium | the clauses are accepted only for another dish or a portion |
+| "show me the total for 2 plates before adding" let the model add; introduced and caught before commit | medium | weighing-up wording excluded |
+| "haan do" raised an error | low | fixed |
+| with the model unavailable the web app could not place a solo order | high, availability | "Review order" builds the preview in code; "yes" was already code |
+| order tracker showed a stale ETA | medium | events are sent when the minutes change |
+| the five-second cart refresh removed keyboard focus | medium | an unchanged cart is not redrawn |
+| a huge group line id returned 500 | low | bounded; 422 |
+| second review: "yes order one" placed an order of three; introduced and caught before commit | high | "one" counts only for an order of one |
+| second review: "i can't stretch to 900" raised the limit; introduced and caught before commit | medium | refused figures are not limits |
+| second review: a change request could be answered with just the unchanged order, ready for "yes" | medium | such messages get no automatic preview, and an automatic one says the cart is unchanged |
+| second review: "uski hi jagah" added beside instead of swapping | low | fixed |
+
+The automatic preview was then narrowed again when seven existing tests showed money words alone could trigger it
+("what is the bill of rights?"). It now needs the turn to have looked at the cart, or the reply to quote its total.
+
+Also fixed: a stated ceiling now blocks a quantity change itself (before, only the preview), and "not a rupee over N"
+and "never more than N" are now read as limits.
+
+The second audit re-tested the earlier critical and high findings (556 tests in 11 files, 20 parallel placements making
+one order, cross-user access refused) and found no regression.
+
 ## Round 11 (ceilings, corrections and the NVIDIA release gate, 2026-12-24)
 
 A fresh-context reviewer attacked this pass with synthetic data and a scripted model, over several re-checks. "Re-tested"
