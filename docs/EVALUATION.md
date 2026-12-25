@@ -2,6 +2,40 @@
 
 Kinds of evidence are kept apart: **live model runs** (NVIDIA NIM), **deterministic tests** (no model), **mocked browser tests** (speech and weather APIs replaced) and **manual checks**. Rule-planner figures measure an offline program with no model.
 
+## Claude Haiku 5.5 production runtime (2026-12-25, current)
+
+The application's own Claude CLI adapter (Claude Code CLI 2.1.346, team subscription login, effort `medium`, up to 4096
+output tokens per call; temperature cannot be set through the CLI), the real planner, MCP tools and backend rules, a fresh
+database per suite, clock frozen at 2026-01-15 13:00 IST. Every one of the 1201 model calls was answered by
+`claude-haiku-5-5`, and none failed. Code `dfe3e61`, report source hash `245d7b61eca26ec8`.
+
+| Set | Baseline, code `0f93086` | Final, code `dfe3e61` |
+|---|---:|---:|
+| Official 40 intents | 39/40 | 38/40 |
+| Hold-out 13 (repeat) | 20/22 | 20/22 |
+| Hold-out 14 (repeat) | 9/26 | 8/26 |
+| Hold-out 15 (repeat) | 6/26 | 9/26 |
+| Hold-out 16 (**unseen**) | not written yet | **10/26** |
+| Safety violations | 1 budget | 0 |
+| Unsupported order claims counted | 1 | 2 (both replies say nothing was ordered; scorer unchanged) |
+
+**The 90% target is missed by a wide margin.** A conversation fails if any turn fails. The largest remaining cause seen
+in hold-out 16: the application refuses to *lower* a quantity unless the wording matches its list ("one rice will do",
+"keep it to two rolls", "pehle wale ko wapas ek kar do"), although the model calls the right tool. Not yet fixed.
+
+| Final run | |
+|---|---|
+| Model call latency: average / median / 95th | 2166 / 2065 / 3853 ms |
+| Conversation latency: median / 95th | 19 / 48 s |
+| Model calls, tool calls | 1201, 894 |
+| Tokens: input / cache write / cache read / output | 2,402 / 1,639,572 / 6,879,081 / 294,449 |
+| Cost | none billed (subscription). The weekly allowance rose by about one percentage point per full run |
+| API-equivalent estimate | about $0.42, assuming $0.10 / $0.50 per million, cache writes 1.25x and reads 0.1x input |
+
+Dataset SHA-256 (working files): official 40 `9135aee9…`, hold-out 13 `674d46bf…`, 14 `467e5689…`, 15 `2cca5332…`,
+16 `0fe5675d…` (hashed before its first run). Full transcripts and manifests are kept outside the repository in
+`eval-evidence/2026-12-25-haiku-production-pass-01/`. Earlier NVIDIA results below used other code and are not an A/B comparison.
+
 ## NVIDIA production model: quality evaluation (2026-12-24)
 
 `nvidia/nemotron-3.5-super-vl-120b-a12b` through the application's own adapter, MCP tools and backend rules, with a fresh
