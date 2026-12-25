@@ -7,7 +7,8 @@ Kinds of evidence are kept apart: **live model runs** (NVIDIA NIM), **determinis
 The application's own Claude CLI adapter (Claude Code CLI 2.1.346, team subscription login, effort `medium`, up to 4096
 output tokens per call; temperature cannot be set through the CLI), the real planner, MCP tools and backend rules, a fresh
 database per suite, clock frozen at 2026-01-15 13:00 IST. Every one of the 1201 model calls was answered by
-`claude-haiku-5-5`, and none failed. Code `dfe3e61`, report source hash `245d7b61eca26ec8`.
+`claude-haiku-5-5`, and none failed. Code `dfe3e61`, report source hash `245d7b61eca26ec8`. One later fix (lifting a limit named by its
+figure) is covered by tests but was not re-evaluated.
 
 | Set | Baseline, code `0f93086` | Final, code `dfe3e61` |
 |---|---:|---:|
