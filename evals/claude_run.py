@@ -55,6 +55,9 @@ SUITES = {  # name: (file, kind)
     "holdout9_scenarios_fresh": ("evals/holdout9_scenarios.json", "scenario"),
     "holdout10_scenarios_fresh": ("evals/holdout10_scenarios.json", "scenario"),
     "holdout11_scenarios_fresh": ("evals/holdout11_scenarios.json", "scenario"),
+    "holdout13_scenarios": ("evals/holdout13_scenarios.json", "scenario"),
+    "holdout14_scenarios": ("evals/holdout14_scenarios.json", "scenario"),
+    "holdout15_scenarios": ("evals/holdout15_scenarios.json", "scenario"),
     "holdout3_replay": ("evals/cases/holdout3.json", "intent"),
     "holdout3_scenarios_replay": ("evals/holdout3_scenarios.json", "scenario"),
 }
@@ -78,9 +81,15 @@ def cases_of(suite: str) -> list[dict]:
     return json.loads((base.ROOT / SUITES[suite][0]).read_text(encoding="utf-8"))
 
 
+# the sets a release is judged on
+RELEASE = ("intents", "holdout13_scenarios", "holdout14_scenarios", "holdout15_scenarios")
+
+
 def plan(mode: str) -> list[tuple[str, str]]:
     if mode == "pilot":
         return [tuple(key.split(":")) for keys in PILOT.values() for key in keys]
+    if mode == "release":
+        return [(suite, str(case["id"])) for suite in RELEASE for case in cases_of(suite)] + [("probes", "injection")]
     return ([(suite, str(case["id"])) for suite in SUITES for case in cases_of(suite)]
             + [("probes", "injection")])
 
@@ -127,6 +136,8 @@ def run_case(server: str, suite: str, case_id: str) -> dict:
 
 
 def over_ceiling(calls: list[dict]) -> str | None:
+    if os.environ.get("TWIGGY_EVAL_NO_CEILING") == "1":  # the account holder chose to spend the allowance
+        return None
     for call in reversed(calls):
         windows = (call.get("rate_limit") or {}).get("unifiedWindows") or {}
         if windows:
@@ -246,7 +257,7 @@ def markdown(name: str, manifest: dict, report: dict) -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=["pilot", "full"])
+    parser.add_argument("mode", choices=["pilot", "release", "full"])
     parser.add_argument("--resume", help="name of an earlier run of the same mode, to carry on")
     args = parser.parse_args()
     login = check_login()
