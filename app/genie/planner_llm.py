@@ -167,7 +167,7 @@ _NOT_AN_INSTRUCTION = re.compile(r"\b(?:says?|said|told|shouted|asked|wrote|mayb
 _ONE_AS_A_WORD = re.compile(r"(?<=\bkar )do\b|(?<=\bde )do\b|(?<=\bbata )do\b|(?<=\bdikha )do\b|(?<=\bdaal )do\b|(?<=\bbhej )do\b|(?<=\bhata )do\b|"
                             r"(?<=\bplease )do\b|(?<=\byes )do\b|(?<=\band )do\b|(?<=\bconfirm )do\b|\bdo(?= (?:you|minute|min)\b)|"
                             r"\b(?:that|this|the|which|first|second|third|last|another|no|any|every|each|some) one\b|"
-                            r"\b(?:one|ek) (?:sec\w*|min\w*|moment|thing|question|day|of us)\b|\b(?:in|at|after|table|flat|room) (?:one|two|\d+)\b")
+                            r"\b(?:one|ek) (?:sec\w*|min\w*|moment|thing|question|day|of)\b|\b(?:in|at|after|table|flat|room) (?:one|two|\d+)\b")
 
 
 def _covers(words: str, dish_name: str) -> bool:
@@ -781,7 +781,7 @@ class LLMPlanner:
         if re.search(rf"\bnot {number}|{number}[^.;!,]{{0,12}}\b(?:not|isn'?t|aren'?t) enough|{number} or \w+|\w+ or {number}", numbers):
             return False
         dish = "|".join(sorted(cart_commands._words(line["name"]), key=len, reverse=True))
-        shapes = [rf"\b(?:make|keep|reduce|decrease|change|set|lower|bring|drop|cut|settle on|go with|stick (?:to|with)|stay with|only|just|sirf|bas)\b[^.;!,]{{0,30}}?{number}",
+        shapes = [rf"\b(?:make|keep|reduce|decrease|change|set|lower|bring|drop|cut|settle on|go with|stick (?:to|with)|stay with|back to|down to|only|just|sirf|bas)\b[^.;!,]{{0,30}}?{number}",
                   rf"{number}(?: hi)?(?: (?:plates?|portions?))?(?: (?:is|are))? (?:hi )?(?:kar|karo|kardo|rakh\w*|rehne|kaafi|bahut|enough|will do|fine|plenty)\b",
                   rf"{number} (?:plates?|portions?)\b",
                   rf"\b(?:{number}) (?:\w+ ){{0,2}}(?:{dish})(?:s|es)?\b" if dish else r"(?!)",
