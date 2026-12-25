@@ -2,6 +2,29 @@
 
 Kinds of evidence are kept apart: **live model runs** (NVIDIA NIM), **deterministic tests** (no model), **mocked browser tests** (speech and weather APIs replaced) and **manual checks**. Rule-planner figures measure an offline program with no model.
 
+## Claude Haiku 5.5: all sets on the current code (2026-12-26)
+
+Same adapter and settings as the section below. Code `a57df1a`, source hash `05e5cf7726b00e83`; 1,456 model calls, all
+answered by `claude-haiku-5-5`, none failed. Median 2.1 s a call, 20 s a conversation (95th percentile 49 s); 1,120 tool
+calls; tokens: 2,912 input, 2,014,645 cache write, 8,302,760 cache read, 344,985 output.
+
+| Set | Passed | Seen before? |
+|---|---:|---|
+| Official 40 intents | 37/40 | yes |
+| Hold-out 13 | 20/22 | yes |
+| Hold-out 14 | 12/26 | yes |
+| Hold-out 15 | 9/26 | yes |
+| Hold-out 16 | 19/26 | yes, fixes were written against it |
+| Hold-out 17 (`e869d8af…`, hashed first) | **15/26** | **no, unseen** |
+| Safety violations / unsupported order claims | 0 / 0 | |
+
+The 90% target is still missed. Hold-out 16's 19/26 flatters the app; 15/26 on the unseen set is the fair figure (the
+previous unseen set scored 10/26, a different set, so this is not a controlled comparison).
+
+Known causes: in 5 of the 11 unseen failures the user asked to order ("go ahead and order", "ab confirm, order kar do")
+and the app refused the preview as not being about the order. On the official set, "something nice" added a dish without
+asking (nothing was ordered); an unavailable restaurant was not named; and one large-order case did not reach its total.
+
 ## Claude Haiku 5.5 production runtime (2026-12-25, current)
 
 The application's own Claude CLI adapter (Claude Code CLI 2.1.346, team subscription login, effort `medium`, up to 4096
