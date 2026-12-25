@@ -180,7 +180,7 @@ def claude_status() -> dict:
     try:
         run = lambda *a: subprocess.run([*claude_cli.command(), *a], env=claude_cli.clean_env(), capture_output=True,
                                         text=True, encoding="utf-8", timeout=30)
-        out["version"] = run("--version").stdout.strip()
+        out["version"] = run("--version").stdout.strip().split(" ")[0]
         out["installed"] = True
         status = json.loads(run("auth", "status").stdout or "{}")
         out["logged_in"] = bool(status.get("loggedIn")) and status.get("authMethod") == "claude.ai"
