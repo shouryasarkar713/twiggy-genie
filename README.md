@@ -92,6 +92,12 @@ Only the NVIDIA provider has been run against a real model from the app. The Ant
 - **Group order:** Restaurants tab, *Start group order*, share the link. Friends need no account; each declares their own allergies. [docs/GROUP_ORDERS.md](docs/GROUP_ORDERS.md)
 - **Suggestions:** the panel on the chat page, or ask Genie "what should I eat?". Weather comes from Open-Meteo (cached 10 minutes; `WEATHER_ENABLED=0` to turn off). [docs/RECOMMENDATIONS.md](docs/RECOMMENDATIONS.md)
 
+## Choosing the AI
+
+By default the server's `LLM_PROVIDER` answers. Each account can instead use its own API key, or, on your own
+computer, your Claude subscription through the Claude Code CLI (`TWIGGY_LOCAL_CLAUDE=1`). External assistants
+connect over MCP. See [docs/AI_CONNECTIONS.md](docs/AI_CONNECTIONS.md) and [docs/MCP_CLIENTS.md](docs/MCP_CLIENTS.md).
+
 ## Environment variables
 
 All are optional locally; [.env.example](.env.example) lists them with comments.
