@@ -63,7 +63,7 @@ def test_exact_model_medium_effort_and_subscription_login(monkeypatch, fake):
     assert argv[argv.index("--effort") + 1] == "medium"
     assert "--bare" not in argv and "--fallback-model" not in argv
     assert argv[argv.index("--tools") + 1] == "" and "--strict-mcp-config" in argv
-    assert seen["env"] == ["CLAUDE_CODE_DISABLE_AUTO_MEMORY", "CLAUDE_CODE_MAX_OUTPUT_TOKENS"]
+    assert seen["env"] == ["CLAUDE_CODE_DISABLE_ATTACHMENTS", "CLAUDE_CODE_DISABLE_AUTO_MEMORY", "CLAUDE_CODE_MAX_OUTPUT_TOKENS"]
     assert Path(seen["cwd"]).name.startswith("twiggy-claude-")
     assert shown == "What would you like?" and usage == {"prompt_tokens": 10, "completion_tokens": 7, "llm_calls": 1}
     record = lines(fake / "calls.jsonl")[0]

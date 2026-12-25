@@ -402,3 +402,92 @@ def test_a_model_cannot_announce_a_limit_is_gone(make_user, model, claim, correc
     client.chat("Keep every order below 400", chat)
     model.script = [says(claim)]
     assert ("still in force" in client.chat("hmm ok", chat)["text"]) is corrected
+
+
+# ---- guards that refused what Haiku was rightly asked to do --------------------------------------------------
+@pytest.mark.parametrize("message", [
+    "Can you trade the masala dosa for an idli sambar? Leave the rest alone.",
+    "We won't need the masala dosa after all, take it off.",
+    "Hmm, on second thought give me idli sambar in place of the masala dosa.",
+])
+def test_a_clear_request_lets_the_model_take_a_line_out(make_user, model, message):
+    one, two = two_at_one_restaurant("Masala Dosa", "Idli Sambar")
+    client = make_user("veg", [], 90000)
+    put(client, one)
+    model.script = [does("update_cart_item", {"dish_id": one["id"], "quantity": 0}), says("")]
+    client.chat(message, uuid.uuid4().hex)
+    assert "Masala Dosa" not in cart(client)
+
+
+@pytest.mark.parametrize("message", ["don't remove the masala dosa", "please do not take the masala dosa off",
+                                     "masala dosa mat hatao", "is the masala dosa spicy?"])
+def test_a_line_still_stays_when_it_should(make_user, model, message):
+    item = named("Masala Dosa", 300)
+    client = make_user("veg", [], 90000)
+    put(client, item)
+    model.script = [does("update_cart_item", {"dish_id": item["id"], "quantity": 0}), says("")]
+    client.chat(message, uuid.uuid4().hex)
+    assert cart(client) == {"Masala Dosa": 1}
+
+
+@pytest.mark.parametrize("message", ["Alright, put those two in and show the bill.", "Fine. Two masala dosa instead, and tell me the total."])
+def test_these_are_orders_not_browsing(server, message):
+    assert not nlu.only_looking(message)
+
+
+@pytest.mark.parametrize("message", ["What's the damage so far? Just the figure, nothing gets ordered yet.", "Looks right. Send it through."])
+def test_a_true_total_is_not_deleted_and_leaves_something_to_confirm(make_user, model, message):
+    item = named("Masala Dosa", 300)
+    client = make_user("veg", [], 90000)
+    put(client, item, 2)
+    total = client.get("/api/cart")["total"]
+    model.script = [says(f"The total is ₹{total}.")]
+    turn = client.chat(message, uuid.uuid4().hex)
+    assert turn["done"]["awaiting_confirmation"] and "couldn't find" not in turn["text"] and not orders(client)
+
+
+def test_an_addition_past_the_default_budget_is_not_previewed_unasked(make_user, model):
+    one, two = two_at_one_restaurant("Masala Dosa", "Idli Sambar")
+    client = make_user("veg", [], one["price"] + 120)
+    put(client, one)
+    model.script = [does("add_to_cart", {"dish_id": two["id"]}), does("preview_order", {"accept_over_budget": True}), says("Over budget.")]
+    turn = client.chat("Add an idli sambar from the same restaurant and tell me the total.", uuid.uuid4().hex)
+    assert cart(client) == {"Masala Dosa": 1, "Idli Sambar": 1} and not turn["done"]["awaiting_confirmation"]
+
+
+# ---- found by the review of the narrowed guards --------------------------------------------------------------
+@pytest.mark.parametrize("message", [
+    "I won't go ahead", "no, stop. I didn't ask you to order it", "stop, no go ahead", "go ahead and forget it",
+    "I'll order it tomorrow", "order it kal", "baad mein order it", "should i order it", "wait before you place it",
+    "no, I am not ordering", "nothing for now", "thanks, maybe tomorrow", "I ate already", "abhi nahi",
+])
+def test_turning_it_down_leaves_nothing_for_a_later_yes(make_user, model, message):
+    item = named("Masala Dosa", 300)
+    client = make_user("veg", [], 90000)
+    chat = uuid.uuid4().hex
+    put(client, item, 2)
+    total = client.get("/api/cart")["total"]
+    model.script = [says(f"Okay. The cart total is ₹{total}.")]
+    assert not client.chat(message, chat)["done"]["awaiting_confirmation"]
+    model.script = [says("Sure.")]
+    assert not client.chat("yes", chat)["order"] and not orders(client)
+
+
+@pytest.mark.parametrize("message", [
+    "don't get rid of the masala dosa", "please do not decrease the masala dosa", "don't make it one",
+    "masala dosa nikalna mat", "masala dosa cancel mat karo", "masala dosa remove bilkul mat karna",
+    "Can you show me something cheaper?", "Can I get a less spicy one?", "Can you get it in fewer than 30 minutes?",
+    "Can you order the same thing but cheaper next week?",
+])
+def test_these_never_take_the_line_out(make_user, model, message):
+    item = named("Masala Dosa", 300)
+    client = make_user("veg", [], 90000)
+    put(client, item, 2)
+    model.script = [does("update_cart_item", {"dish_id": item["id"], "quantity": 0}), says("")]
+    client.chat(message, uuid.uuid4().hex)
+    assert cart(client) == {"Masala Dosa": 2}
+
+
+@pytest.mark.parametrize("message", ["show me one other option instead", "list two sweet dishes instead"])
+def test_looking_for_something_else_is_still_looking(server, message):
+    assert nlu.only_looking(message)

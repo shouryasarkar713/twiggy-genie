@@ -711,7 +711,7 @@ _WANTS_WORDS_ONLY = re.compile(r"\b(?:give|send|get|tell|show) me (?:some )?(?:i
 # a question about food, unless it is a polite way of asking for it
 _ASKS = re.compile(r"^(?:should|why|did|do you|does|is it|is the|is this|are|how|what|which|would it)\b|^(?:can|could) i (?!have\b|get\b|order\b)|^(?:can|could|will|would) you (?:please )?(?:tell|say|check|explain)\b|"
                    r"\bcan you not\b")
-_POLITE = re.compile(r"(?:^|[,.] )(?:(?:can|could|will|would) you (?:please )?(?:add|get|remove|delete|show|clear|empty|cancel|order|send)|"
+_POLITE = re.compile(r"(?:^|[,.] )(?:(?:can|could|will|would) you (?:please )?(?:add|get|remove|delete|show|clear|empty|cancel|order|send|trade|swap|change|replace|make|drop|take)|"
                      r"(?:can|could|may) i (?:have|get|order))\b")
 # food talked about, not asked for
 _STORY = re.compile(r"\b(?:was|were|had|yesterday|hate[sd]?|loved|delicious|tasty|soggy|my friend (?:had|ate|ordered|likes?|loves?)|favou?rite|yum+y?|mmm+)\b|^(?:ugh |oh )?i'?m (?:so )?starving\W*$")
@@ -1075,7 +1075,8 @@ _ADD_REQUEST = re.compile(
     r"\b(?:add|order (?:it|that|this|me|a|an|one|two|the|from|\d)|get me|i'?ll (?:have|take)|i want|send me|chahiye|mangwa|mangao|bhej do|lagao|laga do|daal do|jod do)\b")
 
 
-_PUT_IN = re.compile(r"\bput (?:it|that|this|one|them) (?:in|into|on) (?:my |the )?(?:order|cart)\b")
+_PUT_IN = re.compile(r"\bput (?:it|that|this|one|them|those|these)(?: (?:one|two|three|four|\d))?"
+                     r"(?: (?:in|into|on) (?:my |the )?(?:order|cart)\b| in(?= and\b| ,|$))")
 
 
 _ADD_TO_CART = re.compile(r"\b(?:put|add)\b[^.;!?,]{0,40}?\b(?:cart|basket)\b|\bcart (?:mein|me)\b[^.;!?,]{0,30}?\b(?:daal|dal|add|rakh)\w*|"
@@ -1135,6 +1136,8 @@ def only_looking(message: str) -> bool:
         return False
     if asks_for_a_bill_of(text):
         return False
+    if re.search(r"\b(?:\d|one|two|three|four|five) [a-z]+(?: [a-z]+){0,3} instead\b", text) and not re.search(r"[?？]", message) and not _BROWSE.search(text):
+        return False  # "two schezwan fried rice instead, and tell me the total"
     put = _PUT_IN.search(text)
     if put and re.search(r"\b(?:whether|before|should|later)\b", text):  # weighing it up, not asking for it
         return True
