@@ -160,7 +160,7 @@ _ASKS_TO_PLACE = re.compile(r"(?:(?:yes|yeah|yep|ok|okay|sure|perfect|cool|great
                             r"(?:(?:chalo|theek hai|haan|ab)[ ,]+)*(?:order kar do|kar do order|order laga do|order kar dijiye))"
                             r"(?:[ ,]+(?:please|now))?[ .!]*")
 # 2. what counts as asking for the figure, and as turning the order down
-_ASKS_THE_FIGURE = re.compile(r"\b(?:total|bill|damage|owe|how much|comes? to|kitna|costs?)\b|टोटल|बिल|कुल")
+_ASKS_THE_FIGURE = re.compile(r"\b(?:total|bill|damage|owe|how much|comes? to|kitna|costs?)\b|(?<![\u0900-\u0963])(?:टोटल|बिल|कुल)(?![\u0900-\u0963])")
 _DECLINES = re.compile(r"\b(?:no|not|nahi|nahin|mat|won'?t|don'?t|never|nothing|stop|forget|later|tomorrow|kal|baad)\b")
 
 
