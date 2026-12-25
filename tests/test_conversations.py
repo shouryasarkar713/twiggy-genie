@@ -385,3 +385,20 @@ def test_a_change_or_another_question_is_not_answered_with_the_same_order(make_u
                                      "masala dosa hatao, us jagah ek idli sambar do"])
 def test_these_still_read_as_a_swap(message):
     assert planner_llm._SWAP_TALK.search(nlu.parse(message).text)
+
+
+# ---- found by the Haiku manual run --------------------------------------------------------------------------
+@pytest.mark.parametrize("message", ["remove the 400 limit, no limit now", "lift the ₹400 limit", "drop my 500 rupee budget cap"])
+def test_a_limit_named_by_its_figure_can_be_lifted(message):
+    assert nlu.parse(message).lift_limit
+
+
+@pytest.mark.parametrize("claim, corrected", [("Done, the ₹400 limit is removed.", True), ("I've lifted your limit.", True),
+                                              ("The limit has not been removed.", False), ("Your limit is ₹400.", False)])
+def test_a_model_cannot_announce_a_limit_is_gone(make_user, model, claim, corrected):
+    client = make_user("veg", [], 90000)
+    chat = uuid.uuid4().hex
+    model.script = [says("Noted.")]
+    client.chat("Keep every order below 400", chat)
+    model.script = [says(claim)]
+    assert ("still in force" in client.chat("hmm ok", chat)["text"]) is corrected
