@@ -143,6 +143,21 @@ Model text is released one sentence at a time, so it still streams. `genie/groun
 
 A dish ruled out by diet or allergy is never swapped: code says why and asks before even listing alternatives. In LLM mode, removing a line, raising a quantity and choosing which order to cancel must match the user's own words, measured against the cart as it was when they wrote. The default budget is a preference: only the user's words (naming the dish, choosing one offered, or stating a higher limit) let a preview exceed it, ordering it takes two yeses, and alternatives offered are searched within the budget.
 
+## Which model answers
+
+Three routes reach the same tools and backend rules; none of them places an order by itself.
+
+1. **Model APIs** (`app/genie/llm.py`): one adapter for Anthropic, one for OpenAI-compatible endpoints.
+2. **The Claude Code CLI** (`app/genie/claude_cli.py`): one `claude -p` process per chat turn, under the computer
+   owner's own login, its tool calls handed back to the planner over a private loopback MCP bridge. The application
+   itself is the local companion: there is no separate agent process and no hosted relay.
+3. **External assistants** (`/mcp`, or `app/mcp_stdio.py`).
+
+`model_config.ModelConfig` says which of 1 or 2 answers a turn: the account's active connection
+(`app/services/ai_connections.py`), else the server's `LLM_PROVIDER`. A model that cannot be used is an error message,
+never a substitute. A separate companion for a hosted copy was not built: Anthropic's terms do not clearly allow it
+and it would add an exposed local interface.
+
 ## Lifecycle
 
 PLACED → ACCEPTED (1 min) → PREPARING (2 min) → OUT_FOR_DELIVERY (after prep) → DELIVERED (at ETA), in simulated minutes, derived from elapsed time so it survives restarts. Cancel is allowed until it leaves the restaurant. ETA = longest preparation time + distance at 25 km/h.
