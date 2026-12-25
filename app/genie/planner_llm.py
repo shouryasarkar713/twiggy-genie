@@ -161,6 +161,15 @@ _ASKS_THE_FIGURE = re.compile(r"\b(?:total|bill|damage|owe|how much|comes? to|ki
 _DECLINES = re.compile(r"\b(?:no|not|nahi|nahin|mat|won'?t|don'?t|never|nothing|stop|forget|later|tomorrow|kal|baad)\b")
 
 
+# reported, weighed up or put off: the number is not an order to change anything
+_NOT_AN_INSTRUCTION = re.compile(r"\b(?:says?|said|told|shouted|asked|wrote|maybe|might|perhaps|wonder\w*|thinking|should i|later|tomorrow|kal|baad|"
+                                 r"if(?! (?:that|it) fits))\b")
+_ONE_AS_A_WORD = re.compile(r"(?<=\bkar )do\b|(?<=\bde )do\b|(?<=\bbata )do\b|(?<=\bdikha )do\b|(?<=\bdaal )do\b|(?<=\bbhej )do\b|(?<=\bhata )do\b|"
+                            r"(?<=\bplease )do\b|(?<=\byes )do\b|(?<=\band )do\b|(?<=\bconfirm )do\b|\bdo(?= (?:you|minute|min)\b)|"
+                            r"\b(?:that|this|the|which|first|second|third|last|another|no|any|every|each|some) one\b|"
+                            r"\b(?:one|ek) (?:sec\w*|min\w*|moment|thing|question|day|of us)\b|\b(?:in|at|after|table|flat|room) (?:one|two|\d+)\b")
+
+
 def _covers(words: str, dish_name: str) -> bool:
     """"dosa" covers "Masala Dosa"; "idli sambar" covers "Idli Sambar"."""
     return set(words.split()) <= set(dish_name.lower().split())
@@ -182,7 +191,7 @@ _NOT_TAKING = re.compile(r"\b(?:no need to|don'?t|do not|never|without|not|rathe
                          r"\b(?:remove|delete|replace|hata\w*|swap|change|badal\w*)\b (?:mat|na|nahi|nahin)\b(?: kar\w*)?|\b(?:mat|nahi) (?:hata|badal)\w*")
 _ADDING = re.compile(r"\b(?:add|daalo|dalo|daal do|dal do|get me|send me|bhej do|dena|de do|chahiye|lagao|mangwa\w*|mangao)\b")
 _SWAP_TALK = re.compile(r"\b(?:replac\w*|swap\w*|trade|in place of|instead|badal\w*|badle|(?:iski|iske|uski|uske|ki|ke)(?: (?:hi|bhi))? jagah|(?:hata\w*|nikal\w*|remove)\b.*\buss? jagah)\b")
-_NO_LONGER_NEEDED = re.compile(r"\b(?:won'?t|don'?t|do not|will not) (?:need|be needing)\b")
+_NO_LONGER_NEEDED = re.compile(r"\bnever ?mind(?: that| it| this)?\b|\b(?:won'?t|don'?t|do not|will not) (?:need|be needing)\b")
 _NEGATION = re.compile(r"\b(?:shouldn'?t|won'?t|can'?t|refuse|mana|don'?t|do not|never|without|nahi|nahin|mat|rather than|no need|no reason|instead of (?:removing|replacing))\b")
 # the message is about the order itself, so showing its preview again is an answer to it
 
@@ -490,6 +499,13 @@ class LLMPlanner:
         if call.name not in self.tools.names:
             return refused("UNKNOWN_TOOL", "No such tool.")
         adds = call.name == "add_to_cart" or (call.name == "update_cart_item" and call.args.get("quantity") != 0)
+        if adds and call.name == "update_cart_item":  # fewer of a line is not adding; _unasked judges a lowering
+            held = next((i["quantity"] for i in (await self.tools.peek_cart())["items"]
+                         if i["dish_id"] == call.args.get("dish_id")), 0)
+            try:
+                adds = not 0 < float(call.args.get("quantity")) < held
+            except (TypeError, ValueError):
+                pass
         if adds and self.parsed.unsure_quantity:
             return refused("HOW_MANY", "The user gave two possible numbers. Ask how many they want and add nothing yet.")
         if adds and self._only_interest():
@@ -725,12 +741,13 @@ class LLMPlanner:
             refusal = _NO_LONGER_NEEDED.sub(" ", text)
             if _NOT_TAKING.search(text) or (_NEGATION.search(refusal) and not re.search(r"\bdon'?t want (?:the|this|that|it)\b|^(?:no|nahi)\b", refusal)):
                 return "The user said not to do something. Change nothing and ask what they want."
+            if self.parsed.unsure_quantity or re.search(r"\b(?:one|two|ek|do|\d) or (?:one|two|three|do|teen|\d)\b", text):
+                return "The user gave two possible numbers. Ask how many they want."
             if self.parsed.quantity == current:  # this message asked for that many; "nikalne wala hoon" is not "remove"
                 return f"The user asked for {current}. Keep that quantity."
             if _ASKING.match(text) or (re.search(r"[?？]", message) and not _EXPLICIT.search(text)):
                 return "The user asked a question. Answer it and change nothing."
-            lowered = (quantity > 0 and quantity in said and bool(_ENOUGH.search(counts))
-                       and not re.search(r"[?？]", message) and not _ADD_MORE.search(counts))
+            lowered = quantity > 0 and self._states_the_new_number(quantity, counts, message, args, cart)
             limits_gone = re.sub(r"\b(?:less than|under|below) (?:rs\.? ?)?\d+", " ", _NOT_TAKING.sub(" ", text))
             return None if lowered or _REMOVING.search(limits_gone) else "The user did not ask to remove anything."
         total = current + quantity if name == "add_to_cart" else quantity
@@ -746,6 +763,34 @@ class LLMPlanner:
             fine = (asked and (rise == 1 or rise in said)) or (name == "update_cart_item" and total in said) \
                 or (bool(re.search(r"\bdouble\b", text)) and total == 2 * before)
         return None if fine else f"The user did not ask for {total}. Ask how many they want."
+
+    def _states_the_new_number(self, quantity: int, counts: str, message: str, args: dict, cart: dict) -> bool:
+        """"one rice will do", "keep it to two", "do hi kar do": the user gave the lower number themselves, as a
+        quantity. A number about anything else (an address, a rating, a table) is not one."""
+        text = self.parsed.text
+        if re.search(r"[?？]", message) or _ADD_MORE.search(counts) or _NOT_AN_INSTRUCTION.search(text) \
+                or nlu.is_story(text) or nlu.is_price_question(text):
+            return False
+        line = next((i for i in cart["items"] if i["dish_id"] == args.get("dish_id")), None)
+        named = [i["dish_id"] for i in cart["items"] if cart_commands._words(i["name"]) & cart_commands._words(text)]
+        if not line or (named and args.get("dish_id") not in named):  # "one rice will do" must not lower the dal
+            return False
+        numbers = _ONE_AS_A_WORD.sub(" ", counts)
+        words = [w for w, n in nlu.NUMBER_WORDS.items() if n == quantity] + [str(quantity)] + (["do"] if quantity == 2 else [])
+        number = rf"\b(?:{'|'.join(words)})\b"
+        if re.search(rf"\bnot {number}|{number}[^.;!,]{{0,12}}\b(?:not|isn'?t|aren'?t) enough|{number} or \w+|\w+ or {number}", numbers):
+            return False
+        dish = "|".join(sorted(cart_commands._words(line["name"]), key=len, reverse=True))
+        shapes = [rf"\b(?:make|keep|reduce|decrease|change|set|lower|bring|drop|cut|settle on|go with|stick (?:to|with)|stay with|only|just|sirf|bas)\b[^.;!,]{{0,30}}?{number}",
+                  rf"{number}(?: hi)?(?: (?:plates?|portions?))?(?: (?:is|are))? (?:hi )?(?:kar|karo|kardo|rakh\w*|rehne|kaafi|bahut|enough|will do|fine|plenty)\b",
+                  rf"{number} (?:plates?|portions?)\b",
+                  rf"\b(?:{number}) (?:\w+ ){{0,2}}(?:{dish})(?:s|es)?\b" if dish else r"(?!)",
+                  rf"\b(?:{dish})(?:s|es)? (?:ko )?{number}" if dish else r"(?!)"]
+        if any(re.search(shape, numbers) for shape in shapes):
+            return True
+        # or the clause is nothing but the number: "just one", "ek hi"
+        bare = rf"(?:(?:ok|okay|haan|so|then|no|nah|actually|wapas) )*(?!do\b){number}(?: (?:hi|only|then|please|yaar))*"
+        return any(re.fullmatch(bare, clause.strip()) for clause in re.split(r"[.;!,]", numbers))
 
     def _bound_search(self, args: dict) -> None:
         """Anything offered as an alternative must fit the budget. Only a search for the very dish the user
