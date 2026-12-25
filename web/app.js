@@ -326,6 +326,86 @@ async function loadGroups() {
 }
 
 $("#search").onsubmit = (event) => { event.preventDefault(); search(); };
+// ---------- AI connection ----------
+const aiSay = (text) => { $("#ai-message").textContent = text; };
+
+async function showPlanner() {
+  const status = await api("/genie/status");
+  $("#planner").hidden = false;
+  $("#planner").textContent = status.planner === "llm" ? `AI: ${status.provider === "claude_cli" ? "Claude CLI, " : ""}${status.model}`
+    : status.planner === "rules" ? "Offline rule planner (not AI)" : "AI unavailable";
+  $("#ai-current").textContent = status.planner === "llm"
+    ? `Now answering: ${status.provider}, ${status.model} (${status.source === "user" ? "your connection" : "this server's setting"}).`
+    : status.planner === "rules" ? "No AI model: the offline rule planner is on." : `AI unavailable: ${status.problem}`;
+}
+
+async function testProvider(provider) {
+  aiSay("Testing with one small real request…");
+  const result = await api(`/ai/connections/${provider}/test`, { method: "POST" });
+  aiSay(result.ok ? `Connected. ${result.model} answered in ${(result.latency_ms / 1000).toFixed(1)} s.` : `Not working: ${result.problem}`);
+}
+
+const aiAction = async (work) => {
+  try { await work(); }
+  catch (error) { aiSay(error.message); }
+};
+
+function renderConnections(data) {
+  const rows = data.connections.map((c) => el("div", { className: "row" },
+    el("span", { textContent: `${c.provider} · ${c.model}${c.hint ? ` · key ending ${c.hint}` : ""}${c.active ? " · in use" : ""}` }),
+    el("span", {},
+      el("button", { type: "button", textContent: "Use", disabled: c.active, onclick: () => aiAction(async () => {
+        await api("/ai/active", { method: "PUT", body: { provider: c.provider } }); await loadAI(); }) }), " ",
+      el("button", { type: "button", textContent: "Test", onclick: () => aiAction(() => testProvider(c.provider)) }), " ",
+      el("button", { type: "button", textContent: "Disconnect", onclick: () => aiAction(async () => {
+        await api(`/ai/connections/${c.provider}`, { method: "DELETE" }); await loadAI(); aiSay("Disconnected. Your account and orders are unchanged."); }) }))));
+  if (data.connections.some((c) => c.active)) rows.push(el("button", { type: "button", textContent: "Use the server's setting instead", onclick: () => aiAction(async () => {
+    await api("/ai/active", { method: "PUT", body: { provider: null } }); await loadAI(); }) }));
+  $("#ai-connections").replaceChildren(...rows);
+}
+
+async function loadAI() {
+  const data = await api("/ai");
+  renderConnections(data);
+  await showPlanner();
+  const select = $("#ai-key").elements.provider;
+  if (!select.options.length) {
+    select.replaceChildren(...data.providers.filter((p) => p.name !== "claude_cli").map((p) => new Option(p.name, p.name)));
+  }
+  try {
+    const claude = await api("/ai/claude");
+    const ready = claude.enabled && claude.logged_in;
+    $("#ai-claude-status").textContent = ready ? `Claude Code ${claude.version}, signed in (${claude.plan} plan).` : `Not available: ${claude.problem}.`;
+    $("#ai-claude").hidden = !ready;
+    if (ready && !$("#ai-claude-model").options.length) $("#ai-claude-model").replaceChildren(...claude.models.map((m) => new Option(m, m)));
+  } catch (error) {
+    $("#ai-claude-status").textContent = error.message;
+  }
+}
+
+async function connectClaude() {
+  await api("/ai/connections/claude_cli", { method: "PUT", body: { model: $("#ai-claude-model").value } });
+}
+$("#ai-claude-use").onclick = () => aiAction(async () => {
+  await connectClaude();
+  await api("/ai/active", { method: "PUT", body: { provider: "claude_cli" } });
+  await loadAI();
+  await testProvider("claude_cli");
+});
+$("#ai-claude-test").onclick = () => aiAction(async () => { await connectClaude(); await testProvider("claude_cli"); await loadAI(); });
+
+$("#ai-key").onsubmit = (event) => {
+  event.preventDefault();
+  const form = event.target.elements, provider = form.provider.value;
+  aiAction(async () => {
+    await api(`/ai/connections/${provider}`, { method: "PUT", body: { model: form.model.value.trim(), api_key: form.api_key.value.trim() || null } });
+    form.api_key.value = "";
+    await api("/ai/active", { method: "PUT", body: { provider } });
+    await loadAI();
+    await testProvider(provider);
+  });
+};
+
 // ---------- account ----------
 async function loadAccount() {
   user = await api("/me");
@@ -371,7 +451,10 @@ function show(view) {
   for (const tab of document.querySelectorAll(".tab[data-view]")) tab.classList.toggle("active", tab.dataset.view === view);
   if (view === "browse" && !$("#results").children.length) search();
   if (view === "browse") loadGroups().catch((e) => { $("#browse-error").textContent = e.message; });
-  if (view === "account") loadAccount().catch((e) => { $("#profile-status").textContent = e.message; });
+  if (view === "account") {
+    loadAccount().catch((e) => { $("#profile-status").textContent = e.message; });
+    loadAI().catch((e) => { aiSay(e.message); });
+  }
 }
 for (const tab of document.querySelectorAll(".tab[data-view]")) tab.onclick = () => show(tab.dataset.view);
 
@@ -383,10 +466,7 @@ async function start() {
   const orders = await loadAccount();
   $("#auth").hidden = true;
   $("#app").hidden = $("#nav").hidden = false;
-  const status = await api("/genie/status");
-  $("#planner").hidden = false;
-  $("#planner").textContent = status.planner === "llm" ? `AI: ${status.model}`
-    : status.planner === "rules" ? "Offline rule planner (not AI)" : "AI unavailable";
+  await showPlanner();
   $("#chips").replaceChildren(...["Something spicy under ₹300", "Suggest something", "My usual", "Show my cart", "Track my order", "Fastest dinner?"]
     .map((text) => el("button", { type: "button", textContent: text, onclick: () => send(text) })));
   addMessage("bot", `Hi ${user.name}! Tell me what you'd like. I only order after you say yes.`);
