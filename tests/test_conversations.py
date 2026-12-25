@@ -553,6 +553,7 @@ def test_a_number_about_something_else_lowers_nothing(make_user, model, message)
 @pytest.mark.parametrize("message, to", [
     ("sirf ek dosa", 1), ("सिर्फ दो डोसा", 2), ("dosa do hi rakho", 2), ("one dosa is enough", 1),
     ("dosa bas do plate", 2), ("dosa, two then", 2), ("reduce the dosa to 2", 2),
+    ("Hmm, the masala dosa is too much. Back to one.", 1),
 ])
 def test_more_ways_of_stating_the_lower_number(make_user, model, message, to):
     assert _lowering(make_user, model, message, to)["Masala Dosa"] == to
