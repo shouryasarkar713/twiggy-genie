@@ -1131,7 +1131,8 @@ def only_looking(message: str) -> bool:
         return True
     # "do plate kar do, phir se total dikhao" changes the number; the total is what to show afterwards
     if re.search(r"\b(?:\d|one|two|three|four|five|ek|do|teen|char|chaar|paanch) (?:plates?|portions?) (?:kar do|kardo|kar dijiye)\b", text) \
-            and not re.search(r"[?？]", message):
+            and not re.search(r"[?？]", message) \
+            and not re.search(r"\b(?:kitn\w*|price|cost|kaha|bol\w*|baad|later|kal|agar|if)\b", text):  # asked, reported or put off
         return False
     # only when the message opens with the order itself ("two dabeli ..., show the bill"), never for a question about a price
     if (_OPENS_WITH_ORDER.search(text) or re.search(r"^(?:ok(?:ay)? |and |please )*make (?:it|that|them|the \w+)\b", text)) \
