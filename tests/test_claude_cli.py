@@ -9,7 +9,9 @@ from pathlib import Path
 import pytest
 
 from app.genie import llm
-from evals import claude_cli, claude_run
+from app.genie import claude_cli
+from app.genie.model_config import ModelConfig
+from evals import claude_run
 from evals import run as base
 
 FAKE = [sys.executable, str(Path(__file__).with_name("fake_claude.py"))]
@@ -65,7 +67,7 @@ def test_exact_model_medium_effort_and_subscription_login(monkeypatch, fake):
     assert argv[argv.index("--tools") + 1] == "" and "--strict-mcp-config" in argv
     assert seen["env"] == ["CLAUDE_CODE_DISABLE_AUTO_MEMORY", "CLAUDE_CODE_MAX_OUTPUT_TOKENS"]
     assert Path(seen["cwd"]).name.startswith("twiggy-claude-")
-    assert shown == "What would you like?" and usage == {"prompt_tokens": 10, "completion_tokens": 7, "llm_calls": 1}
+    assert shown == "What would you like?" and usage == {"prompt_tokens": 10, "completion_tokens": 7, "llm_calls": 1, "model": "claude-haiku-5-5"}
     record = lines(fake / "calls.jsonl")[0]
     assert (record["model_requested"], record["model_actual"], record["effort"], record["outcome"]) == (
         "claude-haiku-5-5", "claude-haiku-5-5", "medium", "ok")
@@ -147,19 +149,15 @@ def test_the_application_runs_the_tools_itself(monkeypatch):
     assert turn["previews"] and turn["orders_after"] == 0
 
 
-def test_the_application_and_nvidia_provider_are_untouched(monkeypatch):
-    assert llm.conversation.__module__ == "app.genie.llm"
-    monkeypatch.setenv("LLM_PROVIDER", "nvidia")
-
-    async def go():
-        talk = llm.conversation("s", [], "hi", TOOLS, {})
+def test_the_provider_is_chosen_by_configuration_alone():
+    async def go(provider, model):
+        talk = llm.conversation(ModelConfig(provider, model, "k" * 12), "s", [], "hi", TOOLS, {})
         await talk.close()
         return type(talk).__name__
 
-    assert asyncio.run(go()) == "OpenAIConversation"
-    app = Path(__file__).resolve().parent.parent / "app"
-    assert not any("claude_cli" in p.read_text(encoding="utf-8") or "from evals" in p.read_text(encoding="utf-8")
-                   for p in app.rglob("*.py"))
+    assert asyncio.run(go("nvidia", "m")) == "OpenAIConversation"
+    assert asyncio.run(go("claude_cli", claude_cli.MODEL)) == "ClaudeCLIConversation"
+    assert not any("from evals" in p.read_text(encoding="utf-8") for p in (Path(__file__).resolve().parent.parent / "app").rglob("*.py"))
 
 
 def fake_result(passed=True):

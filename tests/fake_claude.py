@@ -11,6 +11,13 @@ import urllib.request
 
 argv = sys.argv[1:]
 scenario = os.environ.get("FAKE_CLAUDE", "text")
+if argv == ["--version"]:
+    print("2.1.346 (Claude Code)")
+    raise SystemExit
+if argv == ["auth", "status"]:  # the real one also names the account, which the application must not pass on
+    print(json.dumps({"loggedIn": True, "authMethod": "claude.ai", "subscriptionType": "team",
+                      "email": "someone@example.com", "orgId": "org-canary", "accessToken": "token-canary"}))
+    raise SystemExit
 prompt = sys.stdin.buffer.read().decode("utf-8")
 MODEL = "claude-haiku-5-5"
 if log := os.environ.get("FAKE_CLAUDE_SEEN"):

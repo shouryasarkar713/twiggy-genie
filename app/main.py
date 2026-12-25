@@ -13,13 +13,15 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import Field
 from starlette.routing import Route
 
-from . import api, group_api, seed, voice_api
+from . import ai_api, api, group_api, seed, voice_api
 from .config import ROOT, settings
 from .errors import TwiggyError
 from .genie import agent
+from .genie.model_config import server_default
 from .limits import BodyLimit, client_ip, limit_attempts
+from .local_only import is_local
 from .mcp_server import MCPEndpoint, build_mcp
-from .services import orders, group_orders
+from .services import ai_connections, group_orders, orders, users
 
 WEB = ROOT / "web"
 log = logging.getLogger("twiggy")
@@ -81,19 +83,27 @@ def create_app() -> FastAPI:
     app.include_router(api.router)
     app.include_router(group_api.router)
     app.include_router(voice_api.router)
+    app.include_router(ai_api.router)
 
     @app.get("/api/genie/status")
-    def status():
-        mode = agent.planner_name()
-        return {"planner": mode, "provider": settings.llm_provider if mode == "llm" else None,
-                "model": settings.llm_model if mode == "llm" else None,
-                "problem": settings.llm_problem if mode == "unavailable" else None}
+    def status(request: Request):
+        config, problem = server_default(), None
+        token = request.headers.get("authorization", "").partition(" ")[2].strip()
+        if token:  # a signed-in page is told about that user's own choice
+            try:
+                config = ai_connections.config_for(users.user_from_token(token)["id"])
+            except TwiggyError as error:
+                problem = error.message
+        mode = "unavailable" if problem else agent.planner_name(config)
+        return {"planner": mode, "provider": config.provider if mode == "llm" else None,
+                "model": config.model if mode == "llm" else None, "source": config.source,
+                "problem": problem or (config.problem() if mode == "unavailable" else None)}
 
     @app.post("/api/genie/chat")
     async def chat(body: Chat, request: Request, user: dict = Depends(api.current_user)):
         limit_attempts(f"chat:{user['id']}", settings.chat_per_user_per_minute)
         async def stream():
-            async for event in agent.run_turn(user, body.conversation_id, body.message, client_ip(request)):
+            async for event in agent.run_turn(user, body.conversation_id, body.message, client_ip(request), is_local(request)):
                 yield f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
 
         return StreamingResponse(stream(), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
