@@ -365,6 +365,13 @@ async def execute_all(commands: list[Command], tools, state: dict, preview_text)
     matched = [lines_named(items, c.target) for c in commands]
     if not items or any(len(m) != 1 for m in matched) or len({m[0]["dish_id"] for m in matched}) != len(matched):
         return None
+    cart = await tools.peek_cart()
+    wanted = {m[0]["dish_id"]: 0 if c.kind == "remove" else c.n for c, m in zip(commands, matched)}
+    after = [(i["unit_price"], wanted.get(i["dish_id"], i["quantity"])) for i in items]
+    ceiling = tools.limit("max_total")
+    if ceiling and (total := _total(cart, [(p, q) for p, q in after if q])) > ceiling and total > cart["total"]:
+        state["pending"] = None
+        return f"Those changes would make the total ₹{total}, above your limit of ₹{ceiling}. Your cart is unchanged."
     said = []
     for command, (line,) in zip(commands, matched):
         quantity = 0 if command.kind == "remove" else command.n

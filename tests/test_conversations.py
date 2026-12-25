@@ -690,3 +690,25 @@ def test_two_plates_past_a_stated_ceiling_changes_nothing(make_user, model):
     ceiling = client.get("/api/cart")["total"] + 10
     turn = client.chat(f"Do plate kar do, total dikhao, {ceiling} ke andar hi.", chat)
     assert cart(client) == {"Masala Dosa": 1} and "limit" in turn["text"]
+
+
+@pytest.mark.parametrize("message", ["do plate kar do to kitna lagega, batao", "do plate kar do baad me, abhi total dikhao",
+                                     "dost ne kaha ki do plate kar do, total dikhao", "agar do plate kar do, total dikhao"])
+def test_a_price_question_or_a_later_change_raises_nothing(make_user, model, message):
+    item = named("Masala Dosa", 300)
+    client = make_user("veg", [], 90000)
+    put(client, item, 1)
+    model.script = [says("Around ₹550.")]
+    client.chat(message, uuid.uuid4().hex)
+    assert cart(client) == {"Masala Dosa": 1}
+
+
+def test_changing_two_lines_at_once_respects_the_stated_limit(make_user, model):
+    one, two = two_at_one_restaurant("Masala Dosa", "Idli Sambar")
+    client = make_user("veg", [], 90000)
+    chat = uuid.uuid4().hex
+    put(client, one)
+    put(client, two)
+    ceiling = client.get("/api/cart")["total"] + 10
+    turn = client.chat(f"masala dosa do kar do aur idli sambar do kar do, {ceiling} ke andar", chat)
+    assert cart(client) == {"Masala Dosa": 1, "Idli Sambar": 1} and "limit" in turn["text"]
