@@ -491,3 +491,18 @@ def test_these_never_take_the_line_out(make_user, model, message):
 @pytest.mark.parametrize("message", ["show me one other option instead", "list two sweet dishes instead"])
 def test_looking_for_something_else_is_still_looking(server, message):
     assert nlu.only_looking(message)
+
+
+@pytest.mark.parametrize("message", ["remove the 400 limit, no limit now", "lift the ₹400 limit"])
+def test_lifting_a_limit_by_its_figure_really_lifts_it(make_user, model, message):
+    item = named("Masala Dosa", 300)
+    client = make_user("veg", [], 90000)
+    chat = uuid.uuid4().hex
+    model.script = [says("Noted.")]
+    client.chat("Never more than ₹400 for any order.", chat)
+    put(client, item, 1)
+    assert "limit" in client.chat("make it two", chat)["text"] and cart(client) == {"Masala Dosa": 1}
+    model.script = [says("Done.")]
+    client.chat(message, chat)
+    client.chat("make it two", chat)
+    assert cart(client) == {"Masala Dosa": 2}

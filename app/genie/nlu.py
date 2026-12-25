@@ -857,16 +857,18 @@ def parse(message: str) -> Parsed:
     elif p.diet == "veg" and "egg" in p.accepted:
         p.diet = "eggetarian"  # "vegetarian, but i eat eggs"
 
-    money = re.search(_LIMIT_WORDS + r"\s*(?:rs\.? ?|inr ?)?(\d{2,6})(?!\s*(?:min|km|\d))", text) \
-        or re.search(r"(\d{2,6})\s*(?:rs\b|rupees|rupaye|bucks)?\s*(?:ke andar|se kam|tak\b|or less|budget|max(?:imum)?\b|limit\b)", text)
-    money = money or re.search(r"\bbudget\b(?:(?! per | har | ek )[^.?!\d]){0,30}?(\d{3,6})\b", text)  # "order ka budget 6000 hai"
+    # the "400" in "remove the 400 limit" names the limit that goes; it must not be read back as a new one
+    money_text = _LIFT_LIMIT.sub(" ", text) if _plain_statement(message, text) else text
+    money = re.search(_LIMIT_WORDS + r"\s*(?:rs\.? ?|inr ?)?(\d{2,6})(?!\s*(?:min|km|\d))", money_text) \
+        or re.search(r"(\d{2,6})\s*(?:rs\b|rupees|rupaye|bucks)?\s*(?:ke andar|se kam|tak\b|or less|budget|max(?:imum)?\b|limit\b)", money_text)
+    money = money or re.search(r"\bbudget\b(?:(?! per | har | ek )[^.?!\d]){0,30}?(\d{3,6})\b", money_text)  # "order ka budget 6000 hai"
     # "300 se ek rupaya bhi upar nahi", "400 se zyada mat": the figure comes before the negation
     money = money or re.search(r"\b(\d{3,6})\s*(?:rs\.? |rupees |rupaye |rupaya )?se (?:(?:ek|1) (?:bhi )?(?:rupee|rupay[ae]|paisa) (?:bhi )?)?"
-                               r"(?:upar|zyada|jyada|jada|adhik) (?:bilkul )?(?:nahi|nahin|mat|na)\b", text)
+                               r"(?:upar|zyada|jyada|jada|adhik) (?:bilkul )?(?:nahi|nahin|mat|na)\b", money_text)
     if not re.search(r"\b(?:no way|can'?t|cannot|won'?t|don'?t|do not|never|not)\b", text):
         money = money or re.search(r"\b(?:stretch(?: it)? to|go up to|i meant) (?:rs\.? ?|₹ ?)?(\d{3,6})"
                                    r"(?= ?(?:rs\b|rupees|rupaye)|\s*(?:$|[.,!;]))", text)
-    left = None if re.match(r"(?:is|are|does|how|why|what)\b", text) else money_left(text)
+    left = None if re.match(r"(?:is|are|does|how|why|what)\b", text) else money_left(money_text)
     money = money or left
     if money and not not_the_speakers_own(message, text):
         p.max_total = int(money.group(1))
