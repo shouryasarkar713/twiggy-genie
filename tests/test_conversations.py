@@ -658,3 +658,35 @@ def test_absolutely_not_is_not_asking_for_the_bill(make_user, model, message):
     put(client, item, 1)
     model.script = [does("view_cart", {}), says("ठीक।")]
     assert not client.chat(message, chat)["done"]["awaiting_confirmation"]
+
+
+# ---- "make it two, show the total again" ----------------------------------------------------------------------
+@pytest.mark.parametrize("message", ["Do plate kar do, phir se total dikhao, 900 ke andar hi.", "do plate kar do",
+                                     "do plate kar do, total dikhao", "teen nahi, do plate kar do aur bill dikhao"])
+def test_raising_to_two_plates_and_asking_for_the_total(make_user, message):
+    item = named("Masala Dosa", 300)
+    client = make_user("veg", [], 90000)
+    put(client, item, 1)
+    turn = client.chat(message, uuid.uuid4().hex)
+    assert cart(client) == {"Masala Dosa": 2} and turn["done"]["awaiting_confirmation"] and not orders(client)
+
+
+@pytest.mark.parametrize("message", ["do plate kar do?", "do plate mat karo, total dikhao", "do plate ka total kitna hoga",
+                                     "do plate kar do mat, bas total dikhao", "agar do plate kar do to total kya hoga"])
+def test_asking_what_two_would_cost_changes_nothing(make_user, model, message):
+    item = named("Masala Dosa", 300)
+    client = make_user("veg", [], 90000)
+    put(client, item, 1)
+    model.script = [says("Around ₹550.")]
+    client.chat(message, uuid.uuid4().hex)
+    assert cart(client) == {"Masala Dosa": 1}
+
+
+def test_two_plates_past_a_stated_ceiling_changes_nothing(make_user, model):
+    item = named("Masala Dosa", 300)
+    client = make_user("veg", [], 90000)
+    chat = uuid.uuid4().hex
+    put(client, item, 1)
+    ceiling = client.get("/api/cart")["total"] + 10
+    turn = client.chat(f"Do plate kar do, total dikhao, {ceiling} ke andar hi.", chat)
+    assert cart(client) == {"Masala Dosa": 1} and "limit" in turn["text"]
