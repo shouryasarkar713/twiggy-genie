@@ -22,7 +22,8 @@ browse: choose the best match yourself, add it to the cart
 and call preview_order in the same turn; mention one or two alternatives in a sentence instead of replying with a list. Find
 dishes with search_restaurants or get_menu. Two or three searches are enough. The app itself prints
 the full priced preview under your reply and asks the user to say yes, so after preview_order write one or two sentences about
-what you chose and do not repeat the breakdown. You cannot place orders.
+what you chose and do not repeat the breakdown. The app places the order when the user says yes to its preview: when they
+ask to order or confirm and no preview is waiting, call preview_order; do not tell them you cannot place orders.
 
 Reading the request: pass the user's limits to the tools as arguments (max_total for money including fees, max_eta_minutes for
 delivery time, require_diet, exclude_allergens, min_spice_level or max_spice_level, veg_only). Check the ETA and total in the
@@ -82,19 +83,19 @@ ASKS_FOR_YES = re.compile(r"\byes\b[^.?!\n]{0,80}\b(?:place|confirm)|\b(?:place|
 _CHOOSING = re.compile(r"^\W*(yes|yeah|yep|ok|okay|sure|haan|go ahead|add (it|that|this|the)|(i'?ll (take|have) )?(the )?(first|second|third|1st|2nd|3rd)\b)", re.I)
 _CHANGING = re.compile(r"\b(swap|replace|change|remove|delete|something else|different)\b", re.I)
 _ADJUSTING = re.compile(r"\b(?:cheaper|less spicy|instead)\b", re.I)  # an edit of what is there, unless a dish is named
-_REMOVING = re.compile(r"\b(?:remove|delete|drop|take\b.{0,30}?\b(?:out|off)|get rid|hata\w*|nika+l\w*|kam kar\w*|clear|empty|cancel|replace|swap|instead|change|"
+_REMOVING = re.compile(r"\b(?:trade|in place of|remove|delete|drop|take\b.{0,30}?\b(?:out|off)|get rid|hata\w*|nika+l\w*|kam kar\w*|clear|empty|cancel|replace|swap|instead|change|"
                        r"reduce|decrease|less|fewer|minus|cheaper|less spicy|(?:only|just|sirf) (?:one|two|three|\d)|make (?:it|that|them|the \w+) (?:a single|just one|one|two|three|\d)|"
                        r"khaa?li (?:kar|karo)|a single (?:plate|one|portion)|"
                        r"(?:^(?:(?:and|ok|okay|so|please|then|hmm) )*|[,.;] (?:please )?)(?:scrap|ditch) (?:that|it|the|this|all|my)\b|"
                        r"something else|another|different|don'?t want|nahi chahiye|not the|actually no|no more)\b")
 # in a message with a question mark, only one of these asks for something to be taken away
-_EXPLICIT = re.compile(r"\b(?:remove|delete|drop|take\b.{0,30}?\b(?:out|off)|get rid|hata\w*|nika+l\w*|kam kar\w*|clear|empty|reduce|decrease|"
+_EXPLICIT = re.compile(r"\b(?:trade|in place of|remove|delete|drop|take\b.{0,30}?\b(?:out|off)|get rid|hata\w*|nika+l\w*|kam kar\w*|clear|empty|reduce|decrease|"
                        r"replace|swap|cancel|change|make (?:it|that|them))\b")
 _ASKING = re.compile(r"\W*(?:(?:so|and|ok|okay|hey|also) )*(?:can you tell|is|are|was|were|will|does|did|has|have|am|what|which|how|why|where|when|should)\b")
 _BARE_CHOICE = re.compile(r"(?:(?:yes|yeah|ok|okay|sure|haan) )*(?:(?:add|get me|i'?ll (?:take|have)) )?(?:(?:the )?(?:first|second|third|1st|2nd|3rd)(?: one| option)?|"
                           r"(?:add )?(?:it|that|this|that one|this one)|go ahead|yes|haan)(?: please)?")
 _ENOUGH = re.compile(r"\b(?:one|two|three|four|five|\d+) (?:is|are) (?:enough|plenty)\b|\bbas (?:ek|do|teen|\d+)\b|"
-                     r"\b(?:ek|do|teen|\d+) (?:hi )?(?:kaafi|bahut)\b(?! (?:nahi|nahin|nhi))")
+                     r"\b(?:ek|do|teen|\d+) (?:hi )?(?:kaafi|bahut)\b(?! (?:nahi|nahin|nhi))|\b(?:ek|do|teen|\d+) hi (?:rakho|rakhna|rakh do)\b")
 _ADD_MORE = re.compile(r"\b(?:add|get me|i want|i'?ll (?:have|take)|send|give me|more|another|extra|chahiye|mangwa\w*|mangao|daal\w*|aur)\b")
 _MORE = re.compile(r"\b(?:more|extra|another|aur|one more)\b")
 _ORDER_TALK = re.compile(r"enjoy your (?:meal|food)|\bpayment\b|\ball set\b|\border(?!s? history)\w*\b|\bbooked\b|ऑर्डर", re.I)
@@ -151,6 +152,15 @@ _LIMIT_GONE = re.compile(r"\b(?:limit|cap|ceiling)\b[^.?!\n]{0,25}\b(?:(?:is|has
                          r"\b(?:i(?:'ve| have)? )?(?:removed|lifted|cleared) (?:the|your)\b[^.?!\n]{0,20}\b(?:limit|cap|ceiling)\b")
 
 
+# "yes, that's the one, order it" with nothing on screen: show the order, so the next yes answers it
+_ASKS_TO_PLACE = re.compile(r"(?:(?:yes|yeah|yep|ok|okay|sure|perfect|cool|great|looks (?:right|good)|sounds good|that'?s the one)[ ,.!]+)*"
+                            r"(?:please )?(?:(?:place|order|confirm|send|book) (?:it|that one|that|this)(?: through)?|go ahead(?: and (?:order|place) it)?|go for it)"
+                            r"(?:[ ,]+(?:please|now))?[ .!]*")
+# 2. what counts as asking for the figure, and as turning the order down
+_ASKS_THE_FIGURE = re.compile(r"\b(?:total|bill|damage|owe|how much|comes? to|kitna)\b")
+_DECLINES = re.compile(r"\b(?:no|not|nahi|nahin|mat|won'?t|don'?t|never|nothing|stop|forget|later|tomorrow|kal|baad)\b")
+
+
 def _covers(words: str, dish_name: str) -> bool:
     """"dosa" covers "Masala Dosa"; "idli sambar" covers "Idli Sambar"."""
     return set(words.split()) <= set(dish_name.lower().split())
@@ -171,7 +181,8 @@ _BARE_FOOD = re.compile(r"(?:(?:hmm|um+|uh+) )*(?:some )?(?:biryani|dosa|pizza|b
 _NOT_TAKING = re.compile(r"\b(?:no need to|don'?t|do not|never|without|not|rather than|no reason to)\b[^.;!?,]{0,30}?\b(?:remov|delet|drop|replac|swap|chang|clear|empt|cancel)\w*|"
                          r"\b(?:remove|delete|replace|hata\w*|swap|change|badal\w*)\b (?:mat|na|nahi|nahin)\b(?: kar\w*)?|\b(?:mat|nahi) (?:hata|badal)\w*")
 _ADDING = re.compile(r"\b(?:add|daalo|dalo|daal do|dal do|get me|send me|bhej do|dena|de do|chahiye|lagao|mangwa\w*|mangao)\b")
-_SWAP_TALK = re.compile(r"\b(?:replac\w*|swap\w*|instead|badal\w*|badle|(?:iski|iske|uski|uske|ki|ke)(?: (?:hi|bhi))? jagah|(?:hata\w*|nikal\w*|remove)\b.*\buss? jagah)\b")
+_SWAP_TALK = re.compile(r"\b(?:replac\w*|swap\w*|trade|in place of|instead|badal\w*|badle|(?:iski|iske|uski|uske|ki|ke)(?: (?:hi|bhi))? jagah|(?:hata\w*|nikal\w*|remove)\b.*\buss? jagah)\b")
+_NO_LONGER_NEEDED = re.compile(r"\b(?:won'?t|don'?t|do not|will not) (?:need|be needing)\b")
 _NEGATION = re.compile(r"\b(?:shouldn'?t|won'?t|can'?t|refuse|mana|don'?t|do not|never|without|nahi|nahin|mat|rather than|no need|no reason|instead of (?:removing|replacing))\b")
 # the message is about the order itself, so showing its preview again is an answer to it
 
@@ -269,12 +280,17 @@ class LLMPlanner:
         self.order_before = self.state.get("last_order_id")
         self.cart_before = {i["dish_id"]: i["quantity"] for i in (await self.tools.peek_cart())["items"]}
         # Showing an over-budget preview is allowed when the user named or picked the food; ordering it still takes two yeses.
-        self.may_preview_over_budget = len(self.parsed.dish_phrase.split()) >= 2 or bool(_CHOOSING.match(message))
+        self.may_preview_over_budget = bool(_CHOOSING.match(message)) or (not self.cart_before and len(self.parsed.dish_phrase.split()) >= 2)
         self.changed_cart = False
         self.message_now = message
         self.refused_quantities: dict[str, int] = {}
         self.not_found: dict[str, bool] = {}  # dish searched for -> still not found anywhere
         self._remember_quantity(message)
+        cart = await self.tools.peek_cart()
+        if cart["items"]:
+            self.tools.totals.add(cart["total"])
+            self.tools.amounts |= {cart[k] for k in ("total", "subtotal", "delivery_fee", "platform_fee", "gst")}
+            self.tools.amounts |= {i[k] for i in cart["items"] for k in ("unit_price", "line_total")}
         history = self.state.setdefault("history", [])
         context = await self._context()
         talk = llm.conversation(self.config, context, history, message, await self.tools.definitions(), self.usage)
@@ -377,7 +393,7 @@ class LLMPlanner:
             needs_preview = needs_preview or (not previewed and not changed and self.tools.preview is None and
                                               (self._asks_for_own_order() or _CONSENTING.match(self.parsed.text)))
             if not (needs_preview or changed or previewed) and self.tools.preview is None and not self.state.get("pending"):
-                needs_preview = await self._showing_the_cart(message, reply)
+                needs_preview = await self._showing_the_cart(message, "".join(from_model) or reply)
                 if needs_preview and not unclear:
                     await say("Your cart is unchanged.")
             if needs_preview and not unclear and (await self.tools.peek_cart())["items"]:
@@ -564,8 +580,11 @@ class LLMPlanner:
             return False
         if (self.parsed.dishes or self.parsed.cuisine) and not re.search(r"\b(?:total|bill|cart|my order|the order)\b", text):
             return False  # about a dish on a menu, not about the cart
-        return (any(e["ok"] and e["name"] == "view_cart" for e in self.tools.ledger)
-                or str(cart["total"]) in reply.replace(",", ""))
+        asked = bool(_ASKS_THE_FIGURE.search(text))
+        if _DECLINES.search(text) and not asked:  # "not today", "abhi nahi": nothing to put in front of a later yes
+            return False
+        return (any(e["ok"] and e["name"] == "view_cart" for e in self.tools.ledger) or bool(_ASKS_TO_PLACE.fullmatch(text))
+                or (asked and str(cart["total"]) in reply.replace(",", "")))
 
     def _about_the_order(self, message: str) -> bool:
         text = self.parsed.text
@@ -704,7 +723,8 @@ class LLMPlanner:
         if name == "update_cart_item" and quantity < current:
             if _ADDING.search(text) and not cart_commands.is_swap_instruction(message):
                 return "The user asked to add, not to take anything away. Keep what is in the cart."
-            if _NEGATION.search(text) and not re.search(r"\bdon'?t want (?:the|this|that|it)\b|^(?:no|nahi)\b", text):
+            refusal = _NO_LONGER_NEEDED.sub(" ", text)
+            if _NOT_TAKING.search(text) or (_NEGATION.search(refusal) and not re.search(r"\bdon'?t want (?:the|this|that|it)\b|^(?:no|nahi)\b", refusal)):
                 return "The user said not to do something. Change nothing and ask what they want."
             if self.parsed.quantity == current:  # this message asked for that many; "nikalne wala hoon" is not "remove"
                 return f"The user asked for {current}. Keep that quantity."
