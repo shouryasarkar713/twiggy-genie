@@ -16,7 +16,7 @@ from .errors import TwiggyError
 from .limits import client_ip, limit_attempts
 from .services import group_orders as groups
 
-LineId = Annotated[int, Path(ge=1, le=2**63 - 1)]
+LineId = Annotated[int, Path(ge=1, le=2**63 - 1)]
 router = APIRouter(prefix="/api/group-orders")
 
 
