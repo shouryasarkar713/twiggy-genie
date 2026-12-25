@@ -219,3 +219,8 @@ def test_pilot_is_twenty_existing_cases_outside_the_fresh_holdout():
     assert len(todo) == len(set(todo)) == 20 and not any("fresh" in suite for suite, _ in todo)
     for suite, case in todo:
         assert any(str(c["id"]) == case for c in claude_run.cases_of(suite)), (suite, case)
+
+
+def test_the_cli_is_told_not_to_read_files_named_in_the_prompt(monkeypatch):
+    """"@C:/secrets" in a chat message must stay text: the CLI would otherwise attach the file."""
+    assert claude_cli.clean_env({})["CLAUDE_CODE_DISABLE_ATTACHMENTS"] == "1"

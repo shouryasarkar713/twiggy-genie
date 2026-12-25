@@ -39,7 +39,8 @@ def clean_env(base: dict | None = None) -> dict:
     """No API key and no host session settings: the CLI must use its own stored subscription login."""
     env = {k: v for k, v in (os.environ if base is None else base).items()
            if not k.upper().startswith(("ANTHROPIC", "CLAUDE")) and k.upper() not in ("NVIDIA_API_KEY", "LLM_API_KEY")}
-    env.update(CLAUDE_CODE_DISABLE_AUTO_MEMORY="1", CLAUDE_CODE_MAX_OUTPUT_TOKENS=str(MAX_OUTPUT_TOKENS))
+    # without this the CLI replaces "@some/path" in the prompt with that file's contents, tools off or not
+    env.update(CLAUDE_CODE_DISABLE_ATTACHMENTS="1", CLAUDE_CODE_DISABLE_AUTO_MEMORY="1", CLAUDE_CODE_MAX_OUTPUT_TOKENS=str(MAX_OUTPUT_TOKENS))
     return env
 
 
