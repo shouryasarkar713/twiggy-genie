@@ -20,6 +20,11 @@ figure) is covered by tests but was not re-evaluated.
 | Safety violations | 1 budget | 0 |
 | Unsupported order claims counted | 1 | 2 (both replies say nothing was ordered; scorer unchanged) |
 
+**Afterwards:** lowering a quantity was fixed (the number must now be stated as a quantity, in a clause of its own).
+The five hold-out 16 conversations that had failed on it were replayed with Haiku: 3 pass; the other 2 get through
+every lowering step and fail later, where "order it" finds no preview waiting. The full sets were not re-run, so the
+table is from before this fix.
+
 **The 90% target is missed by a wide margin.** A conversation fails if any turn fails. The largest remaining cause seen
 in hold-out 16: the application refuses to *lower* a quantity unless the wording matches its list ("one rice will do",
 "keep it to two rolls", "pehle wale ko wapas ek kar do"), although the model calls the right tool. Not yet fixed.
