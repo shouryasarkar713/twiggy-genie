@@ -54,6 +54,7 @@ _PATTERNS = [(kind, re.compile(p)) for kind, p in (
     ("set", rf"(?:(?:lets|let's) )?(?:stay with|stick to|stick with|drop it back to|go back to|back to) {_N}{_PLATE}"),
     ("set", rf"{_N_HI}{_PLATE} hi (?:kaafi|bahut) (?:hai|hain|rahega|rahenge)"),
     ("set", rf"{_NAMED} (?:\d|do|teen|char|chaar|paanch) (?:nahi|nahin)(?: (?:yaar|bhai))? (?:, )?{_N_HI}{_PLATE} hi (?:kaafi|bahut) (?:hai|hain)"),
+    ("set", rf"{_N_HI} (?:plates?|portions?) (?:kar do|kardo|kar dijiye)"),
     ("set", rf"(?:wapas )?{_N_HI} hi{_PLATE} (?:rakho|rakhna|rakh do|chahiye)"),
     ("remove", rf"(?:and )?(?:the )?{_NAMED} can go(?: too)?"),
     ("set", rf"(?:scrap|drop|remove) the extra {_NAMED} (?:, )?(?:just|only|keep) (?:the )?(?P<n>one)"),
@@ -85,7 +86,8 @@ _PATTERNS = [(kind, re.compile(p)) for kind, p in (
 # "no, make it two" corrects; "no one more" refuses, so a bare no is only skipped before a comma
 _LEAD = re.compile(r"^(?:(?:(?:no|nah|nahi|fine|maaf (?:kijiye|karein|karo)|माफ (?:कीजिए|करें|करिए|कीजिये)|wapas|rehne do|rehne de|chhodo)(?: yaar| bhai)? , )|(?:(?:one|two|three|four|five|ek|do|teen|chaar|paanch|\d) (?:nahi|nahin)(?: yaar| bhai)? , )|(?:not (?:one|two|three|four|five|\d) , )|(?:(?:thoda|thora|actually|ok|okay|hey|please|pls|so|oh|nah(?= (?:scrap|remove|drop|delete)\b)|wait|sorry|yaar|bhai|haan|accha|achha|hmm|and|then|can you|could you|arre|arey) (?:, )?))+")
 _TAIL = re.compile(r"(?: (?:, )?(?:please|pls|now|instead|then|thanks|thank you|yaar|bhai|na|for me|altogether|completely|entirely|again|if (?:that|it) fits|"
-                   r"(?:and |aur )?(?:show (?:me )?(?:the )?(?:bill|total)|(?:the )?bill (?:dikhao|dikha do|dikhaiye))))+$")
+                   r"(?:and |aur )?(?:show (?:me )?(?:the )?(?:bill|total)|(?:the )?bill (?:dikhao|dikha do|dikhaiye))|"
+                   r"(?:(?:phir(?: se)?|and|aur) )?(?:total|bill) (?:dikhao|dikha do|dikhaiye|batao|bataiye)|\d{2,6} ke andar(?: hi)?))+$")
 _LEFT_ALONE = re.compile(r" , (?:and |but )?(?:the )?(?P<other>[a-z]+(?: [a-z]+){0,2}?)(?:'s| is) fine(?: as it is)?$")
 _EXTRA = re.compile(r"(?:scrap|drop|remove) the extra (?P<what>[a-z]+(?: (?!(?:just|only|keep)\b)[a-z]+){0,3})")
 # "the extra dosa" is one dosa too many; "the extra sambar" or "cheese" is a side, not a portion of the dish

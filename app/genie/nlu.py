@@ -1129,6 +1129,10 @@ def only_looking(message: str) -> bool:
         text = _NOT_YET_ORDERING.sub(" ", text)  # "add it but don't order yet": only the ordering is refused
     if _DONT_ADD.search(text) or _FORBIDS_ADDING.search(text):
         return True
+    # "do plate kar do, phir se total dikhao" changes the number; the total is what to show afterwards
+    if re.search(r"\b(?:\d|one|two|three|four|five|ek|do|teen|char|chaar|paanch) (?:plates?|portions?) (?:kar do|kardo|kar dijiye)\b", text) \
+            and not re.search(r"[?？]", message):
+        return False
     # only when the message opens with the order itself ("two dabeli ..., show the bill"), never for a question about a price
     if (_OPENS_WITH_ORDER.search(text) or re.search(r"^(?:ok(?:ay)? |and |please )*make (?:it|that|them|the \w+)\b", text)) \
             and _WANTS_BILL.search(text) and not _JUST_ASKING.search(_A_LIMIT_PHRASE.sub(" ", text)) and not re.search(r"[?？]", text):
