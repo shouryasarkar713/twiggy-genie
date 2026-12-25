@@ -130,7 +130,9 @@ def without_success_claims(text: str) -> str:
 
 
 _CONSENTING = re.compile(r"(?:(?:ok|okay|alright) ?,? )*(?:back to (?:the )?(?:food|order) ?[.,]? )?(?:yes|yeah|yep|haan)\b ?,? ?"
-                         r"(?:go ahead|place|confirm|order it)\b(?![^.]*\b(?:not|don'?t|but|add|another)\b)")
+                         r"(?:go ahead(?: and (?:place|order) it)?|place|confirm|order it)"
+                         r"(?: (?:it|that one|that|this|(?:(?:the|my|that|this) )?(?:[a-z]+ ){0,4}?order))?"
+                         r"(?: (?:that )?you (?:just )?showed(?: me)?)?(?: (?:please|now))?[ .!]*$")
 
 
 _ONLY_A_COUNT = re.compile(r"(?:(?:ok|okay|fine|alright|haan|so|then|no|nah)[ ,]+)*(?:(?:just|only|sirf|bas)[ ,]+)?"
@@ -154,10 +156,11 @@ _LIMIT_GONE = re.compile(r"\b(?:limit|cap|ceiling)\b[^.?!\n]{0,25}\b(?:(?:is|has
 
 # "yes, that's the one, order it" with nothing on screen: show the order, so the next yes answers it
 _ASKS_TO_PLACE = re.compile(r"(?:(?:yes|yeah|yep|ok|okay|sure|perfect|cool|great|looks (?:right|good)|sounds good|that'?s the one)[ ,.!]+)*"
-                            r"(?:please )?(?:(?:place|order|confirm|send|book) (?:it|that one|that|this)(?: through)?|go ahead(?: and (?:order|place) it)?|go for it)"
+                            r"(?:please )?(?:(?:place|order|confirm|send|book) (?:it|that one|that|this)(?: through)?|go ahead(?: and (?:order|place) it)?|go for it|"
+                            r"(?:(?:chalo|theek hai|haan|ab)[ ,]+)*(?:order kar do|kar do order|order laga do|order kar dijiye))"
                             r"(?:[ ,]+(?:please|now))?[ .!]*")
 # 2. what counts as asking for the figure, and as turning the order down
-_ASKS_THE_FIGURE = re.compile(r"\b(?:total|bill|damage|owe|how much|comes? to|kitna)\b")
+_ASKS_THE_FIGURE = re.compile(r"\b(?:total|bill|damage|owe|how much|comes? to|kitna|costs?)\b")
 _DECLINES = re.compile(r"\b(?:no|not|nahi|nahin|mat|won'?t|don'?t|never|nothing|stop|forget|later|tomorrow|kal|baad)\b")
 
 
@@ -183,6 +186,10 @@ _AFTER = (r"hi|only|then|please|pls|yaar|now|instead|in total|total|altogether|d
 def _dish_words(name: str) -> str:
     """Every word of a dish's own name, so "masala dosa" is read as one thing."""
     return "|".join(sorted(set(re.findall(r"[a-z]+", name.lower())), key=len, reverse=True)) or "veg"
+
+
+_ABOUT_THE_CART = re.compile(r"\b(?:cart|basket|order)\b")
+_DROPS_IT = re.compile(r"\b(?:cancel|empty|clear|khali|hata\w*)\b")
 
 
 def _covers(words: str, dish_name: str) -> bool:
@@ -390,7 +397,7 @@ class LLMPlanner:
                     if call.name in ("add_to_cart", "update_cart_item") and result.get("ok"):
                         changed, previewed = True, False
                         self.changed_cart = True
-                    if call.name == "preview_order":
+                    if call.name == "preview_order" and (result.get("error") or {}).get("code") != "NOT_REQUESTED":
                         previewed = True
                         over_budget = (result.get("error") or {}).get("code") == "OVER_DEFAULT_BUDGET"
                     results.append((call, compact(result), not result.get("ok")))
@@ -572,7 +579,7 @@ class LLMPlanner:
             self._bound_search(args)
         if call.name == "preview_order":
             # a preview answers a change or a question about the order; after anything else a "yes" must not order
-            if not self.changed_cart and not self._about_the_order(message):
+            if not self.changed_cart and not self._about_the_order(message) and not _ASKS_TO_PLACE.fullmatch(self.parsed.text):
                 return refused("NOT_REQUESTED", "This message is not about the order, so no preview is shown. Answer it only.")
             return await self._preview(**args)
         if call.name == "add_to_cart" and self.cart_before:
@@ -613,7 +620,10 @@ class LLMPlanner:
         asked = bool(_ASKS_THE_FIGURE.search(text))
         if _DECLINES.search(text) and not asked:  # "not today", "abhi nahi": nothing to put in front of a later yes
             return False
-        return (any(e["ok"] and e["name"] == "view_cart" for e in self.tools.ledger) or bool(_ASKS_TO_PLACE.fullmatch(text))
+        # the model looking at the cart proves nothing about what was asked: "wait", "thanks" and "cancel it" look too
+        about_it = bool(asked or _ABOUT_THE_CART.search(text)) and not _DROPS_IT.search(text)
+        return ((about_it and any(e["ok"] and e["name"] == "view_cart" for e in self.tools.ledger))
+                or bool(_ASKS_TO_PLACE.fullmatch(text))
                 or (asked and str(cart["total"]) in reply.replace(",", "")))
 
     def _about_the_order(self, message: str) -> bool:

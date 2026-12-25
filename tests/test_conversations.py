@@ -563,3 +563,58 @@ def test_a_number_about_something_else_lowers_nothing(make_user, model, message)
 ])
 def test_more_ways_of_stating_the_lower_number(make_user, model, message, to):
     assert _lowering(make_user, model, message, to)["Masala Dosa"] == to
+
+
+# ---- "order it" with no preview waiting -----------------------------------------------------------------------
+@pytest.mark.parametrize("message", ["Show me the final bill.", "Ab total dikhao, order mat karna abhi.", "What does the whole lot cost?"])
+def test_a_refused_preview_attempt_does_not_block_showing_the_order(make_user, model, message):
+    item = named("Masala Dosa", 300)
+    client = make_user("veg", [], 90000)
+    chat = uuid.uuid4().hex
+    put(client, item, 2)
+    model.script = [does("view_cart", {}), does("preview_order", {}), says("I could not make a preview.")]
+    turn = client.chat(message, chat)
+    assert turn["done"]["awaiting_confirmation"] and not orders(client) and "could not make" not in turn["text"]
+    assert client.chat("Perfect, order it.", chat)["order"]
+
+
+@pytest.mark.parametrize("message", ["Chalo, kar do order.", "theek hai, order kar do", "Perfect, order it."])
+def test_asking_to_place_it_gets_a_preview_the_next_yes_can_answer(make_user, model, message):
+    item = named("Masala Dosa", 300)
+    client = make_user("veg", [], 90000)
+    chat = uuid.uuid4().hex
+    put(client, item, 1)
+    model.script = [does("preview_order", {}), says("")]
+    turn = client.chat(message, chat)
+    assert turn["done"]["awaiting_confirmation"] and not turn["order"] and not orders(client)
+    assert client.chat("yes", chat)["order"]
+
+
+@pytest.mark.parametrize("message", ["what is the bill of rights?", "don't order it", "order mat karo", "I'll order it tomorrow",
+                                     "should I order it"])
+def test_a_preview_the_user_did_not_ask_for_is_still_refused(make_user, model, message):
+    item = named("Masala Dosa", 300)
+    client = make_user("veg", [], 90000)
+    chat = uuid.uuid4().hex
+    put(client, item, 1)
+    model.script = [does("preview_order", {}), says("Okay.")]
+    assert not client.chat(message, chat)["done"]["awaiting_confirmation"]
+    model.script = [says("Sure.")]
+    assert not client.chat("yes", chat)["order"] and not orders(client)
+
+
+@pytest.mark.parametrize("message", [
+    "cancel it", "empty it", "cancel karna hai", "rehne do", "ruko", "रहने दो", "रुको", "wait", "hold on", "leave it", "skip it",
+    "chhodo yaar", "thanks!", "धन्यवाद", "what's the weather?", "is it spicy?", "does it have peanuts?", "can I pay by cash?",
+    "yes go ahead and tell me the weather", "yes go ahead, show me the menu", "yes, confirm my address first",
+    "ok yes place a table booking", "haan confirm karo ki restaurant khula hai",
+])
+def test_looking_at_the_cart_does_not_put_up_an_order_nobody_asked_about(make_user, model, message):
+    item = named("Masala Dosa", 300)
+    client = make_user("veg", [], 90000)
+    chat = uuid.uuid4().hex
+    put(client, item, 1)
+    model.script = [does("view_cart", {}), does("preview_order", {}), says("Okay.")]
+    assert not client.chat(message, chat)["done"]["awaiting_confirmation"]
+    model.script = [says("Sure.")]
+    assert not client.chat("yes", chat)["order"] and not orders(client)
