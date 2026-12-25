@@ -170,6 +170,21 @@ _ONE_AS_A_WORD = re.compile(r"(?<=\bkar )do\b|(?<=\bde )do\b|(?<=\bbata )do\b|(?
                             r"\b(?:one|ek) (?:sec\w*|min\w*|moment|thing|question|day|of)\b|\b(?:in|at|after|table|flat|room) (?:one|two|\d+)\b")
 
 
+# the parts of an instruction to have fewer of something
+_FILLER = (r"ok|okay|hey|haan|so|then|no|nah|actually|wapas|hmm|oh|and|please|pls|just|only|sirf|bas|let'?s|i think|i reckon|"
+           r"can we|could we|can you|could you|yaar|bhai|arre|fine|alright|now")
+_POINTING = r"it|that|them|those|the quantity|quantity|that one|the first one|the second one|the last one|isko|isse|ise|pehle wale ko|wale ko|ko|the"
+_CHANGE_VERB = r"make|keep|reduce|decrease|change|set|lower|bring|drop|cut|settle on|go with|stick to|stick with|stay with|back"
+_AFTER = (r"hi|only|then|please|pls|yaar|now|instead|in total|total|altogether|down|plates?|portions?|for me|is (?:enough|fine|plenty)|"
+          r"are (?:enough|plenty)|will do|would do|enough|kar do|kar|kardo|karo|kar dijiye|rakho|rakhna|rakh do|rehne do|kaafi hain?|bahut hain?|"
+          r"chahiye|if (?:that|it) fits")
+
+
+def _dish_words(name: str) -> str:
+    """Every word of a dish's own name, so "masala dosa" is read as one thing."""
+    return "|".join(sorted(set(re.findall(r"[a-z]+", name.lower())), key=len, reverse=True)) or "veg"
+
+
 def _covers(words: str, dish_name: str) -> bool:
     """"dosa" covers "Masala Dosa"; "idli sambar" covers "Idli Sambar"."""
     return set(words.split()) <= set(dish_name.lower().split())
@@ -780,17 +795,24 @@ class LLMPlanner:
         number = rf"\b(?:{'|'.join(words)})\b"
         if re.search(rf"\bnot {number}|{number}[^.;!,]{{0,12}}\b(?:not|isn'?t|aren'?t) enough|{number} or \w+|\w+ or {number}", numbers):
             return False
-        dish = "|".join(sorted(cart_commands._words(line["name"]), key=len, reverse=True))
-        shapes = [rf"\b(?:make|keep|reduce|decrease|change|set|lower|bring|drop|cut|settle on|go with|stick (?:to|with)|stay with|back to|down to|only|just|sirf|bas)\b[^.;!,]{{0,30}}?{number}",
-                  rf"{number}(?: hi)?(?: (?:plates?|portions?))?(?: (?:is|are))? (?:hi )?(?:kar|karo|kardo|rakh\w*|rehne|kaafi|bahut|enough|will do|fine|plenty)\b",
-                  rf"{number} (?:plates?|portions?)\b",
-                  rf"\b(?:{number}) (?:\w+ ){{0,2}}(?:{dish})(?:s|es)?\b" if dish else r"(?!)",
-                  rf"\b(?:{dish})(?:s|es)? (?:ko )?{number}" if dish else r"(?!)"]
-        if any(re.search(shape, numbers) for shape in shapes):
+        # a whole clause has to be the instruction: a shape found somewhere inside a sentence proves nothing
+        words = sorted({w for i in cart["items"] for w in cart_commands._words(i["name"])}
+                       & cart_commands._words(line["name"]) or cart_commands._words(line["name"]), key=len, reverse=True)
+        dish = rf"(?:(?:{'|'.join(words)})(?:s|es)?(?: (?:{'|'.join(words)})(?:s|es)?)*)" if words else r"(?!)"
+        dish = rf"(?:(?:veg|{_dish_words(line['name'])}) )*{dish}"
+        before = rf"(?:(?:{_FILLER}|(?:the |those |that )?{dish}(?: ko)?|{_POINTING}) )*"
+        stated = re.compile(rf"{before}(?:(?:{_CHANGE_VERB}) {before})?(?:(?:up|down) )?(?:to )?(?P<n>{number})(?: {dish})?(?: (?:{_AFTER}))*")
+        clauses = [c.strip() for c in re.split(r"[.;!,]| and | but | aur ", numbers) if c.strip()]
+        for clause in clauses:
+            if not (match := stated.fullmatch(clause)):
+                continue
+            # "floor, 2": a number standing alone counts only when nothing else in the message is about anything else
+            alone = not re.search(rf"\b(?:{_CHANGE_VERB}|{dish}|plates?|portions?|hi|kar\w*|rakh\w*|enough|will do|fine|only|just|sirf|bas)\b", clause)
+            if alone and (match["n"] == "do" or not all(re.fullmatch(rf"(?:(?:{_FILLER}|{_POINTING}|{dish}|if (?:that|it) fits)(?: |$))+", c)
+                                                        for c in clauses if c != clause)):
+                continue
             return True
-        # or the clause is nothing but the number: "just one", "ek hi"
-        bare = rf"(?:(?:ok|okay|haan|so|then|no|nah|actually|wapas) )*(?!do\b){number}(?: (?:hi|only|then|please|yaar))*"
-        return any(re.fullmatch(bare, clause.strip()) for clause in re.split(r"[.;!,]", numbers))
+        return False
 
     def _bound_search(self, args: dict) -> None:
         """Anything offered as an alternative must fit the budget. Only a search for the very dish the user

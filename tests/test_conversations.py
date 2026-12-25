@@ -544,6 +544,12 @@ def test_a_number_that_is_not_an_order_to_lower_changes_nothing(make_user, model
     "my address is house 1, sector 2", "we are a family of two", "table for two", "split it two ways", "deliver by one",
     "i give them one star", "he wants one", "spice level two", "ek baar cart dikhao", "ek dum sahi hai",
     "one coke as well", "and one water bottle", "two spoons please", "apply one coupon", "show me one dessert",
+    "just apply one coupon", "bring one water bottle", "keep two spoons ready", "set the delivery for two o'clock",
+    "make it spice level 1", "sirf ek baat batao", "bas ek baar cart dikhao", "sirf ghar number 2 pe aana", "i only have one card",
+    "you only added two", "sirf ek kyu dikha raha hai", "one masala dosa is missing from my last order",
+    "my friend wants one masala dosa", "masala dosa 1 rating", "pack one dosa separately", "the masala one is spicy, keep it",
+    "i do like dosa", "gate number two is fine", "cash on one is fine", "give us two plates and spoons",
+    "my house number, two", "floor, 2", "rate the order, one",
 ])
 def test_a_number_about_something_else_lowers_nothing(make_user, model, message):
     for to in (1, 2):
