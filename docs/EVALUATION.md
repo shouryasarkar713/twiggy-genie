@@ -25,6 +25,11 @@ The five hold-out 16 conversations that had failed on it were replayed with Haik
 every lowering step and fail later, where "order it" finds no preview waiting. The full sets were not re-run, so the
 table is from before this fix.
 
+**Missing preview, also fixed afterwards:** an asked-for bill could show no order to confirm, because a refused preview
+attempt counted as one already made, and Hindi requests were not recognised. Six hold-out 16 conversations that had
+failed with "no preview" were replayed with Haiku and all pass. These are cases the fix was written for, not unseen
+ones, and the full sets were not re-run.
+
 **The 90% target is missed by a wide margin.** A conversation fails if any turn fails. The largest remaining cause seen
 in hold-out 16: the application refuses to *lower* a quantity unless the wording matches its list ("one rice will do",
 "keep it to two rolls", "pehle wale ko wapas ek kar do"), although the model calls the right tool. Not yet fixed.

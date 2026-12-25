@@ -28,7 +28,8 @@ profile driven by Playwright. Carts were read from the page and orders from the 
 except **"one idli sambar will do", which is refused** (a known gap: lowering a quantity in wording the app does not
 recognise). J passes. K's limit failure was still there ("remove the 400 limit" set 400 again); fixed, and re-checked in
 the browser. C to I and L were not repeated after the guard changes, which do not touch them. After the lowering fix, "one idli
-sambar will do" (3 to 1), "gate number one is fine" (no change) and "keep the lemon rice to one" were checked: pass. Not done by anyone: physical microphone or speakers, two physical devices, a phone.
+sambar will do" (3 to 1), "gate number one is fine" (no change) and "keep the lemon rice to one" were checked: pass. After the preview fix, "show me the final bill" and "बिल दिखाइए" showed the
+order and "Chalo, kar do order." placed it: pass. Not done by anyone: physical microphone or speakers, two physical devices, a phone.
 
 ## Visible-browser run, 2026-12-25 (performed by the coding agent)
 
