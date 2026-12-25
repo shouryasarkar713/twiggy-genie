@@ -128,7 +128,16 @@ def config_for(user_id: str, provider: str | None = None) -> ModelConfig:
     if not row:
         if provider:
             raise TwiggyError("NOT_CONNECTED", "There is no such connection.", 404)
-        return server_default()
+        default = server_default()
+        if default.provider == "claude_cli" and not settings.claude_all_accounts:
+            with db.read() as conn:
+                mine = conn.execute("SELECT model FROM ai_connections WHERE provider = 'claude_cli' AND user_id = ?",
+                                    (user_id,)).fetchone()
+            if not mine:  # a Claude subscription serves the one account that connected it
+                raise TwiggyError("CLAUDE_CLI_NOT_CONNECTED",
+                                  "Connect your Claude subscription under Account, AI connection, first.", 409)
+            return ModelConfig("claude_cli", mine["model"], effort="medium", source="user")
+        return default
     name = row["provider"]
     if name == "claude_cli":
         return ModelConfig(name, row["model"], effort="medium", source="user")

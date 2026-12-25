@@ -28,7 +28,8 @@ requested, and fails the turn if either differs. At most two run at once.
 
 What it refuses: it is off unless `TWIGGY_LOCAL_CLAUDE=1`; off on Render or with `TWIGGY_ENV=production`; answers
 only requests from the same computer (loopback address, a `localhost` Host and Origin, no forwarding headers); and
-can be connected by one Twiggy account only.
+can be connected by one Twiggy account only; other accounts cannot use it, whatever `LLM_PROVIDER` says. A proxy
+or tunnel that adds no forwarding header cannot be detected, so never put one in front of a copy with this turned on.
 
 **Terms.** Anthropic's [Claude Code legal page](https://code.claude.com/docs/en/legal-and-compliance) says third-party
 developers may not offer claude.ai login or route users' subscription credentials through their products, and also

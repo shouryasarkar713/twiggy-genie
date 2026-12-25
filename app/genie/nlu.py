@@ -637,7 +637,7 @@ _EVERY_ORDER = re.compile(r"\b(?:every|each|all(?: (?:my|the))?) orders?\b|\bany
 # Lifting or raising a standing ceiling is the dangerous direction, so each needs a plain statement of its own: at the
 # start of a clause, not asked, not refused, not someone else's.
 _START = r"(?:^|[.;,!] |\b(?:and|please|ok|okay|so|now|actually) )"
-_LIFT_LIMIT = re.compile(_START + r"(?:(?:please|now) )?(?:(?:remove|drop|forget|lift|cancel) (?:the |my )?(?:spending |budget )?(?:limit|cap|ceiling)\b|"
+_LIFT_LIMIT = re.compile(_START + r"(?:(?:please|now) )?(?:(?:remove|drop|forget|lift|cancel) (?:the |my )?(?:(?:₹ ?|rs\.? ?)?\d{2,6} ?(?:rupees? |rs\.? )?)?(?:spending |budget )?(?:limit|cap|ceiling)\b|"
                          r"no (?:spending |budget )?(?:limit|cap) (?:now|any ?more|today)\b|(?:limit|cap) (?:hata do|hatao|khatam karo)\b)")
 _RAISE = re.compile(_START + r"(?:(?:please|now) )?(?:(?:change|raise|increase|update|set) (?:my |the )?(?:spending |budget )?(?:limit|budget|maximum|ceiling) to|"
                     r"(?:my )?(?:new )?(?:limit|budget|maximum) is now|you (?:can|may) now (?:go|spend) up ?to) (?:rs\.? )?\d")

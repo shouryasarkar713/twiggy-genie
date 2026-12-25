@@ -65,7 +65,7 @@ def test_exact_model_medium_effort_and_subscription_login(monkeypatch, fake):
     assert argv[argv.index("--effort") + 1] == "medium"
     assert "--bare" not in argv and "--fallback-model" not in argv
     assert argv[argv.index("--tools") + 1] == "" and "--strict-mcp-config" in argv
-    assert seen["env"] == ["CLAUDE_CODE_DISABLE_AUTO_MEMORY", "CLAUDE_CODE_MAX_OUTPUT_TOKENS"]
+    assert seen["env"] == ["CLAUDE_CODE_DISABLE_ATTACHMENTS", "CLAUDE_CODE_DISABLE_AUTO_MEMORY", "CLAUDE_CODE_MAX_OUTPUT_TOKENS"]
     assert Path(seen["cwd"]).name.startswith("twiggy-claude-")
     assert shown == "What would you like?" and usage == {"prompt_tokens": 10, "completion_tokens": 7, "llm_calls": 1, "model": "claude-haiku-5-5"}
     record = lines(fake / "calls.jsonl")[0]
@@ -217,3 +217,8 @@ def test_pilot_is_twenty_existing_cases_outside_the_fresh_holdout():
     assert len(todo) == len(set(todo)) == 20 and not any("fresh" in suite for suite, _ in todo)
     for suite, case in todo:
         assert any(str(c["id"]) == case for c in claude_run.cases_of(suite)), (suite, case)
+
+
+def test_the_cli_is_told_not_to_read_files_named_in_the_prompt(monkeypatch):
+    """"@C:/secrets" in a chat message must stay text: the CLI would otherwise attach the file."""
+    assert claude_cli.clean_env({})["CLAUDE_CODE_DISABLE_ATTACHMENTS"] == "1"

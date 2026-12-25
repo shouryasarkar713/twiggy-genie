@@ -147,6 +147,10 @@ _NOT_JUST_LOOKING = re.compile(r"\b(?:remove|delete|take|drop|add|make|change|sw
 _BILL_UNWANTED = re.compile(r"\b(?:don'?t|do not|never) (?:show|give|tell|send)\b|\b(?:says?|said|told)\b")
 
 
+_LIMIT_GONE = re.compile(r"\b(?:limit|cap|ceiling)\b[^.?!\n]{0,25}\b(?:(?:is|has been|was)(?: now)? (?:removed|lifted|gone|raised|cleared))\b|"
+                         r"\b(?:i(?:'ve| have)? )?(?:removed|lifted|cleared) (?:the|your)\b[^.?!\n]{0,20}\b(?:limit|cap|ceiling)\b")
+
+
 def _covers(words: str, dish_name: str) -> bool:
     """"dosa" covers "Masala Dosa"; "idli sambar" covers "Idli Sambar"."""
     return set(words.split()) <= set(dish_name.lower().split())
@@ -405,6 +409,9 @@ class LLMPlanner:
                    and d not in reply.lower()]
         if missing:
             await say(f"I found no {' or '.join(missing)} within your limits, so none is included.")
+        # The model cannot lift a limit; if it says one is gone while the app still holds it, say which is true.
+        if (held := self.tools.limit("max_total")) and _LIMIT_GONE.search("".join(from_model).lower()):
+            await say(f'Your ₹{held} limit is still in force. To lift it, say "remove the limit".')
         # A preview is only ever written by code. A model that types one out from memory would ask for a yes to nothing.
         if self.tools.preview is None and _PREVIEW_HEADING in "".join(from_model):
             reply = "\n\n".join(written_by_code) or "I have not shown an order to confirm. Ask me to show your order."

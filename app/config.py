@@ -101,6 +101,8 @@ class Settings:
     local_claude = property(lambda self: env("TWIGGY_LOCAL_CLAUDE") == "1")
     hosted = property(lambda self: bool(env("RENDER")) or env("TWIGGY_ENV").lower() == "production")
     llm_provider = property(lambda self: env("LLM_PROVIDER", "claude_cli" if self.local_claude else "gemini").lower())
+    # evaluations create many throwaway accounts on the developer's own machine; ordinary runs never set this
+    claude_all_accounts = property(lambda self: env("TWIGGY_CLAUDE_EVALUATION") == "1" and not self.hosted)
     secrets_key = property(lambda self: env("TWIGGY_SECRETS_KEY"))  # base64, 32 bytes; encrypts users' API keys
     # NVIDIA has its own variable, and no key is ever sent to the other side: LLM_API_KEY belongs to other providers.
     llm_api_key = property(lambda self: env("NVIDIA_API_KEY") if self.llm_provider == "nvidia" else env("LLM_API_KEY"))

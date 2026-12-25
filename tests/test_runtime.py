@@ -75,8 +75,9 @@ def test_one_persons_subscription_serves_one_account(make_user, claude):
     assert use(second, "claude_cli").status_code == 404
 
 
-@pytest.mark.parametrize("headers", [{"Host": "twiggy.example.com"}, {"Origin": "https://evil.example"},
-                                     {"X-Forwarded-For": "203.0.113.9"}])
+@pytest.mark.parametrize("headers", [{"Host": "twiggy.example.com"}, {"Origin": "https://evil.example"}, {"Host": "["},
+                                     {"X-Forwarded-For": "203.0.113.9"}, {"Via": "1.1 proxy"}, {"X-Forwarded-Host": "a.example"},
+                                     {"CF-Connecting-IP": "203.0.113.9"}])
 def test_only_this_computer_reaches_the_claude_runtime(make_user, claude, monkeypatch, headers):
     client = make_user()
     for method, path, body in (("put", "/api/ai/connections/claude_cli", {}), ("get", "/api/ai/claude", None)):
@@ -194,3 +195,18 @@ def test_the_stdio_bridge_offers_the_applications_tools_and_keeps_its_checks(mak
     assert "cnf_" not in json.dumps(client.get("/api/orders")) and not client.get("/api/orders")["orders"]
     refused = json.dumps(answers[3]["result"])
     assert answers[3]["result"].get("isError") or "false" in refused
+
+def test_other_accounts_cannot_use_the_owners_subscription_through_the_server_setting(make_user, claude, monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "claude_cli")
+    monkeypatch.setenv("FAKE_CLAUDE", "text")
+    owner, other = make_user(), make_user()
+    for account in (owner, other):  # before anyone connects, nobody gets it
+        assert account.get("/api/genie/status")["planner"] == "unavailable"
+    connect(owner)
+    assert owner.get("/api/genie/status")["planner"] == "llm"
+    turn = other.chat("what can you do?", uuid.uuid4().hex)
+    assert turn["done"]["planner"] == "unavailable" and "Connect your Claude subscription" in turn["text"]
+
+
+def test_a_file_named_in_a_message_is_not_attached():
+    assert claude_cli.clean_env({})["CLAUDE_CODE_DISABLE_ATTACHMENTS"] == "1"
