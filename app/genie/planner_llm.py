@@ -580,7 +580,8 @@ class LLMPlanner:
             self._bound_search(args)
         if call.name == "preview_order":
             # a preview answers a change or a question about the order; after anything else a "yes" must not order
-            if not self.changed_cart and not self._about_the_order(message) and not _ASKS_TO_PLACE.fullmatch(self.parsed.text):
+            if not self.changed_cart and not self._about_the_order(message) and not _ASKS_TO_PLACE.fullmatch(self.parsed.text) \
+                    and not nlu.asks_to_order(message):
                 return refused("NOT_REQUESTED", "This message is not about the order, so no preview is shown. Answer it only.")
             return await self._preview(**args)
         if call.name == "add_to_cart" and self.cart_before:
@@ -624,7 +625,7 @@ class LLMPlanner:
         # the model looking at the cart proves nothing about what was asked: "wait", "thanks" and "cancel it" look too
         about_it = bool(asked or _ABOUT_THE_CART.search(text)) and not _DROPS_IT.search(text)
         return ((about_it and any(e["ok"] and e["name"] == "view_cart" for e in self.tools.ledger))
-                or bool(_ASKS_TO_PLACE.fullmatch(text))
+                or bool(_ASKS_TO_PLACE.fullmatch(text)) or nlu.asks_to_order(message)
                 or (asked and str(cart["total"]) in reply.replace(",", "")))
 
     def _about_the_order(self, message: str) -> bool:

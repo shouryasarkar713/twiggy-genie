@@ -992,11 +992,54 @@ _REFERS = re.compile(
     r"(?: with (?:the )?(?P<n>\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten))?")
 
 
+# "looks right. go ahead and order." - each part is approval or the instruction to order, and nothing else
+_APPROVAL = (r"(?:yes|yeah|yep|yup|ok|okay|sure|haan(?: ji)?|ji|bilkul|chalo|perfect|great|good|fine|alright|right|correct|"
+             r"(?:(?:that|this|it) )?looks (?:right|good|great|fine)|sounds good|that works|that one|that'?s the one|"
+             r"(?:ab )?(?:sahi|theek|thik|ठीक) hai)")
+_ORDER_NOW = re.compile(
+    rf"(?:(?:{_APPROVAL}|ab|so|then|please) )*"
+    r"(?:go ahead(?: and (?:order|place)(?: (?:it|that|this))?)?|"
+    r"(?:order|place|confirm|send|book) (?:it|that|this|them|that one|the order|my order)|"
+    r"(?:order|place|confirm) (?:those|these|the) (?P<n>\d{1,2}|one|two|three|four|five|both)|"
+    r"(?:order|confirm) (?:kar do|karo|kardo|kar dijiye)|place order|confirm)"
+    r"(?: (?:please|now))?")
+
+
+def _clauses(message: str) -> list[str]:
+    text = romanise(message) if re.search(r"[\u0900-\u097F]", message) else message
+    text = text.lower().replace("\u2019", "'")
+    return [c for c in (re.sub(r"\s+", " ", part).strip(" '\"") for part in re.split(r"[.,!;\u0964\u0965\n]+", text)) if c]
+
+
+def asks_to_order(message: str) -> bool:
+    """One part of the message is plainly the instruction to order, and no part turns it down."""
+    parts = _clauses(message)
+    return not re.search(r"[?\uff1f]", message) and any(_ORDER_NOW.fullmatch(c) for c in parts) \
+        and not any(re.search(r"\b(?:no|not|nahi|nahin|mat|don'?t|never|later|tomorrow|kal|baad|if|maybe|says?|said|told|but)\b", c) for c in parts)
+
+
+def _says_order_it(message: str, items: list) -> bool:
+    """Every part is approval or the instruction, at least one is the instruction, and any number fits the order."""
+    said_it = False
+    for clause in _clauses(message):
+        if match := _ORDER_NOW.fullmatch(clause):
+            if match["n"]:
+                count = 0 if match["n"] == "both" else int(match["n"]) if match["n"].isdigit() else NUMBER_WORDS[match["n"]]
+                if not (match["n"] == "both" and len(items) == 2) and count != sum(q for _, q in items):
+                    return False
+            said_it = True
+        elif not re.fullmatch(rf"(?:{_APPROVAL})(?: {_APPROVAL})*", clause):
+            return False
+    return said_it
+
+
 def confirms_shown(message: str, items: list) -> bool:
     """Consent that names what is on screen. `items` are (name, quantity) of the waiting preview: any dish or number
     said must be in it, or it is not consent to it."""
     if re.search(r"[?？؟]", message):
         return False
+    if items and _says_order_it(message, items):
+        return True
     match = _REFERS.fullmatch(_bare(message))
     if not match or not items:
         return False
