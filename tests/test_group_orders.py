@@ -304,7 +304,7 @@ def test_upgrading_an_existing_database_keeps_its_data(tmp_path, monkeypatch):
 
     before = snapshot()
     assert before["orders"] and before["cart_items"]
-    assert db.migrate() == ["002_group_sessions.sql"] and db.migrate() == []
+    assert db.migrate() == ["002_group_sessions.sql", "003_ai_connections.sql"] and db.migrate() == []
     assert snapshot() == before
     new = ("group_sessions", "group_members", "group_lines", "group_order_lines")
     with db.read() as conn:

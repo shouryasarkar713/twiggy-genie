@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import secrets
 from pathlib import Path
 
@@ -17,7 +16,7 @@ OPENAI_COMPATIBLE = {
     "nvidia": "https://integrate.api.nvidia.com/v1",  # NVIDIA NIM, hosted
 }
 # Providers without an entry need LLM_MODEL.
-DEFAULT_MODELS = {"nvidia": "nvidia/nemotron-3.5-super-vl-120b-a12b", "anthropic": "claude-opus-5-6", "gemini": "gemini-3.8-flash", "groq": "llama-3.3-70b-versatile"}
+DEFAULT_MODELS = {"claude_cli": "claude-haiku-5-5", "nvidia": "nvidia/nemotron-3.5-super-vl-120b-a12b", "anthropic": "claude-opus-5-6", "gemini": "gemini-3.8-flash", "groq": "llama-3.3-70b-versatile"}
 
 
 def _load_dotenv() -> None:
@@ -98,7 +97,13 @@ class Settings:
     allowed_hosts = property(lambda self: [h.strip() for h in env("MCP_ALLOWED_HOSTS", env("RENDER_EXTERNAL_HOSTNAME")).split(",") if h.strip()])
     # "llm" (default) uses the configured model; "rules" is the explicit offline planner, no model.
     genie_planner = property(lambda self: env("GENIE_PLANNER", "llm").lower())
-    llm_provider = property(lambda self: env("LLM_PROVIDER", "gemini").lower())
+    # the Claude Code CLI under your own subscription login: opt-in, and never on a hosted server
+    local_claude = property(lambda self: env("TWIGGY_LOCAL_CLAUDE") == "1")
+    hosted = property(lambda self: bool(env("RENDER")) or env("TWIGGY_ENV").lower() == "production")
+    llm_provider = property(lambda self: env("LLM_PROVIDER", "claude_cli" if self.local_claude else "gemini").lower())
+    # evaluations create many throwaway accounts on the developer's own machine; ordinary runs never set this
+    claude_all_accounts = property(lambda self: env("TWIGGY_CLAUDE_EVALUATION") == "1" and not self.hosted)
+    secrets_key = property(lambda self: env("TWIGGY_SECRETS_KEY"))  # base64, 32 bytes; encrypts users' API keys
     # NVIDIA has its own variable, and no key is ever sent to the other side: LLM_API_KEY belongs to other providers.
     llm_api_key = property(lambda self: env("NVIDIA_API_KEY") if self.llm_provider == "nvidia" else env("LLM_API_KEY"))
     llm_temperature = property(lambda self: env("LLM_TEMPERATURE"))
@@ -125,16 +130,10 @@ class Settings:
 
     @property
     def llm_problem(self) -> str | None:
-        """Why the model cannot be used, or None when it can."""
-        if self.llm_provider not in ("anthropic", *OPENAI_COMPATIBLE):
-            return f"LLM_PROVIDER '{self.llm_provider}' is not supported"
-        if not self.llm_api_key:
-            return ("NVIDIA_API_KEY" if self.llm_provider == "nvidia" else "LLM_API_KEY") + " is not set"
-        if not re.fullmatch(r"[!-~]+", self.llm_api_key):  # a broken key would be quoted back by the HTTP library
-            return "the API key is malformed (it contains a space or an unprintable character)"
-        if not self.llm_model:
-            return f"LLM_MODEL is required for provider '{self.llm_provider}'"
-        return None
+        """Why the server's own model setting cannot be used, or None when it can."""
+        from .genie.model_config import server_default
+
+        return server_default().problem()
 
     @property
     def internal_mcp_url(self) -> str:

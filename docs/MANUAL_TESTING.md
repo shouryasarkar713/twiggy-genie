@@ -2,6 +2,35 @@
 
 Run with `TWIGGY_NOW=2026-01-15T13:00:00` so restaurants are open. Tick only what you actually did.
 
+## Visible-browser run with Claude Haiku, 2026-12-25 (performed by the coding agent)
+
+The application from `feat/claude-haiku-cli-runtime`, answering with `claude-haiku-5-5` through the Claude Code CLI
+2.1.346 (team subscription login). No NVIDIA key was present. Fresh database, clock at 13:00 on 2026-01-15. The agent
+used the desktop app's built-in browser; the second group participant and read-aloud used a separate Microsoft Edge
+profile driven by Playwright. Carts were read from the page and orders from the database.
+
+| | Test | Result |
+|---|---|---|
+| A | dosa, "make it two", bill, confirm, restart | pass: one order of two, still there after a restart |
+| B | two dishes, set three, Hinglish "teen nahi, do hi", swap, remove one | pass |
+| C | English voice | **blocked**: no physical microphone; the built-in browser refuses the microphone |
+| D | Hinglish voice | **blocked**, same |
+| E | Hindi | typed Devanagari passes; speech **blocked** |
+| F | read-aloud and Stop (Edge) | pass: the browser reported speech starting and stopping. Sound **not heard** |
+| G | microphone denied | pass: a message explains, typing works |
+| H | group order, two browsers on one computer | pass: join, add, quantity, remove, leave, old link refused, only the host places |
+| I | guest's peanut allergy | pass: the dish is disabled, and sharing the host's peanut dish is refused |
+| J | 400 ceiling | pass: two refused, one accepted, raising it to two blocked |
+| K | Hinglish order, correction, replacement, confirm | **failed once**: after "remove the 400 limit" the model said it was removed while the app still held it. Fixed, covered by tests; not repeated by hand |
+| L | suggestions | pass: live Open-Meteo weather, restrictions and budget respected; the hour is the frozen clock's |
+
+**Repeated on the later code (runtime branch), ordering tests only:** A passes (one order of two). B passes
+except **"one idli sambar will do", which is refused** (a known gap: lowering a quantity in wording the app does not
+recognise). J passes. K's limit failure was still there ("remove the 400 limit" set 400 again); fixed, and re-checked in
+the browser. C to I and L were not repeated after the guard changes, which do not touch them. After the lowering fix, "one idli
+sambar will do" (3 to 1), "gate number one is fine" (no change) and "keep the lemon rice to one" were checked: pass. After the preview fix, "show me the final bill" and "बिल दिखाइए" showed the
+order and "Chalo, kar do order." placed it: pass. Not done by anyone: physical microphone or speakers, two physical devices, a phone.
+
 ## Visible-browser run, 2026-12-25 (performed by the coding agent)
 
 The real app with the real NVIDIA model (`nvidia/nemotron-3.5-super-vl-120b-a12b`), a fresh local database and the clock

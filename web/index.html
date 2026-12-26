@@ -99,7 +99,28 @@
         </form>
         <h2>Past orders</h2>
         <div id="history"></div>
+        <h2>AI connection</h2>
+        <p id="ai-current" role="status"></p>
+        <h3>Your Claude subscription, on this computer</h3>
+        <p class="muted">Runs your own Claude Code CLI under your own login. It uses your subscription's allowance, not an API key, and works only for one account on the computer Twiggy runs on. Twiggy never sees your login.</p>
+        <p id="ai-claude-status" class="muted">Checking…</p>
+        <div class="filters" id="ai-claude" hidden>
+          <label>Model <select id="ai-claude-model"></select></label>
+          <button type="button" id="ai-claude-use" class="primary">Use this</button>
+          <button type="button" id="ai-claude-test">Test connection</button>
+        </div>
+        <h3>Your own API key</h3>
+        <p class="muted">The provider bills your API account. A ChatGPT, Claude or Google subscription does not include API credit.</p>
+        <form id="ai-key" class="filters">
+          <label>Provider <select name="provider"></select></label>
+          <label>Model <input name="model" maxlength="120" placeholder="default"></label>
+          <label>API key <input name="api_key" type="password" maxlength="512" autocomplete="off"></label>
+          <button class="primary">Save and use</button>
+        </form>
+        <div id="ai-connections"></div>
+        <p id="ai-message" role="status"></p>
         <h2>Use with Claude, Cursor or MCP Inspector</h2>
+        <p class="muted">External assistants use their own sign-in and connect to Twiggy's tools. Setup for each is in docs/MCP_CLIENTS.md.</p>
         <p>MCP URL: <code id="mcp-url"></code></p>
         <button type="button" id="copy-token">Copy my bearer token</button>
       </section>

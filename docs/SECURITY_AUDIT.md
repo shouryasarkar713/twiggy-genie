@@ -2,6 +2,26 @@
 
 Five review rounds attacked the running application. Each was done by a separate AI agent with a fresh context, given the requirements and code but not the implementer's conclusions. They are instances of the same model family as the implementer, so this is **not** a substitute for a human or third-party review.
 
+## Round 13 (Claude CLI runtime and AI connections, 2026-12-25)
+
+A fresh reviewer attacked the new code by running it. A second attacked the narrowed ordering guards.
+
+| Finding | Severity | Fix |
+|---|---|---|
+| `@C:/path` in a chat message made the CLI attach that file to the prompt, tools disabled or not; any account could read the owner's files, signing keys included. Present in the evaluation-only adapter too, which only ever ran trusted test data. Not pushed or served to anyone before the fix | **critical** | `CLAUDE_CODE_DISABLE_ATTACHMENTS=1`; checked with a real Haiku call |
+| with the server set to Claude, every local account used the owner's subscription | high | only the account that connected it |
+| a proxy adding only `Via`, `X-Forwarded-Host` or `CF-Connecting-IP` passed as local | medium | refused. A proxy adding no header at all cannot be detected |
+| "I won't go ahead", "maybe tomorrow" and similar could put up a preview that a later "yes" placed; introduced and caught before commit | high | a place-it instruction must be the whole message; a refusal leaves no preview |
+| negated removals ("nikalna mat") could delete a line; introduced and caught before commit | medium | the earlier negation rule is kept, excusing only "won't need" |
+| the model set `accept_over_budget` and an addition past the default budget was previewed unasked | medium | that preview now needs a fresh order or an explicit choice |
+| the model announced a limit was removed while the app still held it | medium | code states the limit is still in force |
+
+Credentials: Claude tokens are never read or stored. API keys are sealed with AES-256-GCM, bound to owner and
+provider, with the sealing key outside the database; they are never returned or logged.
+
+Not covered: a penetration test, a dependency audit, any proxy or tunnel that hides itself, and the protection of
+files from other programs or users on the same computer.
+
 ## Round 12 (conversation fixes and manual run, 2026-12-25)
 
 A fresh reviewer attacked the loosened parsing rules and a second audited the backend, MCP, groups and frontend. All of

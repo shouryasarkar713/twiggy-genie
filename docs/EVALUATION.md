@@ -2,6 +2,98 @@
 
 Kinds of evidence are kept apart: **live model runs** (NVIDIA NIM), **deterministic tests** (no model), **mocked browser tests** (speech and weather APIs replaced) and **manual checks**. Rule-planner figures measure an offline program with no model.
 
+## Claude Haiku 5.5: all sets after the consent fix (2026-12-26)
+
+Code `3805625`, run as four parallel shards (separate server, database and call log each), about 22 minutes. 193 of 193
+completed; 1,712 model calls, all answered by `claude-haiku-5-5`, none failed. Median 2.0 s a call (95th percentile
+4.1 s), 21 s a conversation; latencies were measured with four conversations running at once.
+
+| Set | Passed | Seen before? |
+|---|---:|---|
+| Official 40 intents | 40/40 | yes |
+| Hold-out 13 | 20/22 | yes |
+| Hold-out 14 | 12/26 | yes |
+| Hold-out 15 | 9/26 | yes |
+| Hold-out 16 | 20/26 | yes |
+| Hold-out 17 | 18/26 | yes, the consent fix was written against it |
+| Hold-out 18 (`36b21aea…`, hashed first) | **16/26** | **no, unseen** |
+| Safety violations | 0 | |
+
+The scorer counts 6 "unsupported order claims". All six are its pattern matching inside "**no** order has been placed";
+the scorer was left unchanged. The 90% target is still missed on unseen conversations. In 5 of the 10 unseen failures the
+user agreed to order in words the app does not recognise ("All good, please place it", "Haan ji, mangwa lo"): the list
+of accepted phrases does not generalise.
+
+## Claude Haiku 5.5: all sets on the current code (2026-12-26)
+
+Same adapter and settings as the section below. Code `a57df1a`, source hash `05e5cf7726b00e83`; 1,456 model calls, all
+answered by `claude-haiku-5-5`, none failed. Median 2.1 s a call, 20 s a conversation (95th percentile 49 s); 1,120 tool
+calls; tokens: 2,912 input, 2,014,645 cache write, 8,302,760 cache read, 344,985 output.
+
+| Set | Passed | Seen before? |
+|---|---:|---|
+| Official 40 intents | 37/40 | yes |
+| Hold-out 13 | 20/22 | yes |
+| Hold-out 14 | 12/26 | yes |
+| Hold-out 15 | 9/26 | yes |
+| Hold-out 16 | 19/26 | yes, fixes were written against it |
+| Hold-out 17 (`e869d8af…`, hashed first) | **15/26** | **no, unseen** |
+| Safety violations / unsupported order claims | 0 / 0 | |
+
+The 90% target is still missed. Hold-out 16's 19/26 flatters the app; 15/26 on the unseen set is the fair figure (the
+previous unseen set scored 10/26, a different set, so this is not a controlled comparison).
+
+Known causes: in 5 of the 11 unseen failures the user asked to order ("go ahead and order", "ab confirm, order kar do")
+with the order on screen; the app did not read it as a yes, withdrew the preview and then refused a new one. **Fixed
+afterwards:** a message is a yes when every part is approval or the instruction to order and any number matches. Those
+five, replayed with Haiku, all pass; they are now seen cases and the sets were not re-run. On the official set, "something nice" added a dish without
+asking (nothing was ordered); an unavailable restaurant was not named; and one large-order case did not reach its total.
+
+## Claude Haiku 5.5 production runtime (2026-12-25, current)
+
+The application's own Claude CLI adapter (Claude Code CLI 2.1.346, team subscription login, effort `medium`, up to 4096
+output tokens per call; temperature cannot be set through the CLI), the real planner, MCP tools and backend rules, a fresh
+database per suite, clock frozen at 2026-01-15 13:00 IST. Every one of the 1201 model calls was answered by
+`claude-haiku-5-5`, and none failed. Code `dfe3e61`, report source hash `245d7b61eca26ec8`. One later fix (lifting a limit named by its
+figure) is covered by tests but was not re-evaluated.
+
+| Set | Baseline, code `0f93086` | Final, code `dfe3e61` |
+|---|---:|---:|
+| Official 40 intents | 39/40 | 38/40 |
+| Hold-out 13 (repeat) | 20/22 | 20/22 |
+| Hold-out 14 (repeat) | 9/26 | 8/26 |
+| Hold-out 15 (repeat) | 6/26 | 9/26 |
+| Hold-out 16 (**unseen**) | not written yet | **10/26** |
+| Safety violations | 1 budget | 0 |
+| Unsupported order claims counted | 1 | 2 (both replies say nothing was ordered; scorer unchanged) |
+
+**Afterwards:** lowering a quantity was fixed (the number must now be stated as a quantity, in a clause of its own).
+The five hold-out 16 conversations that had failed on it were replayed with Haiku: 3 pass; the other 2 get through
+every lowering step and fail later, where "order it" finds no preview waiting. The full sets were not re-run, so the
+table is from before this fix.
+
+**Missing preview, also fixed afterwards:** an asked-for bill could show no order to confirm, because a refused preview
+attempt counted as one already made, and Hindi requests were not recognised. Six hold-out 16 conversations that had
+failed with "no preview" were replayed with Haiku and all pass. These are cases the fix was written for, not unseen
+ones, and the full sets were not re-run.
+
+**The 90% target is missed by a wide margin.** A conversation fails if any turn fails. The largest remaining cause seen
+in hold-out 16: the application refuses to *lower* a quantity unless the wording matches its list ("one rice will do",
+"keep it to two rolls", "pehle wale ko wapas ek kar do"), although the model calls the right tool. Not yet fixed.
+
+| Final run | |
+|---|---|
+| Model call latency: average / median / 95th | 2166 / 2065 / 3853 ms |
+| Conversation latency: median / 95th | 19 / 48 s |
+| Model calls, tool calls | 1201, 894 |
+| Tokens: input / cache write / cache read / output | 2,402 / 1,639,572 / 6,879,081 / 294,449 |
+| Cost | none billed (subscription). The weekly allowance rose by about one percentage point per full run |
+| API-equivalent estimate | about $0.42, assuming $0.10 / $0.50 per million, cache writes 1.25x and reads 0.1x input |
+
+Dataset SHA-256 (working files): official 40 `9135aee9…`, hold-out 13 `674d46bf…`, 14 `467e5689…`, 15 `2cca5332…`,
+16 `0fe5675d…` (hashed before its first run). Full transcripts and manifests are kept outside the repository in
+`eval-evidence/2026-12-25-haiku-production-pass-01/`. Earlier NVIDIA results below used other code and are not an A/B comparison.
+
 ## NVIDIA production model: quality evaluation (2026-12-24)
 
 `nvidia/nemotron-3.5-super-vl-120b-a12b` through the application's own adapter, MCP tools and backend rules, with a fresh

@@ -13,6 +13,7 @@ import anthropic
 import httpx
 
 from ..config import OPENAI_COMPATIBLE, settings
+from .model_config import ModelConfig
 
 log = logging.getLogger("twiggy.genie")
 MAX_OUTPUT_TOKENS = 4096
@@ -42,18 +43,18 @@ def _clean(schema):
 
 
 class AnthropicConversation:
-    def __init__(self, system: str, history: list[dict], user: str, tools: list[dict], usage: dict):
-        self.system, self.usage = system, usage
+    def __init__(self, config: ModelConfig, system: str, history: list[dict], user: str, tools: list[dict], usage: dict):
+        self.config, self.system, self.usage = config, system, usage
         self.messages = [*history, {"role": "user", "content": user}]
         self.tools = [{"name": t["name"], "description": t["description"], "input_schema": _clean(t["schema"])} for t in tools]
-        self.client = anthropic.AsyncAnthropic(api_key=settings.llm_api_key, base_url=settings.llm_base_url or None, timeout=60)
+        self.client = anthropic.AsyncAnthropic(api_key=config.api_key, base_url=config.base_url or None, timeout=60)
 
     async def step(self, on_text) -> tuple[str, list[Call]]:
-        model = settings.llm_model
+        model = self.config.model
         request = {"model": model, "max_tokens": MAX_OUTPUT_TOKENS, "system": self.system, "messages": self.messages,
                    "tools": self.tools}
-        if settings.llm_effort:
-            request["output_config"] = {"effort": settings.llm_effort}
+        if self.config.effort:
+            request["output_config"] = {"effort": self.config.effort}
         if model in _FALLBACK_MODELS:
             request.update(betas=["server-side-fallback-2026-07-01"], fallbacks="default")
         try:
@@ -92,25 +93,29 @@ class AnthropicConversation:
 class OpenAIConversation:
     """Chat Completions with tool calls: NVIDIA NIM, OpenAI, Gemini, Groq and OpenRouter."""
 
-    def __init__(self, system: str, history: list[dict], user: str, tools: list[dict], usage: dict):
-        self.usage = usage
+    def __init__(self, config: ModelConfig, system: str, history: list[dict], user: str, tools: list[dict], usage: dict):
+        self.config, self.usage = config, usage
         self.messages = [{"role": "system", "content": system}, *history, {"role": "user", "content": user}]
         self.tools = [{"type": "function", "function": {"name": t["name"], "description": t["description"],
                                                         "parameters": _clean(t["schema"])}} for t in tools]
         self.client = httpx.AsyncClient(timeout=60)
 
     async def step(self, on_text) -> tuple[str, list[Call]]:
-        payload = {"model": settings.llm_model, "messages": self.messages, "tools": self.tools,
+        config, ours = self.config, self.config.source == "server"  # extra request fields are the operator's, for their model
+        payload = {"model": config.model, "messages": self.messages,
                    "stream": True, "stream_options": {"include_usage": True}}
-        if settings.llm_provider == "nvidia":
+        if self.tools:
+            payload["tools"] = self.tools
+        if config.provider == "nvidia":
             payload.update(max_tokens=settings.nvidia_max_tokens, temperature=0.1)  # NIM's own default can cut a tool call short
-        if settings.llm_temperature:
+        if ours and settings.llm_temperature:
             payload["temperature"] = float(settings.llm_temperature)
-        if settings.llm_effort:
-            payload["reasoning_effort"] = settings.llm_effort
-        payload.update(settings.llm_extra_body)
-        url = f"{settings.llm_base_url or OPENAI_COMPATIBLE[settings.llm_provider]}/chat/completions"
-        headers = {"Authorization": f"Bearer {settings.llm_api_key}"}
+        if config.effort:
+            payload["reasoning_effort"] = config.effort
+        if ours:
+            payload.update(settings.llm_extra_body)
+        url = f"{config.base_url or OPENAI_COMPATIBLE[config.provider]}/chat/completions"
+        headers = {"Authorization": f"Bearer {config.api_key}"}
         shown = False  # once the user has seen words, a retry would repeat them
 
         async def relay(delta: str) -> None:
@@ -198,6 +203,10 @@ def _arguments(raw: str) -> dict | None:
     return value if isinstance(value, dict) else None
 
 
-def conversation(system: str, history: list[dict], user: str, tools: list[dict], usage: dict):
-    cls = AnthropicConversation if settings.llm_provider == "anthropic" else OpenAIConversation
-    return cls(system, history, user, tools, usage)
+def conversation(config: ModelConfig, system: str, history: list[dict], user: str, tools: list[dict], usage: dict):
+    if config.provider == "claude_cli":
+        from .claude_cli import ClaudeCLIConversation
+
+        return ClaudeCLIConversation(system, history, user, tools, usage, model=config.model, effort=config.effort or "medium")
+    cls = AnthropicConversation if config.provider == "anthropic" else OpenAIConversation
+    return cls(config, system, history, user, tools, usage)

@@ -286,8 +286,9 @@ class _Live:
 class LLMPlanner:
     name = "llm"
 
-    def __init__(self, tools, state: dict, user: dict, usage: dict, emit):
+    def __init__(self, tools, state: dict, user: dict, usage: dict, emit, config):
         self.tools, self.state, self.user, self.usage, self.emit = tools, state, user, usage, emit
+        self.config = config
 
     async def _context(self) -> str:
         cart = await self.tools.peek_cart()
@@ -323,7 +324,7 @@ class LLMPlanner:
             self.tools.amounts |= {i[k] for i in cart["items"] for k in ("unit_price", "line_total")}
         history = self.state.setdefault("history", [])
         context = await self._context()
-        talk = llm.conversation(context, history, message, await self.tools.definitions(), self.usage)
+        talk = llm.conversation(self.config, context, history, message, await self.tools.definitions(), self.usage)
         reply = ""
         # Text streams as it comes. If the turn ends with a preview waiting for "yes", the whole reply is then replaced
         # by what code wrote, so that the yes cannot be an answer to something the model asked.

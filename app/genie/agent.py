@@ -13,7 +13,9 @@ from .. import db, rules
 from ..config import settings
 from ..errors import TwiggyError
 from ..limits import limit_attempts
+from ..services import ai_connections
 from . import cart_commands, conflicts, nlu, tools as mcp_tools
+from .model_config import ModelConfig, server_default
 from .llm import LLMError
 from .planner_llm import LLMPlanner
 from .planner_rules import RulesPlanner, preview_text
@@ -22,11 +24,11 @@ log = logging.getLogger("twiggy.genie")
 _locks: dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
 
 
-def planner_name() -> str:
+def planner_name(config: ModelConfig | None = None) -> str:
     """Which planner answers chat messages: "llm", "rules" (only when explicitly chosen) or "unavailable"."""
     if settings.genie_planner == "rules":
         return "rules"
-    return "unavailable" if settings.llm_problem else "llm"
+    return "unavailable" if (config or server_default()).problem() else "llm"
 
 
 def unavailable(reason: str) -> str:
@@ -139,7 +141,7 @@ def _within_model_budget(user_id: str, address: str) -> bool:
 _TOO_LIGHT = {"ok", "okay", "k", "sure", "ha", "han", "hmm", "theek hai", "sounds good"}
 
 
-async def run_turn(user: dict, conversation_id: str | None, message: str, address: str = "?"):
+async def run_turn(user: dict, conversation_id: str | None, message: str, address: str = "?", local: bool = False):
     """Async generator of chat events."""
     conversation_id = conversation_id or uuid.uuid4().hex
     queue: asyncio.Queue = asyncio.Queue()
@@ -159,6 +161,7 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
                 await queue.put(event)
 
             planner, calls, reply, actions, filtered, ledger = "rules", 0, "", [], [], []
+            config, answered_by = None, None
             try:
                 parsed = nlu.parse(message)
                 async with mcp_tools.connect(user["id"], state, emit, message) as tools:
@@ -229,7 +232,14 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
                             state["unresolved_allergy"] = True
                         elif nlu.clears_unread_allergy(parsed):
                             state["unresolved_allergy"] = False
-                        mode = "unresolved" if state.get("unresolved_allergy") else planner_name()
+                        refusal = None
+                        try:  # the user's own connection when they chose one; never another one in its place
+                            config = await asyncio.to_thread(ai_connections.config_for, user["id"])
+                            if config.provider == "claude_cli" and not local:
+                                refusal = "the Claude CLI runtime answers only the computer it runs on"
+                        except TwiggyError as error:
+                            refusal = error.message
+                        mode = "unresolved" if state.get("unresolved_allergy") else "unavailable" if refusal else planner_name(config)
                         question = state.pop("cart_question", None)  # "which one?" is good for one reply
                         command = None if mode == "unresolved" else cart_commands.parse(message)
                         done_by_code = None
@@ -266,12 +276,12 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
                         elif mode == "rules":
                             reply = await RulesPlanner(tools, state, user).run(message, parsed)
                         elif mode == "unavailable":
-                            planner, reply = "unavailable", unavailable(settings.llm_problem)
+                            planner, reply = "unavailable", unavailable(refusal or config.problem())
                         elif not _within_model_budget(user["id"], address):
                             planner, reply = "unavailable", unavailable("its hourly limit is used up")
                         else:
                             planner = "llm"
-                            model_planner = LLMPlanner(tools, state, user, usage, emit)
+                            model_planner = LLMPlanner(tools, state, user, usage, emit, config)
                             try:
                                 reply = await model_planner.run(message)
                                 filtered.extend(model_planner.filtered)
@@ -299,7 +309,8 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
                              "ledger": ledger,    # every tool call attempted, with what became of it
                              "filtered": filtered,  # model sentences removed as unverified
                              "latency_ms": round((time.perf_counter() - started) * 1000),
-                             "model": settings.llm_model if planner == "llm" else None})
+                             "provider": config.provider if planner == "llm" else None,
+                             "model": (usage.get("model") or config.model) if planner == "llm" else None})
             await queue.put(done)
 
     task = asyncio.create_task(work())
