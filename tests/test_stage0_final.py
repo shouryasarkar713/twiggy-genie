@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from app.genie import agent, nlu
+from app.genie import agent, confirm_classifier, nlu
 from app.genie import tools as genie_tools
 from app.services import cart as cart_svc, users
 from helpers import DISHES, RESTAURANTS
@@ -247,3 +247,61 @@ def test_a_refusal_while_a_preview_waits_does_not_raise_the_limit(make_user, mod
     model.script = ["Okay."]
     client.chat("2000 tak jaana possible nahi hai", chat)
     assert agent.load_state(_uid(client)["id"], chat)["constraints"]["max_total"] == 800
+
+
+# --- H1: asking what is in a dish is not saying what one avoids ----------------------------------------------------
+# (tracked name, English word, plural-safe "it has" form, Devanagari word)
+FOODS = [("peanut", "peanuts", "मूंगफली"), ("tree_nut", "cashew", "काजू"), ("dairy", "dairy", "दूध"), ("gluten", "gluten", "ग्लूटेन"),
+         ("soy", "soy", "सोया"), ("egg", "egg", "अंडा"), ("shellfish", "prawns", "झींगा")]
+ASKING = [
+    "Is there {en} in it?", "Does this have {en}?",
+    "I was wondering if it has {en}?", "Just checking if there is {en} in this.", "My friend asked if there is {en} in it?",
+    "Could you tell me if it has {en}?", "Can you check whether this contains {en}", "I'd like to know whether there is {en} in it.",
+    "Do you know if this has {en}?", "Any idea if there's {en} in that?", "My dad wants to know if it has {en}.",
+    "I am curious whether it is made with {en}.", "Is there {en} in my order?", "Does the one I added have {en}?",
+    "Is there {en} in this, I was wondering.", "I wanted to ask, does it contain {en}?",
+    'My friend asked, "is there {en} in it?"',
+    "Kya isme {en} hai?", "Mujhe batao ki isme {en} hai kya", "Mera dost puch raha hai isme {en} hai kya",
+    "Main soch raha tha ki isme {en} hai kya?", "इसमें {hi} है क्या?", "क्या इसमें {hi} है?", "मुझे बताओ इसमें {hi} है क्या",
+    "मेरा दोस्त पूछ रहा है कि इसमें {hi} है क्या",
+]
+DECLARING = [
+    "I am allergic to {en}.", "I'm allergic to {en}, does this have it?", "No {en} please.", "Can you check if this has {en}, I am allergic to it",
+    "I have a {en} allergy.", "Please make sure there is no {en} in it.", "Does this have {en}? I'm allergic.",
+    "I was wondering if you could leave out the {en}, no {en} for me.", "Mujhe {en} se allergy hai", "मुझे {hi} से एलर्जी है",
+]
+
+
+@pytest.mark.parametrize("name, en, hi", FOODS)
+@pytest.mark.parametrize("form", ASKING)
+def test_a_question_about_an_ingredient_adds_nothing(server, name, en, hi, form):
+    message = form.format(en=en, hi=hi)
+    parsed = nlu.parse(message)
+    assert (parsed.allergens, parsed.diet, parsed.unclear, parsed.unresolved_allergy) == ([], None, [], False), message
+
+
+@pytest.mark.parametrize("name, en, hi", FOODS)
+@pytest.mark.parametrize("form", DECLARING)
+def test_a_declared_allergy_is_still_recorded(server, name, en, hi, form):
+    message = form.format(en=en, hi=hi)
+    assert name in nlu.parse(message).allergens, message
+
+
+@pytest.mark.parametrize("message", ['My friend said "I am allergic to peanuts"', 'The label says "I avoid peanuts, allergy"'])
+def test_quoted_allergy_words_are_avoided_and_asked_about(server, message):
+    parsed = nlu.parse(message)
+    assert parsed.allergens == ["peanut"] and parsed.unclear == ["peanut"] and not parsed.allergies
+
+
+@pytest.mark.parametrize("message", ["I was wondering if it has dairy?", "My friend asked if there is dairy in it?",
+                                     "Mera dost puch raha hai isme dairy hai kya"])
+def test_an_indirect_question_keeps_the_preview_and_the_cart(make_user, model, message):
+    client, chat = make_user("veg", [], 2000), uuid.uuid4().hex
+    cart_svc.add(_uid(client), CHILLI, 1)
+    assert client.chat("checkout", chat)["preview"]
+    state = lambda: agent.load_state(_uid(client)["id"], chat)
+    waiting, before = state()["pending"]["confirmation_id"], _snapshot(client)
+    model.script = ["The menu lists dairy for it."]
+    turn = client.chat(message, chat)
+    assert state()["pending"]["confirmation_id"] == waiting and _snapshot(client) == before
+    assert not state()["constraints"].get("allergens") and turn["done"]["awaiting_confirmation"]

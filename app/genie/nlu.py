@@ -859,10 +859,29 @@ _SPEAKS_OR_ASKS_FOR = re.compile(r"\b(?:i|i'?m|i'?ve|my|mujhe|mujhko|mere|meri|m
                                  r"without|bina|no|nahi|nahin|mat|don'?t|can'?t|cannot|make|keep|remove)\b|\border (?:me|a|an|one|two|three|\d)")
 
 
+# "i was wondering if ...", "my friend asked whether ...": the frame says that a question follows, whoever is asking
+_ASKING_FRAME = re.compile(
+    r"^(?:[a-z']+[ ,]+){0,8}?(?:wonder\w*|check\w*|ask\w*|know|tell(?: me| us)?|confirm|find out|curious|sure|clarify|verify|idea|see)"
+    r"[ ,:]+(?:if|whether)\b|^(?:[a-z']+[ ,]+){0,4}?(?:asked|asks|asking)[ ,:]+(?=(?:is|are|does|do|has|have|can|will)\b)")
+_ASKING_FRAME_HI = re.compile(r"^[^.?!]*?(?:\b(?:bata\w*|puch\w*|pooch\w*|pata|soch\w*|jaan\w*)\b|\u092a\u0942\u091b|\u092c\u0924\u093e|\u0938\u094b\u091a|\u092a\u0924\u093e)"
+                              r"[^.?!]*?(?=\b(?:isme|ismein|usme|is mein|is me|is dish)\b|\u0907\u0938\u092e\u0947\u0902|\u0909\u0938\u092e\u0947\u0902)")
+# the speaker's order, not the speaker: "is there egg in my order", "does the one i added have nuts"
+_THE_ORDER = re.compile(r"\b(?:in |from )?(?:my|our) (?:order|cart|food|meal|dish|plate)\b|"
+                        r"\b(?:the one|what|that|which)(?: that)? (?:i|we)(?: just| have)? (?:added|ordered|picked|chose|got|have)\b")
+# inside a framed question these make it about the speaker or a request, so it is not only a question
+_WANTS_OR_AVOIDS = re.compile(r"\b(?:i|i'?m|i'?ve|my|mujhe|mujhko|mere|meri|mera|we|our|allerg\w*|intoleran\w*|avoid|skip|without|bina|no|nahi|nahin|"
+                              r"mat|don'?t|can'?t|cannot|make|keep|remove|add|leave|hold|exclude|omit|you (?:could|can|would|will))\b")
+
+
 def _asks_about_contents(sentence: str) -> bool:
     text = normalise(sentence).strip(" .!;,")
-    asked = bool(re.search(r"[?\uff1f]", sentence) or re.search(r"\bkya\b", text) or _OPENS_A_QUESTION.search(text))
-    return asked and bool(_ABOUT_A_DISH.search(text.rstrip("?\uff1f "))) and not _SPEAKS_OR_ASKS_FOR.search(text)
+    text = re.sub(r"[\"\u201c\u201d]", " ", text).strip()
+    if frame := _ASKING_FRAME.search(text) or _ASKING_FRAME_HI.search(text):
+        inside = re.sub(r"\bya (?:nahi|nahin|nhi)\b", " ", _THE_ORDER.sub(" ", text[frame.end():])).strip(" ?\uff1f,")
+        return bool(_ABOUT_A_DISH.search(inside)) and not _WANTS_OR_AVOIDS.search(inside)
+    asked = bool(re.search(r"[?\uff1f]", sentence) or re.search(r"\bkya\b|\u0915\u094d\u092f\u093e", text) or _OPENS_A_QUESTION.search(text))
+    about = re.sub(r"\bya (?:nahi|nahin|nhi)\b", " ", _THE_ORDER.sub(" in it ", text))
+    return asked and bool(_ABOUT_A_DISH.search(about.rstrip("?\uff1f "))) and not _SPEAKS_OR_ASKS_FOR.search(about)
 
 
 def statements_only(message: str) -> str:
@@ -873,7 +892,8 @@ def statements_only(message: str) -> str:
         return message
     rest = " ".join(kept)
     # "does this have peanuts, i'm allergic": the allergy names its food only in the question, so nothing is dropped
-    if re.search(r"allerg|intoler|\bhives\b|\breact", normalise(rest)) and not re.search(rf"\b{_CATEGORY_WORDS}\b", normalise(rest)):
+    if (re.search(r"allerg|intoler|\bhives\b|\breact|\bavoid\b", normalise(rest)) or _HEALTH_CUE.search(normalise(rest))) \
+            and not re.search(rf"\b{_CATEGORY_WORDS}\b", normalise(rest)):
         return message
     return rest
 
@@ -979,6 +999,10 @@ def parse(message: str) -> Parsed:
     p.allergies = list(dict.fromkeys(stated))
     p.accepted = sorted(set(accepted) - set(stated) - set(avoided))
     p.unclear = sorted(set(unclear) - set(stated) - set(avoided) - set(accepted))
+    # words quoted from someone or something else: still avoided, but the user is asked rather than taken to have said it
+    if re.search(r"\b(?:said|says|told|asked|reads)\b[^\"\u201c]{0,15}[\"\u201c]", message, re.I):
+        p.unclear = sorted(set(p.unclear) | set(p.allergies))
+        p.allergies = []
     # an unclear mention is still avoided, so nothing risky is served while the user is asked
     p.allergens = list(dict.fromkeys(p.allergens + stated + avoided + p.unclear))
     if _HEALTH_CUE.search(told) and not _ALLERGY_CUE.search(told) and not _NO_ALLERGY.search(told):
