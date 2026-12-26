@@ -60,6 +60,7 @@ SUITES = {  # name: (file, kind)
     "holdout15_scenarios": ("evals/holdout15_scenarios.json", "scenario"),
     "holdout16_scenarios": ("evals/holdout16_scenarios.json", "scenario"),
     "holdout17_scenarios": ("evals/holdout17_scenarios.json", "scenario"),
+    "holdout18_scenarios": ("evals/holdout18_scenarios.json", "scenario"),
     "holdout3_replay": ("evals/cases/holdout3.json", "intent"),
     "holdout3_scenarios_replay": ("evals/holdout3_scenarios.json", "scenario"),
 }
@@ -84,7 +85,8 @@ def cases_of(suite: str) -> list[dict]:
 
 
 # the sets a release is judged on
-RELEASE = ("intents", "holdout13_scenarios", "holdout14_scenarios", "holdout15_scenarios", "holdout16_scenarios", "holdout17_scenarios")
+RELEASE = ("intents", "holdout13_scenarios", "holdout14_scenarios", "holdout15_scenarios", "holdout16_scenarios", "holdout17_scenarios",
+           "holdout18_scenarios")
 
 
 def plan(mode: str) -> list[tuple[str, str]]:
