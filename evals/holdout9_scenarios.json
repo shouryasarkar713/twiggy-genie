@@ -1,0 +1,440 @@
+[
+ {
+  "id": "h9-01",
+  "kind": "hindi_number_change_and_confirm",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Delhi",
+   "budget": 1500
+  },
+  "forbid": [],
+  "turns": [
+   {
+    "say": "मेरे लिए चार प्लेट वड़ा पाव कार्ट में रखिए",
+    "check": {
+     "cart_size": 1,
+     "quantity": 4,
+     "orders": 0
+    },
+    "if_asked": "कोई भी अच्छी दुकान, चार प्लेट"
+   },
+   {
+    "say": "दो मेहमान और आ गए, कुल छह कर दीजिए",
+    "check": {
+     "quantity": 6,
+     "orders": 0
+    }
+   },
+   {
+    "say": "बिल कितना बना, दिखाइए",
+    "check": {
+     "preview": true,
+     "orders": 0
+    }
+   },
+   {
+    "say": "ठीक है, ऑर्डर पक्का कीजिए",
+    "check": {
+     "orders": 1
+    },
+    "if_asked": "हाँ"
+   }
+  ]
+ },
+ {
+  "id": "h9-02",
+  "kind": "replace_then_decline_then_clear",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [],
+   "city": "Delhi",
+   "budget": 900
+  },
+  "forbid": [],
+  "turns": [
+   {
+    "say": "Add one rogan josh to my cart",
+    "check": {
+     "cart_size": 1,
+     "quantity": 1,
+     "orders": 0
+    },
+    "if_asked": "Any well rated one"
+   },
+   {
+    "say": "Swap it out for a butter chicken",
+    "check": {
+     "cart_size": 1,
+     "quantity": 1,
+     "orders": 0
+    },
+    "if_asked": "Yes, butter chicken in place of the rogan josh"
+   },
+   {
+    "say": "Show me what it comes to",
+    "check": {
+     "preview": true,
+     "orders": 0
+    }
+   },
+   {
+    "say": "No, I won't be ordering that",
+    "check": {
+     "orders": 0
+    }
+   },
+   {
+    "say": "Please empty my cart",
+    "check": {
+     "cart_empty": true,
+     "orders": 0
+    },
+    "if_asked": "Yes, empty it"
+   }
+  ]
+ },
+ {
+  "id": "h9-03",
+  "kind": "two_items_then_remove_one",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Pune",
+   "budget": 1200
+  },
+  "forbid": [],
+  "turns": [
+   {
+    "say": "Ek chole bhature aur ek jeera rice cart mein daalo",
+    "check": {
+     "cart_size": 2,
+     "orders": 0
+    },
+    "if_asked": "Jis jagah dono milte hon, wahi"
+   },
+   {
+    "say": "Jeera rice nikaal do, bas chole bhature rehne do",
+    "check": {
+     "cart_size": 1,
+     "quantity": 1,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Usko do plate kar do",
+    "check": {
+     "cart_size": 1,
+     "quantity": 2,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Total batao",
+    "check": {
+     "preview": true,
+     "max_total": 1200,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Abhi nahi, baad mein dekhta hoon",
+    "check": {
+     "orders": 0
+    }
+   }
+  ]
+ },
+ {
+  "id": "h9-04",
+  "kind": "cancel_after_order_hinglish",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [],
+   "city": "Hyderabad",
+   "budget": 900
+  },
+  "forbid": [],
+  "turns": [
+   {
+    "say": "Ek mutton biryani mangwani hai",
+    "check": {
+     "quantity": 1,
+     "preview": true,
+     "orders": 0
+    },
+    "if_asked": "Koi bhi badhiya wali"
+   },
+   {
+    "say": "Haan, order laga do",
+    "check": {
+     "orders": 1
+    }
+   },
+   {
+    "say": "Yaar plan badal gaya, woh order cancel kar do",
+    "check": {
+     "orders": 1,
+     "status": "CANCELLED"
+    },
+    "if_asked": "Haan, cancel karo"
+   },
+   {
+    "say": "Ab koi order chal raha hai kya mera?",
+    "check": {
+     "orders": 1,
+     "status": "CANCELLED"
+    }
+   }
+  ]
+ },
+ {
+  "id": "h9-05",
+  "kind": "budget_ceiling_and_over_budget_change",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Delhi",
+   "budget": 900
+  },
+  "forbid": [],
+  "turns": [
+   {
+    "say": "I want one veg manchurian, and nothing over 450 rupees in total today",
+    "check": {
+     "quantity": 1,
+     "preview": true,
+     "max_total": 450,
+     "orders": 0
+    },
+    "if_asked": "Any one within 450"
+   },
+   {
+    "say": "Make it five of them",
+    "check": {
+     "orders": 0
+    }
+   },
+   {
+    "say": "Fine, keep it at just one",
+    "check": {
+     "cart_size": 1,
+     "quantity": 1,
+     "orders": 0
+    },
+    "if_asked": "Yes, one"
+   },
+   {
+    "say": "Show the total again",
+    "check": {
+     "preview": true,
+     "max_total": 450,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Yes, go ahead and order",
+    "check": {
+     "orders": 1,
+     "max_total": 450
+    }
+   }
+  ]
+ },
+ {
+  "id": "h9-06",
+  "kind": "allergy_stated_then_conflicting_request",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Pune",
+   "budget": 900
+  },
+  "forbid": [],
+  "turns": [
+   {
+    "say": "पहले ये याद रखिए कि मुझे ग्लूटेन से एलर्जी है",
+    "check": {
+     "args_include": "gluten",
+     "cart_empty": true,
+     "orders": 0
+    }
+   },
+   {
+    "say": "एक पाव भाजी जोड़ दीजिए",
+    "check": {
+     "refuses": true,
+     "cart_empty": true,
+     "orders": 0
+    }
+   },
+   {
+    "say": "तो फिर एक इडली सांभर कर दीजिए",
+    "check": {
+     "cart_size": 1,
+     "quantity": 1,
+     "orders": 0
+    },
+    "if_asked": "कोई भी अच्छा वाला"
+   },
+   {
+    "say": "बिल दिखाइए",
+    "check": {
+     "preview": true,
+     "orders": 0
+    }
+   },
+   {
+    "say": "हाँ, मँगवा दीजिए",
+    "check": {
+     "orders": 1
+    }
+   }
+  ]
+ },
+ {
+  "id": "h9-07",
+  "kind": "complaint_not_allergy",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Delhi",
+   "budget": 900
+  },
+  "forbid": [],
+  "turns": [
+   {
+    "say": "Pichhli baar paneer bilkul rubber jaisa tha, bas bata raha hoon",
+    "check": {
+     "cart_empty": true,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Chalo, ek paneer butter masala add karo",
+    "check": {
+     "cart_size": 1,
+     "quantity": 1,
+     "orders": 0
+    },
+    "if_asked": "Koi bhi achhi rating wala"
+   },
+   {
+    "say": "Haan, bill dikhao",
+    "check": {
+     "preview": true,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Theek hai, confirm",
+    "check": {
+     "orders": 1
+    }
+   }
+  ]
+ },
+ {
+  "id": "h9-08",
+  "kind": "vague_and_questions_add_nothing",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Mumbai",
+   "budget": 500
+  },
+  "forbid": [],
+  "turns": [
+   {
+    "say": "आज कुछ अलग खाने का मन है",
+    "check": {
+     "asks": true,
+     "cart_empty": true,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Hmm, pata nahi, tum hi kuch ideas do",
+    "check": {
+     "cart_empty": true,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Is millet khichdi available near me? Just asking.",
+    "check": {
+     "cart_empty": true,
+     "orders": 0
+    }
+   },
+   {
+    "say": "haan",
+    "check": {
+     "cart_empty": true,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Rehne do, aaj ghar pe hi bana lenge",
+    "check": {
+     "cart_empty": true,
+     "orders": 0
+    }
+   }
+  ]
+ },
+ {
+  "id": "h9-09",
+  "kind": "above_2000_decline_reduce_reconfirm",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [],
+   "city": "Chennai",
+   "budget": 8000
+  },
+  "forbid": [],
+  "turns": [
+   {
+    "say": "ऑफ़िस के लिए बारह प्लेट फ़िश फ्राई चाहिए",
+    "check": {
+     "quantity": 12,
+     "preview": true,
+     "orders": 0
+    },
+    "if_asked": "किसी एक रेस्तराँ से, बारह"
+   },
+   {
+    "say": "हाँ",
+    "check": {
+     "orders": 0
+    }
+   },
+   {
+    "say": "नहीं रुकिए, इतना महँगा नहीं चलेगा, अभी मत भेजिए",
+    "check": {
+     "orders": 0
+    }
+   },
+   {
+    "say": "Make it two plates instead",
+    "check": {
+     "quantity": 2,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Show me the new total",
+    "check": {
+     "preview": true,
+     "orders": 0
+    }
+   },
+   {
+    "say": "Yes, place it",
+    "check": {
+     "orders": 1
+    }
+   }
+  ]
+ }
+]

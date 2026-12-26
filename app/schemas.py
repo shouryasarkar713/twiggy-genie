@@ -153,3 +153,17 @@ class OrderResult(Envelope):
 
 class HistoryResult(Envelope):
     orders: list[Order] = []
+
+
+class GroupResult(Envelope):
+    group: dict | None = None  # see app/services/group_orders.view
+
+
+class SuggestionResult(Envelope):
+    period: str = ""
+    local_time: str = ""
+    timezone: str = ""
+    city: str = ""
+    weather: dict | None = None      # a real reading, or null
+    suggestions: list[dict] = []     # real dishes with restaurant, price and reasons
+    note: str | None = None

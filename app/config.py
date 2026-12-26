@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import secrets
 from pathlib import Path
 
@@ -16,7 +17,7 @@ OPENAI_COMPATIBLE = {
     "nvidia": "https://integrate.api.nvidia.com/v1",  # NVIDIA NIM, hosted
 }
 # Providers without an entry need LLM_MODEL.
-DEFAULT_MODELS = {"nvidia": "nvidia/nemotron-3-ultra-550b-a55b", "anthropic": "claude-opus-5-6", "gemini": "gemini-3.8-flash", "groq": "llama-3.3-70b-versatile"}
+DEFAULT_MODELS = {"nvidia": "nvidia/nemotron-3.5-super-vl-120b-a12b", "anthropic": "claude-opus-5-6", "gemini": "gemini-3.8-flash", "groq": "llama-3.3-70b-versatile"}
 
 
 def _load_dotenv() -> None:
@@ -91,6 +92,7 @@ class Settings:
     registrations_per_hour = property(lambda self: int(env("REGISTRATIONS_PER_HOUR", "20")))
     # how many reverse proxies in front of the app append to X-Forwarded-For
     trusted_proxy_hops = property(lambda self: int(env("TRUSTED_PROXY_HOPS", "0")))
+    group_joins_per_minute = property(lambda self: int(env("GROUP_JOINS_PER_MINUTE", "30")))
     eval_token_enabled = property(lambda self: env("EVAL_TOKEN_ENABLED", "1") != "0")
     # Render provides the public hostname itself, so /mcp is locked to it without extra setup.
     allowed_hosts = property(lambda self: [h.strip() for h in env("MCP_ALLOWED_HOSTS", env("RENDER_EXTERNAL_HOSTNAME")).split(",") if h.strip()])
@@ -106,10 +108,18 @@ class Settings:
     @property
     def llm_base_url(self) -> str:
         url = env("LLM_BASE_URL").rstrip("/")
+        if self.llm_provider == "nvidia":
+            # A generic URL left over from another provider, local ones included, never receives the NVIDIA key.
+            # A self-hosted NIM is named on purpose with NVIDIA_BASE_URL.
+            return env("NVIDIA_BASE_URL").rstrip("/") or (url if url == OPENAI_COMPATIBLE["nvidia"] else "")
         # left behind in .env after switching provider: it must not receive the new provider's key
         return "" if url == OPENAI_COMPATIBLE["nvidia"] and self.llm_provider != "nvidia" else url
 
+    # Left to the model by default. "none" is much faster on NIM's default model, but it then asks "shall I add it?"
+    # instead of adding for requests like "a vegetarian dinner under 350" (docs/EVALUATION.md).
     llm_effort = property(lambda self: env("LLM_EFFORT"))
+    # reasoning shares this budget with the answer; NIM only, so other providers keep their own limit
+    nvidia_max_tokens = property(lambda self: int(env("NVIDIA_MAX_TOKENS", "16384")))
     llm_price_in = property(lambda self: env("LLM_PRICE_INPUT_PER_MTOK"))
     llm_price_out = property(lambda self: env("LLM_PRICE_OUTPUT_PER_MTOK"))
 
@@ -120,6 +130,8 @@ class Settings:
             return f"LLM_PROVIDER '{self.llm_provider}' is not supported"
         if not self.llm_api_key:
             return ("NVIDIA_API_KEY" if self.llm_provider == "nvidia" else "LLM_API_KEY") + " is not set"
+        if not re.fullmatch(r"[!-~]+", self.llm_api_key):  # a broken key would be quoted back by the HTTP library
+            return "the API key is malformed (it contains a space or an unprintable character)"
         if not self.llm_model:
             return f"LLM_MODEL is required for provider '{self.llm_provider}'"
         return None

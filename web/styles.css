@@ -24,7 +24,9 @@ form label { display:block; margin-bottom:8px; } form label input, form label se
 label.inline { display:inline-flex; gap:6px; align-items:center; color:var(--muted); } label.inline input, .checks input { display:inline; width:auto; }
 fieldset { border:1px solid var(--line); border-radius:8px; margin:0 0 8px; }
 .checks { display:flex; flex-wrap:wrap; gap:4px 12px; } .checks label { display:inline-flex; gap:4px; margin:0; }
-#messages { height:calc(100vh - 250px); min-height:320px; overflow-y:auto; padding-right:4px; }
+#view-chat { display:flex; flex-direction:column; height:calc(100vh - 100px); min-height:460px; }
+#messages { flex:1; min-height:120px; overflow-y:auto; padding-right:4px; }
+#view-chat > details { margin-bottom:8px; max-height:45%; overflow-y:auto; flex:none; }
 .msg { margin:0 0 10px; padding:9px 12px; border-radius:12px; white-space:pre-wrap; overflow-wrap:anywhere; max-width:90%; width:fit-content; }
 .msg.user { background:var(--accent); color:#fff; margin-left:auto; }
 @media (prefers-color-scheme: dark) { .msg.user { color:#1a1208; } }
@@ -43,3 +45,9 @@ fieldset { border:1px solid var(--line); border-radius:8px; margin:0 0 8px; }
 .filters { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px; } .filters input { width:140px; }
 ol.timeline { padding-left:18px; margin:8px 0; }
 code { background:var(--bg); padding:1px 5px; border-radius:4px; overflow-wrap:anywhere; }
+a.button { text-decoration:none; color:inherit; border:1px solid var(--line); border-radius:8px; padding:7px 10px; }
+.line { border-bottom:1px solid var(--line); padding:6px 0; } .line p { margin:0; }
+.card > label input { display:block; width:100%; }
+button.speak { font-size:12px; padding:1px 8px; margin:-6px 0 10px; }
+#voice-options label:not(.inline) { display:flex; gap:6px; align-items:center; margin:0; }
+#voice-status:empty { display:none; }

@@ -29,6 +29,11 @@ One process, one container. REST and MCP are thin adapters over the same service
 | `genie/llm.py` | provider adapters (tool calling, streaming, usage) |
 | `genie/planner_llm.py` | prompt, context and tool loop |
 | `genie/tools.py` | the MCP client, with code-added restrictions |
+| `genie/conflicts.py` | answers a request the user's diet or allergies rule out, without substituting anything |
+| `genie/grounding.py` | filters model sentences against tool results and transaction events |
+| `services/group_orders.py`, `group_api.py` | shared-link groups ([docs](docs/GROUP_ORDERS.md)) |
+| `services/suggestions.py`, `weather.py` | time and weather suggestions ([docs](docs/RECOMMENDATIONS.md)) |
+| `services/speech.py`, `voice_api.py`, `web/voice.js` | voice ([docs](docs/VOICE.md)) |
 | `genie/nlu.py` | yes/no, cancel intent, stated restrictions; also the offline planner's parser |
 
 ## Data
@@ -37,6 +42,7 @@ One process, one container. REST and MCP are thin adapters over the same service
 |---|---|
 | `restaurants` ← `dishes` ← `dish_allergens` | seeded catalogue |
 | `users` | scrypt password hash, diet, allergens, budget, address |
+| `group_sessions` ← `group_members`, `group_lines`; `group_order_lines` | shared-link groups and who ordered what |
 | `carts` (1 per user) ← `cart_items` | one restaurant per cart; `version` only increases |
 | `confirmations` | user, cart version, snapshot hash, limits, expiry, `used_at`; reconfirm rows point to their preview |
 | `orders` ← `order_events` | item and price snapshot; `confirmation_id` UNIQUE |
@@ -89,6 +95,7 @@ Only structured fields decide safety. Unknown data blocks. Keeping injected text
 One turn (`genie/agent.py`):
 
 1. A pending preview and a bare yes (no question mark, nothing added): **code** places the order. The model is never offered `place_order`.
+1a. A message that is wholly a cart instruction (set, add to, take from, remove, empty, replace) is carried out by code (`genie/cart_commands.py`); the model is offered neither `replace_cart_item` nor `clear_cart`.
 2. Anything else drops the pending preview, so "yes but make it two" orders nothing.
 3. Restrictions heard in the message are stored and added by code to every later tool call. Restrictions the model passes are stored too. Both can only tighten.
 4. The model gets the profile, stored restrictions, current cart, dishes offered earlier and the IST time, plus the server's own tool schemas. It loops over tool calls (at most 10 rounds).
@@ -102,7 +109,12 @@ Code gates on model actions:
 - a dish or cuisine the user named is never swapped for another without their agreement;
 - at most six searches per turn, and an identical search is not repeated;
 - a cart the model changed is previewed by code if the model does not do it;
+- after a message that is not about the order, no preview is made waiting, so a later yes cannot order;
+- a model adding when the user asked to swap is turned into an atomic replacement;
+- a sentence claiming a search, refusal or change that the record of calls does not show is removed;
 - an over-budget preview is shown when the user named or picked the food (ordering still takes two yeses);
+- a stated limit, a stated number per dish and a food the user says upsets them are enforced on the model's calls (the food is left out for that chat only, never saved);
+- when a change the model tried is refused, code states why, and success wording is removed if nothing succeeded;
 - malformed arguments become tool errors, truncated responses run nothing, and a failed or undelivered turn withdraws the preview.
 
 A model that is missing, rate limited or failing produces an "unavailable" reply. There is no silent fallback. `GENIE_PLANNER=rules` is a separate, explicit offline mode.
@@ -117,6 +129,20 @@ If the model is unavailable the chat says so; it never switches provider or plan
 
 Provider differences are confined to `llm.py`: Claude uses content blocks, with all tool results returned in one message, and stops the loop on truncated or refused responses; the others use `tool_calls` messages, keep Gemini's thought signatures and retry throttled requests.
 
+The default model is `nvidia/nemotron-3.5-super-vl-120b-a12b`. `scripts/nvidia_smoke.py` checks the integration through the running app with real calls.
+
+A spending ceiling is read by code and applied to the all-inclusive total at preview and placement; a ceiling said of
+every order outlives the order. Lowering it is easy; raising or lifting it needs a plain statement. Casual quantity
+corrections are carried out by code (`genie/cart_commands.py`) without the model.
+
+## What the model says
+
+Model text is released one sentence at a time, so it still streams. `genie/grounding.py` replaces a sentence that claims an order was placed or cancelled without that transaction event this turn (`genie/tools.py` records events only for successful `place_order` and `cancel_order`; tracking and history never count), or that everything is closed when it is not; and drops one naming a dish, restaurant or price no tool result supports, describing ingredients, or promising safety. Removed sentences are listed in the turn's `filtered` field. When a turn ends with a preview waiting for "yes", a `replace` event swaps the whole reply for the text code wrote, so no question from the model stands beside the preview. This is a second line: money, carts and orders never depend on model text. Because wording checks can be beaten, code also appends "Nothing has been ordered by this message." to any reply that talks about ordering when nothing was ordered and no preview is shown.
+
+### What the model may change
+
+A dish ruled out by diet or allergy is never swapped: code says why and asks before even listing alternatives. In LLM mode, removing a line, raising a quantity and choosing which order to cancel must match the user's own words, measured against the cart as it was when they wrote. The default budget is a preference: only the user's words (naming the dish, choosing one offered, or stating a higher limit) let a preview exceed it, ordering it takes two yeses, and alternatives offered are searched within the budget.
+
 ## Lifecycle
 
 PLACED → ACCEPTED (1 min) → PREPARING (2 min) → OUT_FOR_DELIVERY (after prep) → DELIVERED (at ETA), in simulated minutes, derived from elapsed time so it survives restarts. Cancel is allowed until it leaves the restaurant. ETA = longest preparation time + distance at 25 km/h.
@@ -124,6 +150,12 @@ PLACED → ACCEPTED (1 min) → PREPARING (2 min) → OUT_FOR_DELIVERY (after pr
 ## Evaluation
 
 `evals/run.py` and `evals/scenarios.py` start a fresh server, create users through `/api/eval/token`, chat over HTTP and judge carts and orders against the raw dataset with separately written logic. Model and rule-planner reports have different names and are never overwritten.
+
+Claude Haiku 5.5 is used for evaluation only, through the Claude Code CLI and its own login (`evals/claude_cli.py`, `claude_server.py`, `claude_run.py`). Nothing under `app/` imports these, and the deployed application never starts the CLI. Evaluation results say nothing about the NVIDIA model, and the NVIDIA smoke test says nothing about conversation quality.
+
+## Group access
+
+Guests hold a per-group token stored as a hash. It becomes read only when the group ends and is revoked, with the guest's restrictions erased, `GROUP_RETENTION_SECONDS` (24 h) after placement or expiry. The older code-based `/api/groups` routes answer 410.
 
 ## Deployment
 

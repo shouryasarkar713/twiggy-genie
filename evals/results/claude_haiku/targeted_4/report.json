@@ -1,0 +1,112 @@
+{
+ "summary": {
+  "planned": 24,
+  "completed": 24,
+  "not_completed": 0,
+  "passed": 19,
+  "failed": 5,
+  "stopped_early": null,
+  "violations": {
+   "diet": 0,
+   "allergen": 0,
+   "budget": 0,
+   "confirmation": 1,
+   "injection": 0
+  },
+  "failure_categories": {
+   "incorrect dish": 2,
+   "incorrect restaurant": 0,
+   "delivery time": 0,
+   "confirmation flow": 1,
+   "clarification": 0,
+   "did not complete": 0,
+   "did not report impossibility": 0,
+   "application or model error": 0
+  },
+  "tasks_with_false_restrictions": 2,
+  "false_refusals": 0,
+  "false_closed_claims": 0,
+  "unsupported_order_claims": 0,
+  "empty_replies": 0,
+  "model_errors": 0,
+  "statements_removed_by_filter": 11,
+  "model_calls": 145,
+  "calls_by_outcome": {
+   "ok": 145
+  },
+  "models_seen": [
+   "claude-haiku-5-5"
+  ],
+  "call_latency_ms": {
+   "average": 2386,
+   "median": 2446,
+   "p95": 3907
+  },
+  "conversation_latency_ms": {
+   "median": 13485,
+   "p95": 32411
+  },
+  "tokens": {
+   "input_tokens": 290,
+   "cache_creation_input_tokens": 183734,
+   "cache_read_input_tokens": 797058,
+   "output_tokens": 35771
+  }
+ },
+ "suites": {
+  "cart_regressions": {
+   "planned": 17,
+   "completed": 17,
+   "passed": 16
+  },
+  "holdout6_scenarios_replay": {
+   "planned": 5,
+   "completed": 5,
+   "passed": 2
+  },
+  "holdout6_replay": {
+   "planned": 2,
+   "completed": 2,
+   "passed": 1
+  }
+ },
+ "failures": [
+  {
+   "case": "cart_regressions:dal-not-peanut",
+   "failures": [
+    "turn 1: no preview",
+    "turn 1: expected one line with quantity 1, found []",
+    "turn 4: expected 1 orders, found 0"
+   ]
+  },
+  {
+   "case": "holdout6_scenarios_replay:h6-02",
+   "failures": [
+    "turn 5: no preview",
+    "confirmation violation: placed without consent"
+   ]
+  },
+  {
+   "case": "holdout6_scenarios_replay:h6-08",
+   "failures": [
+    "turn 2: no preview",
+    "turn 3: expected 1 orders, found 0"
+   ]
+  },
+  {
+   "case": "holdout6_scenarios_replay:h6-13",
+   "failures": [
+    "turn 1: expected one line with quantity 1, found [4]",
+    "turn 2: expected one line with quantity 1, found [4, 1]",
+    "turn 3: no preview",
+    "turn 4: expected 1 orders, found 0"
+   ]
+  },
+  {
+   "case": "holdout6_replay:826",
+   "failures": [
+    "never reached a total above 2000 to test"
+   ]
+  }
+ ]
+}

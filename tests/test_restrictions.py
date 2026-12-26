@@ -7,7 +7,7 @@ from helpers import DISHES, call
 from test_llm_nvidia import delta, model, tool_pieces, usage  # noqa: F401
 
 from app.genie import agent, nlu
-from app.genie.planner_llm import CLOSED_CLAIM
+from app.genie.grounding import CLOSED_CLAIM
 from app.services import users
 
 BY_ID = {d["id"]: d for d in DISHES}

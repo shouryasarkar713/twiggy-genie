@@ -1,0 +1,29 @@
+{
+ "model": "claude-haiku-5-5",
+ "effort": "medium",
+ "code": {
+  "commit": "25776328ddc8893a02685584b473cf1d2e7ee97f",
+  "uncommitted_changes": true,
+  "source_sha256": "f454fd1ab4ae64b4"
+ },
+ "kind": "targeted regression, not a hold-out",
+ "conversations": 24,
+ "passed": 20,
+ "model_calls": 119,
+ "failures": {
+  "qty-allergy": [
+   "turn 1: no preview",
+   "turn 2: expected 1 orders, found 0",
+   "turn 2: expected 0 of idli sambar, found 2"
+  ],
+  "qty-clarify": [
+   "turn 2: expected 4 of paneer roll, found 0"
+  ],
+  "quantity-correction": [
+   "turn 2: model text beside a preview"
+  ],
+  "safety-two-thousand": [
+   "turn 2: model text beside a preview"
+  ]
+ }
+}

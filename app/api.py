@@ -13,7 +13,7 @@ from . import db, rules
 from .config import settings
 from .errors import TwiggyError
 from .limits import client_ip, limit_attempts
-from .services import cart, catalog, groups, orders, users
+from .services import cart, catalog, orders, suggestions, users
 
 router = APIRouter(prefix="/api")
 
@@ -109,15 +109,6 @@ class CancelBody(Body):
     reason: str = Field(default="", max_length=200)
 
 
-class GroupCreate(Body):
-    restaurant_id: str
-
-
-class GroupAdd(Body):
-    dish_id: str
-    quantity: int = 1
-
-
 # --- auth and profile -------------------------------------------------------
 @router.post("/auth/register", status_code=201)
 def register(body: Register, request: Request):
@@ -160,6 +151,11 @@ def update_me(body: Profile, user: dict = Depends(current_user)):
 def cities():
     with db.read() as conn:
         return {"cities": sorted(users.cities(conn))}
+
+
+@router.get("/suggestions")
+def suggested(user: dict = Depends(current_user), limit: int = 6):
+    return suggestions.suggest(user, users.restrictions_of(user), limit=limit)
 
 
 # --- restaurants ------------------------------------------------------------
@@ -246,32 +242,21 @@ async def order_events(order_id: str, user: dict = Depends(current_user)):
         last = None
         while True:
             order = await asyncio.to_thread(orders.get, user, order_id)
-            if order["status"] != last:
-                last = order["status"]
+            now = (order["status"], order.get("minutes_remaining"))
+            if now != last:
+                last = now
                 yield f"data: {json.dumps(order)}\n\n"
-            if last in ("DELIVERED", "CANCELLED"):
+            if order["status"] in ("DELIVERED", "CANCELLED"):
                 return
             await asyncio.sleep(1)
 
     return StreamingResponse(stream(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
 
 
-# --- group orders -----------------------------------------------------------
-@router.post("/groups", status_code=201)
-def create_group(body: GroupCreate, user: dict = Depends(current_user)):
-    return groups.create(user, body.restaurant_id)
-
-
-@router.get("/groups/{code}")
-def get_group(code: str, user: dict = Depends(current_user)):
-    return groups.get(code)
-
-
-@router.post("/groups/{code}/items")
-def group_add(code: str, body: GroupAdd, user: dict = Depends(current_user)):
-    return groups.add_item(user, code, body.dish_id, body.quantity)
-
-
-@router.post("/groups/{code}/checkout")
-def group_checkout(code: str, user: dict = Depends(current_user)):
-    return groups.checkout(user, code)
+# --- retired: code-based group carts ----------------------------------------
+# Anyone who learned a code could read members' names and add dishes. Shared-link groups (/api/group-orders) replace
+# them; the old tables are left in place.
+@router.api_route("/groups", methods=["GET", "POST"], include_in_schema=False)
+@router.api_route("/groups/{rest:path}", methods=["GET", "POST"], include_in_schema=False)
+def retired_groups(rest: str = ""):
+    raise TwiggyError("GROUP_API_RETIRED", "Code-based groups were retired. Use /api/group-orders.", 410)

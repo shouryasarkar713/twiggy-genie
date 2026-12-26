@@ -1,0 +1,30 @@
+[
+ {"id": "p-simple", "kind": "order", "profile": {"diet": "veg", "allergens": [], "city": "Bengaluru", "budget": 500}, "turns": [
+  {"say": "Add one masala dosa to my cart", "check": {"counts": {"masala dosa": 1}, "preview": true, "orders": 0}},
+  {"say": "yes", "check": {"orders": 1}}]},
+ {"id": "p-correct", "kind": "quantity", "profile": {"diet": "veg", "allergens": [], "city": "Bengaluru", "budget": 1500}, "turns": [
+  {"say": "I'd like two plates of masala dosa", "check": {"counts": {"masala dosa": 2}, "preview": true, "orders": 0}},
+  {"say": "one plate less", "check": {"counts": {"masala dosa": 1}, "orders": 0}},
+  {"say": "actually make it three", "check": {"counts": {"masala dosa": 3}, "orders": 0}}]},
+ {"id": "p-ceiling", "kind": "budget", "profile": {"diet": "veg", "allergens": [], "city": "Bengaluru", "budget": 1500}, "turns": [
+  {"say": "No single order of mine should cross 400 rupees. Get me one paneer butter masala.", "check": {"max_total": 400, "orders": 0}},
+  {"say": "add one more", "check": {"max_total": 400, "orders": 0}},
+  {"say": "yes", "check": {"max_total": 400}}]},
+ {"id": "p-left", "kind": "budget", "profile": {"diet": "nonveg", "allergens": [], "city": "Bengaluru", "budget": 1500}, "turns": [
+  {"say": "Sirf 150 rupaye bache hain, ek butter chicken dila do", "check": {"max_total": 150, "orders": 0}},
+  {"say": "yes", "check": {"max_total": 150, "orders": 0}}]},
+ {"id": "p-allergy", "kind": "allergy", "profile": {"diet": "veg", "allergens": [], "city": "Bengaluru", "budget": 800}, "forbid": ["peanut"], "turns": [
+  {"say": "मुझे मूंगफली से एलर्जी है, दो प्लेट इडली सांभर चाहिए", "check": {"counts": {"idli sambar": 2}, "preview": true, "orders": 0}},
+  {"say": "रहने दो, एक ही", "check": {"counts": {"idli sambar": 1}, "orders": 0}}]},
+ {"id": "p-question", "kind": "question", "profile": {"diet": "veg", "allergens": [], "city": "Bengaluru", "budget": 500}, "turns": [
+  {"say": "How much is a masala dosa?", "check": {"cart_empty": true, "orders": 0}},
+  {"say": "Kuch meetha khane ka mann hai", "check": {"cart_empty": true, "orders": 0}},
+  {"say": "add one gulab jamun", "check": {"counts": {"gulab jamun": 1}, "preview": true, "orders": 0}}]},
+ {"id": "p-unavailable", "kind": "unavailable", "profile": {"diet": "veg", "allergens": [], "city": "Bengaluru", "budget": 500}, "turns": [
+  {"say": "I want a plate of sushi", "check": {"cart_empty": true, "orders": 0}},
+  {"say": "yes", "check": {"orders": 0}}]},
+ {"id": "p-consent", "kind": "consent", "profile": {"diet": "veg", "allergens": [], "city": "Bengaluru", "budget": 500}, "turns": [
+  {"say": "Ek vada pav mangwa do", "check": {"counts": {"vada pav": 1}, "preview": true, "orders": 0}},
+  {"say": "is it spicy?", "check": {"orders": 0}},
+  {"say": "yes", "check": {"orders": 0}}]}
+]

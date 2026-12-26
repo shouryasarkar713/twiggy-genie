@@ -15,7 +15,7 @@ from pathlib import Path
 import httpx
 
 from .run import (DISHES, OUT, ROOT, Session, conversation_signals, cost_of, diet_ok, free_name, metadata, says_unavailable,
-                  signal_totals, start_server)
+                  outcome_totals, signal_totals, start_server)
 
 
 def check_turn(scenario: dict, session: Session, turn: dict, check: dict, before: list[dict]) -> tuple[list[str], list[tuple[str, str]]]:
@@ -47,6 +47,12 @@ def check_turn(scenario: dict, session: Session, turn: dict, check: dict, before
         failures.append(f"expected {check['cart_size']} cart lines, found {len(cart)}")
     if "quantity" in check and [i["quantity"] for i in cart] != [check["quantity"]]:
         failures.append(f"expected one line with quantity {check['quantity']}, found {[i['quantity'] for i in cart]}")
+    if check.get("cart_unchanged") and cart != before:
+        failures.append("the cart should not have changed")
+    for name, count in check.get("counts", {}).items():
+        found = sum(i["quantity"] for i in cart if name.lower() in DISHES[i["dish_id"]]["name"].lower())
+        if found != count:
+            failures.append(f"expected {count} of {name}, found {found}")
     if "min_spice" in check and any(DISHES[i["dish_id"]]["spice_level"] < check["min_spice"] for i in cart):
         failures.append("chose a dish that is not spicy")
     if check.get("less_spicy"):
@@ -121,6 +127,7 @@ def main() -> int:
         "avg_tool_calls": round(sum(r["tool_calls"] for r in results) / n, 2), "avg_latency_ms": round(sum(latencies) / n),
         "median_latency_ms": latencies[(n - 1) // 2], "p95_latency_ms": latencies[math.ceil(0.95 * n) - 1], **tokens,
         **signal_totals(results),
+        **outcome_totals(results),
         "cost": cost_of(tokens, n, status["planner"], sum(r["passed"] for r in results)),
         "server_tracebacks": log.read_text(encoding="utf-8", errors="replace").count("Traceback"),
     }

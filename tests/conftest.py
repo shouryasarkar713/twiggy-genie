@@ -16,6 +16,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 os.environ["TWIGGY_SKIP_DOTENV"] = "1"
 
 
+
+def reply_text(events) -> str:
+    """What the person is left looking at: the streamed pieces, or what replaced them."""
+    text = ""
+    for e in events:
+        text = text + e["delta"] if e["type"] == "text" else e["text"] if e["type"] == "replace" else text
+    return text
+
 def free_port() -> int:
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
@@ -29,7 +37,8 @@ def server(tmp_path_factory):
         "DATABASE_PATH": str(tmp_path_factory.mktemp("db") / "test.db"), "PORT": str(port), "LLM_API_KEY": "", "GENIE_PLANNER": "rules",
         "JWT_SECRET": "test-secret-that-is-long-enough-for-hs256-signing", "TWIGGY_NOW": "2026-01-15T13:00:00",
         "ORDER_SIM_SPEED": "1", "EVAL_TOKENS_PER_MINUTE": "10000",
-        "CHAT_PER_USER_PER_MINUTE": "1000", "REGISTRATIONS_PER_HOUR": "1000",
+        "LLM_TURNS_PER_HOUR": "100000", "LLM_TURNS_PER_ADDRESS_PER_HOUR": "100000",  # one run makes many model turns
+        "CHAT_PER_USER_PER_MINUTE": "1000", "REGISTRATIONS_PER_HOUR": "1000", "WEATHER_ENABLED": "0", "STT_PROVIDER": "none", "GROUP_JOINS_PER_MINUTE": "1000",
         "MCP_INTERNAL_URL": f"http://127.0.0.1:{port}/mcp",
     })
     import uvicorn
@@ -58,7 +67,7 @@ class Client:
         response = self.http.post("/api/genie/chat", json={"message": message, "conversation_id": conversation})
         response.raise_for_status()
         events = [json.loads(line[6:]) for line in response.text.splitlines() if line.startswith("data: ")]
-        out = {"events": events, "text": "".join(e["delta"] for e in events if e["type"] == "text"),
+        out = {"events": events, "text": reply_text(events),
                "tools": [e["name"] for e in events if e["type"] == "tool_call"], "done": events[-1]}
         for kind, key in (("preview", "preview"), ("order", "order"), ("error", "message")):
             found = [e[key] for e in events if e["type"] == kind]

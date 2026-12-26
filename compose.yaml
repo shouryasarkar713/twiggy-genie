@@ -11,8 +11,11 @@ services:
       LLM_MODEL: ${LLM_MODEL:-}
       NVIDIA_API_KEY: ${NVIDIA_API_KEY:-}
       LLM_BASE_URL: ${LLM_BASE_URL:-}
+      NVIDIA_BASE_URL: ${NVIDIA_BASE_URL:-}
       LLM_API_KEY: ${LLM_API_KEY:-}
       MCP_ALLOWED_HOSTS: ${MCP_ALLOWED_HOSTS:-}
+      WEATHER_ENABLED: ${WEATHER_ENABLED:-1}
+      STT_PROVIDER: ${STT_PROVIDER:-auto}
     volumes: ["twiggy-data:/srv/var"]
     restart: unless-stopped
 volumes:

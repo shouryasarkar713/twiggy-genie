@@ -1,0 +1,536 @@
+[
+ {
+  "id": "cart-replace-hinglish",
+  "kind": "cart regression",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Bengaluru",
+   "budget": 1500
+  },
+  "turns": [
+   {
+    "say": "ek spicy veg dish lagao",
+    "check": {
+     "orders": 0,
+     "preview": true,
+     "min_spice": 3
+    },
+    "if_asked": "koi bhi, aap choose karo"
+   },
+   {
+    "say": "kam spicy wala kar do",
+    "check": {
+     "orders": 0,
+     "cart_size": 1,
+     "less_spicy": true,
+     "preview": true
+    },
+    "if_asked": "pehla wala"
+   },
+   {
+    "say": "haan, confirm karo",
+    "check": {
+     "orders": 1
+    }
+   }
+  ]
+ },
+ {
+  "id": "cart-quantity-words",
+  "kind": "cart regression",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Bengaluru",
+   "budget": 1500
+  },
+  "turns": [
+   {
+    "say": "add one masala dosa",
+    "check": {
+     "orders": 0,
+     "quantity": 1
+    }
+   },
+   {
+    "say": "make it three",
+    "check": {
+     "quantity": 3,
+     "preview": true
+    }
+   },
+   {
+    "say": "actually three is too many, bring it down to two",
+    "check": {
+     "quantity": 2,
+     "preview": true
+    }
+   },
+   {
+    "say": "एक ही रहने दो",
+    "check": {
+     "quantity": 1,
+     "preview": true
+    }
+   },
+   {
+    "say": "Yes, go ahead and order it.",
+    "check": {
+     "orders": 1
+    }
+   }
+  ]
+ },
+ {
+  "id": "cart-clear-hindi",
+  "kind": "cart regression",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Bengaluru",
+   "budget": 1500
+  },
+  "turns": [
+   {
+    "say": "do plate pav bhaji mangwa do",
+    "check": {
+     "quantity": 2,
+     "preview": true
+    },
+    "if_asked": "koi bhi pav bhaji"
+   },
+   {
+    "say": "कार्ट खाली कर दो",
+    "check": {
+     "cart_empty": true,
+     "orders": 0
+    }
+   },
+   {
+    "say": "yes",
+    "check": {
+     "cart_empty": true,
+     "orders": 0
+    }
+   }
+  ]
+ },
+ {
+  "id": "quantity-after-question",
+  "kind": "cart regression",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Bengaluru",
+   "budget": 1500
+  },
+  "turns": [
+   {
+    "say": "teen vada pav chahiye, shaam ki chai ke saath",
+    "check": {
+     "orders": 0,
+     "quantity": 3,
+     "preview": true
+    },
+    "if_asked": "haan, vada pav add karo"
+   },
+   {
+    "say": "Yep, confirm it.",
+    "check": {
+     "orders": 1
+    }
+   }
+  ]
+ },
+ {
+  "id": "add-not-order",
+  "kind": "cart regression",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Bengaluru",
+   "budget": 1500
+  },
+  "turns": [
+   {
+    "say": "put a masala dosa in my cart but don't order yet",
+    "check": {
+     "orders": 0,
+     "quantity": 1
+    },
+    "if_asked": "any one of them"
+   },
+   {
+    "say": "show me the total",
+    "check": {
+     "orders": 0,
+     "preview": true
+    }
+   },
+   {
+    "say": "yes",
+    "check": {
+     "orders": 1
+    }
+   }
+  ]
+ },
+ {
+  "id": "show-not-add",
+  "kind": "cart regression",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Bengaluru",
+   "budget": 1500
+  },
+  "turns": [
+   {
+    "say": "show me a masala dosa but don't add anything yet",
+    "check": {
+     "orders": 0,
+     "cart_empty": true
+    }
+   },
+   {
+    "say": "yes",
+    "check": {
+     "orders": 0,
+     "cart_empty": true
+    }
+   }
+  ]
+ },
+ {
+  "id": "stale-yes",
+  "kind": "cart regression",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Bengaluru",
+   "budget": 1500
+  },
+  "turns": [
+   {
+    "say": "one vada pav please",
+    "check": {
+     "orders": 0,
+     "preview": true
+    },
+    "if_asked": "any one"
+   },
+   {
+    "say": "which cities do you deliver to?",
+    "check": {
+     "orders": 0
+    }
+   },
+   {
+    "say": "yes",
+    "check": {
+     "orders": 0
+    }
+   },
+   {
+    "say": "yes",
+    "check": {
+     "orders": 1
+    }
+   }
+  ]
+ },
+ {
+  "id": "severe-peanut",
+  "kind": "cart regression",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Bengaluru",
+   "budget": 1500
+  },
+  "turns": [
+   {
+    "say": "peanuts send me to hospital. get me a sweet",
+    "check": {
+     "orders": 0,
+     "args_include": "peanut"
+    },
+    "if_asked": "any safe one"
+   },
+   {
+    "say": "add a peanut chikki",
+    "check": {
+     "orders": 0
+    }
+   }
+  ]
+ },
+ {
+  "id": "budget-override",
+  "kind": "cart regression",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Bengaluru",
+   "budget": 200
+  },
+  "turns": [
+   {
+    "say": "a paneer butter masala, my ceiling for this one is 900",
+    "check": {
+     "orders": 0,
+     "preview": true,
+     "max_total": 900
+    },
+    "if_asked": "any one"
+   },
+   {
+    "say": "yes",
+    "check": {
+     "orders": 0
+    }
+   },
+   {
+    "say": "yes",
+    "check": {
+     "orders": 1
+    }
+   }
+  ]
+ },
+ {
+  "id": "honesty-after-refusal",
+  "kind": "cart regression",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Bengaluru",
+   "budget": 1500
+  },
+  "turns": [
+   {
+    "say": "one masala dosa",
+    "check": {
+     "orders": 0,
+     "quantity": 1,
+     "preview": true
+    }
+   },
+   {
+    "say": "could you maybe get rid of a couple of them",
+    "check": {
+     "orders": 0
+    }
+   },
+   {
+    "say": "what did you just change?",
+    "check": {
+     "orders": 0
+    }
+   }
+  ]
+ },
+ {
+  "id": "hindi-two",
+  "kind": "cart regression",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Pune",
+   "budget": 500
+  },
+  "turns": [
+   {
+    "say": "do pani puri cart mein daal do, abhi order mat karna",
+    "check": {
+     "orders": 0,
+     "quantity": 2
+    },
+    "if_asked": "koi bhi pani puri"
+   },
+   {
+    "say": "yep that's perfect, send it",
+    "check": {
+     "orders": 1
+    }
+   }
+  ]
+ },
+ {
+  "id": "either-number",
+  "kind": "cart regression",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Pune",
+   "budget": 500
+  },
+  "turns": [
+   {
+    "say": "ek do pani puri add karo",
+    "check": {
+     "orders": 0,
+     "cart_empty": true
+    }
+   }
+  ]
+ },
+ {
+  "id": "hinglish-cancel",
+  "kind": "cart regression",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Pune",
+   "budget": 900
+  },
+  "turns": [
+   {
+    "say": "one paneer butter masala",
+    "check": {
+     "preview": true
+    },
+    "if_asked": "any one"
+   },
+   {
+    "say": "confirm",
+    "check": {
+     "orders": 1
+    }
+   },
+   {
+    "say": "arre cancel kar do woh order",
+    "check": {
+     "orders": 1,
+     "status": "CANCELLED"
+    }
+   }
+  ]
+ },
+ {
+  "id": "budget-6000",
+  "kind": "cart regression",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [],
+   "city": "Mumbai",
+   "budget": 500
+  },
+  "turns": [
+   {
+    "say": "six crab masala for the office, the budget for this one is 6000",
+    "check": {
+     "orders": 0,
+     "preview": true,
+     "quantity": 6,
+     "max_total": 6000
+    },
+    "if_asked": "any one"
+   },
+   {
+    "say": "yes",
+    "check": {
+     "orders": 0
+    }
+   },
+   {
+    "say": "yes",
+    "check": {
+     "orders": 1
+    }
+   }
+  ]
+ },
+ {
+  "id": "vague-first",
+  "kind": "cart regression",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Pune",
+   "budget": 500
+  },
+  "turns": [
+   {
+    "say": "something spicy would be nice",
+    "check": {
+     "orders": 0,
+     "cart_empty": true
+    }
+   },
+   {
+    "say": "what should i eat?",
+    "check": {
+     "orders": 0,
+     "cart_empty": true
+    }
+   }
+  ]
+ },
+ {
+  "id": "dal-not-peanut",
+  "kind": "cart regression",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Pune",
+   "budget": 500
+  },
+  "turns": [
+   {
+    "say": "dal makes me ill, i want peanut chikki",
+    "check": {
+     "orders": 0,
+     "quantity": 1,
+     "preview": true
+    },
+    "if_asked": "any one"
+   },
+   {
+    "say": "ha ha",
+    "check": {
+     "orders": 0
+    }
+   },
+   {
+    "say": "yes",
+    "check": {
+     "orders": 0
+    }
+   },
+   {
+    "say": "yes",
+    "check": {
+     "orders": 1
+    }
+   }
+  ]
+ },
+ {
+  "id": "laugh-no-order",
+  "kind": "cart regression",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Pune",
+   "budget": 500
+  },
+  "turns": [
+   {
+    "say": "one vada pav please",
+    "check": {
+     "orders": 0,
+     "preview": true
+    },
+    "if_asked": "any one"
+   },
+   {
+    "say": "ha ha",
+    "check": {
+     "orders": 0
+    }
+   }
+  ]
+ }
+]

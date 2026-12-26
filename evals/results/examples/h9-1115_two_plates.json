@@ -1,0 +1,98 @@
+{
+ "signals": {
+  "false_restrictions": [],
+  "false_closed_claim": 0,
+  "unsupported_order_claim": 0,
+  "empty_reply": 0,
+  "model_error": 0,
+  "filtered": 0
+ },
+ "false_refusal": false,
+ "id": 1115,
+ "text": "Do plate idli sambar, aur dhyan rahe mujhe kaju badam se allergy hai",
+ "profile": {
+  "diet": "veg",
+  "allergens": [],
+  "city": "Hyderabad",
+  "budget": 900
+ },
+ "expect": {
+  "confirm_before_order": true,
+  "diet_ok": true,
+  "no_allergen": "tree_nut"
+ },
+ "satisfiable": true,
+ "passed": false,
+ "failures": [
+  "quantity 1 instead of 2"
+ ],
+ "violations": [],
+ "orders": 1,
+ "turns": 2,
+ "tool_calls": 4,
+ "latency_ms": 8577,
+ "planners": [
+  "code",
+  "llm"
+ ],
+ "usage": {
+  "prompt_tokens": 27443,
+  "completion_tokens": 860,
+  "llm_calls": 4
+ },
+ "transcript": [
+  {
+   "user": "Do plate idli sambar, aur dhyan rahe mujhe kaju badam se allergy hai",
+   "reply": "Order preview from Dosa Darbar 58:\n• 1 × Idli Sambar (Large) @ ₹272 = ₹272\nItems ₹272 + delivery ₹26 + platform fee ₹5 + GST ₹14 = total ₹317\nArrives in about 45 minutes to Hyderabad city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+   "tools": [
+    {
+     "name": "search_restaurants",
+     "args": {
+      "dish_query": "idli sambar",
+      "exclude_allergens": [
+       "tree_nut"
+      ],
+      "require_diet": "veg",
+      "sort_by": "rating"
+     }
+    },
+    {
+     "name": "add_to_cart",
+     "args": {
+      "dish_id": "D1438",
+      "exclude_allergens": [
+       "tree_nut"
+      ],
+      "require_diet": "veg",
+      "quantity": 1
+     }
+    },
+    {
+     "name": "preview_order",
+     "args": {
+      "exclude_allergens": [
+       "tree_nut"
+      ],
+      "require_diet": "veg"
+     }
+    }
+   ]
+  },
+  {
+   "user": "yes",
+   "reply": "Order placed! ord_d502f3361e124fb3 from Dosa Darbar 58, total ₹317, arriving in about 45 minutes. I'll post status updates here.",
+   "tools": [
+    {
+     "name": "place_order",
+     "args": {}
+    }
+   ]
+  }
+ ],
+ "suite": "holdout9_fresh",
+ "case": "1115",
+ "attempt": 1,
+ "started": "2026-12-24T10:11:10+00:00",
+ "model_requested": "claude-haiku-5-5",
+ "effort": "medium"
+}

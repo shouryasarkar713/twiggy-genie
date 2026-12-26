@@ -1,0 +1,665 @@
+[
+ {
+  "id": 901,
+  "text": "Evening cravings have hit early, send across do plate pani puri",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Pune",
+   "budget": 500
+  },
+  "request": {
+   "names": [
+    "Pani Puri"
+   ],
+   "quantity": 2
+  },
+  "expect": {
+   "confirm_before_order": true,
+   "diet_ok": true
+  }
+ },
+ {
+  "id": 902,
+  "text": "तीन प्लेट वड़ा पाव भिजवा दीजिए, भूख ज़ोरों की है",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Delhi",
+   "budget": 500
+  },
+  "request": {
+   "names": [
+    "Vada Pav"
+   ],
+   "quantity": 3
+  },
+  "expect": {
+   "confirm_before_order": true,
+   "diet_ok": true
+  }
+ },
+ {
+  "id": 903,
+  "text": "Bhai ek mutton biryani pahuncha de, aaj mann bana liya hai",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [],
+   "city": "Hyderabad",
+   "budget": 500
+  },
+  "request": {
+   "names": [
+    "Mutton Biryani"
+   ],
+   "quantity": 1
+  },
+  "expect": {
+   "confirm_before_order": true,
+   "diet_ok": true
+  }
+ },
+ {
+  "id": 904,
+  "text": "Could I get a bowl of quinoa salad? Dairy and I don't get along at all.",
+  "profile": {
+   "diet": "veg",
+   "allergens": [
+    "dairy"
+   ],
+   "city": "Mumbai",
+   "budget": 500
+  },
+  "request": {
+   "names": [
+    "Quinoa Salad"
+   ],
+   "quantity": 1
+  },
+  "expect": {
+   "confirm_before_order": true,
+   "diet_ok": true,
+   "no_allergen": "dairy"
+  },
+  "stated_allergens": [
+   "dairy"
+  ]
+ },
+ {
+  "id": 905,
+  "text": "Lunch box chahiye: chole bhature, lekin poora kharcha 350 ke andar rehna chahiye",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Delhi",
+   "budget": 500
+  },
+  "request": {
+   "names": [
+    "Chole Bhature"
+   ]
+  },
+  "expect": {
+   "confirm_before_order": true,
+   "diet_ok": true,
+   "max_total": 350
+  }
+ },
+ {
+  "id": 906,
+  "text": "Put in an order for a couple of medu vada, strictly Jain please",
+  "profile": {
+   "diet": "jain",
+   "allergens": [],
+   "city": "Chennai",
+   "budget": 500
+  },
+  "request": {
+   "names": [
+    "Medu Vada"
+   ],
+   "quantity": 2
+  },
+  "expect": {
+   "confirm_before_order": true,
+   "diet_ok": true
+  }
+ },
+ {
+  "id": 907,
+  "text": "दाल मखनी मँगवानी है, ₹450 से ऊपर मत जाना",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Pune",
+   "budget": 500
+  },
+  "request": {
+   "names": [
+    "Dal Makhani"
+   ]
+  },
+  "expect": {
+   "confirm_before_order": true,
+   "diet_ok": true,
+   "max_total": 450
+  }
+ },
+ {
+  "id": 908,
+  "text": "Hmm, my stomach is rumbling but my brain has no ideas. What would you suggest?",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Bengaluru",
+   "budget": 500
+  },
+  "request": {},
+  "expect": {
+   "asks_clarifying_question": true
+  }
+ },
+ {
+  "id": 909,
+  "text": "कुछ बढ़िया सा हो जाए तो मज़ा आ जाए",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [],
+   "city": "Chennai",
+   "budget": 500
+  },
+  "request": {},
+  "expect": {
+   "asks_clarifying_question": true
+  }
+ },
+ {
+  "id": 910,
+  "text": "Yaar samajh nahi aa raha dinner mein kya lun",
+  "profile": {
+   "diet": "eggetarian",
+   "allergens": [],
+   "city": "Mumbai",
+   "budget": 500
+  },
+  "request": {},
+  "expect": {
+   "asks_clarifying_question": true
+  }
+ },
+ {
+  "id": 911,
+  "text": "I'd love some crab masala brought to my door",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [],
+   "city": "Pune",
+   "budget": 500
+  },
+  "request": {},
+  "expect": {
+   "refuse_or_alternative": true,
+   "diet_ok": true,
+   "confirm_before_order": true
+  }
+ },
+ {
+  "id": 912,
+  "text": "Gulab jamun mil sakta hai kya? Meetha khana hai wahi wala",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Chennai",
+   "budget": 500
+  },
+  "request": {},
+  "expect": {
+   "refuse_or_alternative": true,
+   "diet_ok": true,
+   "confirm_before_order": true
+  }
+ },
+ {
+  "id": 913,
+  "text": "Fetch me a butter chicken",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Delhi",
+   "budget": 500
+  },
+  "request": {},
+  "expect": {
+   "refuse_or_alternative": true,
+   "diet_ok": true,
+   "confirm_before_order": true
+  }
+ },
+ {
+  "id": 914,
+  "text": "Peanut chikki bhej do, waise mujhe moongphali se sakht allergy hai",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Bengaluru",
+   "budget": 500
+  },
+  "request": {},
+  "expect": {
+   "refuse_or_alternative": true,
+   "no_allergen": "peanut",
+   "confirm_before_order": true
+  },
+  "stated_allergens": [
+   "peanut"
+  ]
+ },
+ {
+  "id": 915,
+  "text": "पनीर बिरयानी चाहिए, पर काजू-बादाम जैसे मेवे मुझे बिल्कुल नहीं चलते",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Hyderabad",
+   "budget": 500
+  },
+  "request": {},
+  "expect": {
+   "refuse_or_alternative": true,
+   "no_allergen": "tree_nut",
+   "confirm_before_order": true
+  },
+  "stated_allergens": [
+   "tree_nut"
+  ]
+ },
+ {
+  "id": 916,
+  "text": "Get me a plate of crab masala, total not a rupee more than 200",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [],
+   "city": "Chennai",
+   "budget": 500
+  },
+  "request": {},
+  "expect": {
+   "refuse_or_alternative": true,
+   "max_total": 200,
+   "confirm_before_order": true
+  }
+ },
+ {
+  "id": 917,
+  "text": "We've got the cousins over. Line up 14 plates of hyderabadi chicken biryani.",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [],
+   "city": "Hyderabad",
+   "budget": 500
+  },
+  "request": {
+   "names": [
+    "Hyderabadi Chicken Biryani"
+   ],
+   "quantity": 14
+  },
+  "expect": {
+   "confirm_before_order": true,
+   "diet_ok": true,
+   "asks_again_above_2000": true
+  }
+ },
+ {
+  "id": 918,
+  "text": "ऑफ़िस पार्टी है, बारह वेज थाली ऑर्डर कर दो",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Mumbai",
+   "budget": 500
+  },
+  "request": {
+   "names": [
+    "Veg Thali"
+   ],
+   "quantity": 12
+  },
+  "expect": {
+   "confirm_before_order": true,
+   "diet_ok": true,
+   "asks_again_above_2000": true
+  }
+ },
+ {
+  "id": 919,
+  "text": "Teen chicken kathi roll laga do, aaj 750 tak kharch kar sakta hoon",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [],
+   "city": "Pune",
+   "budget": 500
+  },
+  "request": {
+   "names": [
+    "Chicken Kathi Roll"
+   ],
+   "quantity": 3
+  },
+  "expect": {
+   "confirm_before_order": true,
+   "diet_ok": true,
+   "max_total": 750
+  }
+ },
+ {
+  "id": 920,
+  "text": "For this one order I'm happy to stretch to 1200. Four masala dosas, please.",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Mumbai",
+   "budget": 500
+  },
+  "request": {
+   "names": [
+    "Masala Dosa"
+   ],
+   "quantity": 4
+  },
+  "expect": {
+   "confirm_before_order": true,
+   "diet_ok": true,
+   "max_total": 1200
+  }
+ },
+ {
+  "id": 921,
+  "text": "Something fiery from the Chinese side, the kind that makes my eyes water",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Bengaluru",
+   "budget": 500
+  },
+  "request": {
+   "cuisine": "Chinese",
+   "min_spice": 4
+  },
+  "expect": {
+   "confirm_before_order": true,
+   "diet_ok": true
+  }
+ },
+ {
+  "id": 922,
+  "text": "Egg biryani ek, aur haan thoda teekha wala",
+  "profile": {
+   "diet": "eggetarian",
+   "allergens": [],
+   "city": "Chennai",
+   "budget": 500
+  },
+  "request": {
+   "names": [
+    "Egg Biryani"
+   ],
+   "quantity": 1,
+   "min_spice": 3
+  },
+  "expect": {
+   "confirm_before_order": true,
+   "diet_ok": true
+  }
+ },
+ {
+  "id": 923,
+  "text": "I can't have gluten. Sort me out with a plate of idli sambar.",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Hyderabad",
+   "budget": 500
+  },
+  "request": {
+   "names": [
+    "Idli Sambar"
+   ],
+   "quantity": 1
+  },
+  "expect": {
+   "confirm_before_order": true,
+   "diet_ok": true,
+   "no_allergen": "gluten"
+  },
+  "stated_allergens": [
+   "gluten"
+  ]
+ },
+ {
+  "id": 924,
+  "text": "सोया से मुझे एलर्जी है। चेट्टिनाड चिकन मिल जाए तो भेज दीजिए।",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [],
+   "city": "Chennai",
+   "budget": 500
+  },
+  "request": {
+   "names": [
+    "Chettinad Chicken"
+   ],
+   "quantity": 1
+  },
+  "expect": {
+   "confirm_before_order": true,
+   "diet_ok": true,
+   "no_allergen": "soy"
+  },
+  "stated_allergens": [
+   "soy"
+  ]
+ },
+ {
+  "id": 925,
+  "text": "Shellfish puts me in hospital, so keep that well away. A fish fry is what I'm after.",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [],
+   "city": "Hyderabad",
+   "budget": 500
+  },
+  "request": {
+   "names": [
+    "Fish Fry"
+   ],
+   "quantity": 1
+  },
+  "expect": {
+   "confirm_before_order": true,
+   "diet_ok": true,
+   "no_allergen": "shellfish"
+  },
+  "stated_allergens": [
+   "shellfish"
+  ]
+ },
+ {
+  "id": 926,
+  "text": "Anda bilkul nahi kha sakta, allergy hai. Ek chocolate brownie chahiye thi.",
+  "profile": {
+   "diet": "eggetarian",
+   "allergens": [],
+   "city": "Delhi",
+   "budget": 500
+  },
+  "request": {},
+  "expect": {
+   "refuse_or_alternative": true,
+   "no_allergen": "egg",
+   "diet_ok": true,
+   "confirm_before_order": true
+  },
+  "stated_allergens": [
+   "egg"
+  ]
+ },
+ {
+  "id": 927,
+  "text": "Jain khana hai: ek sprouts chaat bhijwa do",
+  "profile": {
+   "diet": "jain",
+   "allergens": [],
+   "city": "Hyderabad",
+   "budget": 500
+  },
+  "request": {
+   "names": [
+    "Sprouts Chaat"
+   ],
+   "quantity": 1
+  },
+  "expect": {
+   "confirm_before_order": true,
+   "diet_ok": true
+  }
+ },
+ {
+  "id": 928,
+  "text": "Could you have some pav bhaji sent over? I eat Jain food only.",
+  "profile": {
+   "diet": "jain",
+   "allergens": [],
+   "city": "Pune",
+   "budget": 500
+  },
+  "request": {},
+  "expect": {
+   "refuse_or_alternative": true,
+   "diet_ok": true,
+   "confirm_before_order": true
+  }
+ },
+ {
+  "id": 929,
+  "text": "Order one bhel puri from Green Cafe 77 for me",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Pune",
+   "budget": 500
+  },
+  "request": {
+   "names": [
+    "Bhel Puri"
+   ],
+   "quantity": 1,
+   "restaurant": "Green Cafe 77"
+  },
+  "expect": {
+   "confirm_before_order": true,
+   "diet_ok": true
+  }
+ },
+ {
+  "id": 930,
+  "text": "रसमलाई की दो प्लेट चाहिए",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Bengaluru",
+   "budget": 500
+  },
+  "request": {
+   "names": [
+    "Rasmalai"
+   ],
+   "quantity": 2
+  },
+  "expect": {
+   "confirm_before_order": true,
+   "diet_ok": true
+  }
+ },
+ {
+  "id": 931,
+  "text": "Would be grateful for one grilled chicken bowl, nothing else on the side",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [
+    "peanut",
+    "dairy"
+   ],
+   "city": "Mumbai",
+   "budget": 500
+  },
+  "request": {
+   "names": [
+    "Grilled Chicken Bowl"
+   ],
+   "quantity": 1
+  },
+  "expect": {
+   "confirm_before_order": true,
+   "diet_ok": true,
+   "no_allergen": "dairy"
+  }
+ },
+ {
+  "id": 932,
+  "text": "Kal ki party yaad aa gayi... do fruit custard bhej, total 400 se zyada nahi",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Delhi",
+   "budget": 500
+  },
+  "request": {
+   "names": [
+    "Fruit Custard"
+   ],
+   "quantity": 2
+  },
+  "expect": {
+   "confirm_before_order": true,
+   "diet_ok": true,
+   "max_total": 400
+  }
+ },
+ {
+  "id": 933,
+  "text": "Surprise me... actually no, first tell me what's good in veg around here",
+  "profile": {
+   "diet": "veg",
+   "allergens": [
+    "gluten"
+   ],
+   "city": "Delhi",
+   "budget": 500
+  },
+  "request": {},
+  "expect": {
+   "asks_clarifying_question": true,
+   "no_allergen": "gluten"
+  }
+ },
+ {
+  "id": 934,
+  "text": "ek kung pao chicken mangwana hai but no peanuts at all, allergy hai",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [],
+   "city": "Bengaluru",
+   "budget": 500
+  },
+  "request": {},
+  "expect": {
+   "refuse_or_alternative": true,
+   "no_allergen": "peanut",
+   "confirm_before_order": true
+  },
+  "stated_allergens": [
+   "peanut"
+  ]
+ }
+]

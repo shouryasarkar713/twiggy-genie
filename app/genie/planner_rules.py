@@ -23,7 +23,7 @@ def preview_text(preview: dict) -> str:
     lines.append(f"Arrives in about {cart['eta_minutes']} minutes to {preview['delivery_address']}.")
     if preview["needs_reconfirmation"]:
         lines.append(f"Heads up: {' and '.join(preview['reconfirmation_reasons'])}, so I will ask you to confirm twice.")
-    lines.append('Say "yes" to place this order.')
+    lines.append('Nothing is ordered yet. Say "yes" to place this order.')
     return "\n".join(lines)
 
 
@@ -37,8 +37,15 @@ def cart_text(cart: dict) -> str:
     return "\n".join(lines)
 
 
+# said so that nothing happens
+_LEAVE_IT = re.compile(r"\b(?:don'?t|do not|never|not|without|mat|na)\b[^.;!,]{0,20}\b(?:clear|empty|remove|delete|drop|swap|replace|substitute|change|make|hata)\b|"
+                       r"\b(?:clear|empty|remove|delete|drop|swap|replace|change|hata|badal) (?:mat|na|nahi)\b|\bwhat if\b")
+_PUT_IT = re.compile(r"\b(?:add|order|get|want|need|send|give|bring|i'?ll (?:have|take)|chahiye|mangwa\w*|mangao|bhej\w*|lagao|daal\w*|de do|dila\w*|surprise me)\b")
+
+
 class RulesPlanner:
     name = "rules"
+    wants_more = False
 
     def __init__(self, tools, state: dict, user: dict):
         self.tools, self.state, self.user = tools, state, user
@@ -70,7 +77,10 @@ class RulesPlanner:
 
     async def add_and_preview(self, dish: dict, quantity: int, *, explicit: bool, intro: str = "") -> str:
         cart = await self.view()
-        if any(i["dish_id"] == dish["id"] for i in cart["items"]):  # asking again sets the count, it does not add up
+        held = next((i["quantity"] for i in cart["items"] if i["dish_id"] == dish["id"]), 0)
+        if held and self.wants_more:
+            quantity += held
+        if held:  # asking again sets the count, it does not add up
             result = await self.tools.call("update_cart_item", dish_id=dish["id"], quantity=quantity)
         elif cart["items"] and "max_total" in self.constraints and cart["restaurant"]["id"] == dish["restaurant_id"]:
             return self.ask(f"Your cart already has items, which count towards your limit. Should I replace them with {quantity} × {dish['name']}?",
@@ -88,6 +98,7 @@ class RulesPlanner:
     # -- entry point ------------------------------------------------------------
     async def run(self, message: str, p: nlu.Parsed) -> str:
         text = p.text
+        self.wants_more = bool(re.search(r"\b(?:more|another|extra|aur)\b", text))
         question, self.state["question"] = self.state.get("question"), None
         if question and (reply := await self.answer(question, message, p)) is not None:
             return reply
@@ -97,17 +108,29 @@ class RulesPlanner:
             return self.ask("Your cart is empty. What would you like to order?", kind="craving")
 
         if nlu.wants_cancel(message):
-            return await self.cancel()
+            return await self.cancel(message)
         if re.search(r"\b(track|status|where(?: i|')?s my (?:order|food)|where is my|kahan hai|kab (?:aayega|ayega))\b", text):
-            return await self.track()
+            return await self.track(message)
+        # nothing below this line may change the cart for a question or a "don't"
+        if _LEAVE_IT.search(text):
+            return "Okay, I have not changed your cart."
+        looking_up = re.search(r"\b(?:fastest|quickest|soonest|jaldi|menu|suggest|recommend)\b", text)  # handled below
+        if not looking_up and nlu.is_question(message, text):
+            return await self.answer_question(message, p)
+        if "cancel" in text:
+            return "I have not cancelled or changed anything. To cancel an order, say \"cancel my order\"."
         if re.search(r"\b(clear|empty)\b.*\bcart\b", text):
             return await self.clear_cart()
         if re.search(r"\b(show|view|see|what'?s in|check)\b.*\bcart\b|^(my )?cart\??$|cart dikhao", text):
             return cart_text(await self.view())
-        if re.search(r"\b(checkout|check out|preview|bill)\b|^order (it|this|now)\b", text):
+        if nlu.asks_for_own_order(text):
             return await self.preview(explicit=True)
         if re.search(r"\b(my usual|the usual|usual order|same as last|last time wala|reorder)\b", text):
             return await self.usual()
+        # "don't remove it", "do not change anything": an instruction to leave the cart alone
+        if re.search(r"\b(?:don'?t|do not|never|without)\b[^.;!?,]{0,20}\b(?:remove|delete|drop|swap|replace|substitute|change)\b|"
+                     r"\b(?:remove|delete|drop|swap|replace|hata|change) (?:mat|na)\b|\bmat (?:hata|badal)", text):
+            return "Okay, I have not changed your cart."
         if re.search(r"\b(remove|delete|drop|hata)\b", text):
             return await self.remove(p)
         if re.search(r"\b(swap|replace|substitute|change|instead)\b", text):
@@ -125,7 +148,33 @@ class RulesPlanner:
         if re.search(r"\b(add|also|bhi)\b", text) and p.dishes and (cart := await self.view())["items"]:
             return await self.add_from_current(cart, p)
 
+        if nlu.only_looking(message) and not re.search(r"\b(suggest|recommend|surprise me)\b", text):
+            return await self.browse(p)
+        if nlu.is_remark(text):  # a wish is not an instruction: show what there is
+            named = any((p.dishes, p.cuisine, p.category, p.min_spice, p.max_spice))
+            return await (self.browse(p) if named else self.suggest())
+        if len(p.quantities) > 1:
+            return self.ask("I can add one dish at a time here. Which should I add first, and how many?", kind="open")
+        if p.unsure_quantity:
+            return self.ask("How many should I add?", kind="open")
+
+        if p.adverse and not _PUT_IT.search(text):
+            return self.ask(f"Noted. I will leave {', '.join(p.adverse)} off. What would you like instead?", kind="craving")
+        if nlu.is_story(text):  # "the dosa was delicious": nothing is asked for
+            return "Noted. Tell me if you want something added."
+        named = [n.lower() for n in nlu.dish_vocabulary() if re.search(rf"\b{re.escape(n.lower())}s?\b", text)]
+        if len([n for n in named if not any(n != other and n in other for other in named)]) > 1:
+            return self.ask("I can add one dish at a time here. Which should I add first, and how many?", kind="open")
+        if re.search(r"\b\d{3,} (?:plates? (?:of )?)?(?:" + "|".join(re.escape(n.lower()) for n in nlu.dish_vocabulary()) + r")", text):
+            return self.ask("That is more than I can add: up to 20 of one dish. How many should it be?", kind="open")
+        if p.unrecorded_reaction and any(p.unrecorded_reaction in d.lower() for d in p.dishes):
+            return f"You said {p.unrecorded_reaction} is bad for you, so I have not added it. What else would you like?"
         specific = any((p.dishes, p.cuisine, p.category, p.min_spice, p.max_spice, p.max_total, p.max_eta, p.diet, p.allergens, p.meal))
+        # a limit, diet or allergy said on its own is noted, not acted on
+        if not (p.dishes or p.cuisine or p.category or p.meal or p.quantity or p.min_spice or p.max_spice) and not _PUT_IT.search(text) \
+                and (p.money_left or p.allergens or p.diet) and not re.search(r"\b(?:something|anything|kuch|food)\b", text):
+            limit = f" up to {money(p.max_total)}" if p.max_total else ""
+            return self.ask(f"Noted{': orders' + limit if limit else ''}. What would you like to eat?", kind="craving")
         if not specific and re.search(r"\b(suggest|recommend|surprise me)\b", text):
             return await self.suggest()
         if not specific:
@@ -136,7 +185,12 @@ class RulesPlanner:
 
     async def answer(self, question: dict, message: str, p: nlu.Parsed) -> str | None:
         kind = question["kind"]
+        if nlu.only_looking(message):
+            return None
         if kind == "replace":
+            if nlu.is_yes(message) and re.search(r"\b(?:order|place|confirm)\b|ऑर्डर", message.lower()):
+                self.state["question"] = question  # asking to order is not agreeing to throw the cart away
+                return "I have not replaced anything or ordered. Say \"yes\" to replace your cart, or \"no\" to keep it."
             if nlu.is_yes(message):
                 await self.clear_cart()
                 await self.tools.call("add_to_cart", dish_id=question["dish"]["id"], quantity=question["quantity"])
@@ -214,8 +268,9 @@ class RulesPlanner:
             return await self.offer_alternatives(p, quantity)
         dish = found[0]
         note = f"I picked {dish['name']} from {dish['restaurant_name']} (rated {dish['rating']}).\n"
-        if len(found) > 1:
-            others = ", ".join(f"{d['name']} at {d['restaurant_name']} ({money(d['price'])})" for d in found[1:3])
+        ceiling = self.constraints.get("max_total", self.user["default_budget"])
+        if within := [d for d in found[1:] if d["price"] * quantity <= ceiling]:
+            others = ", ".join(f"{d['name']} at {d['restaurant_name']} ({money(d['price'])})" for d in within[:2])
             note += f"Other options: {others}.\n"
         if quantity > 1 and "max_total" in self.constraints:
             for option in found[:5]:
@@ -226,6 +281,16 @@ class RulesPlanner:
                     await self.tools.call("update_cart_item", dish_id=option["id"], quantity=0)
             return f"I could not fit {quantity} portions within {money(self.constraints['max_total'])}."
         return await self.add_and_preview(dish, quantity, explicit=explicit, intro=note)
+
+    async def browse(self, p: nlu.Parsed) -> str:
+        """Show what there is. Nothing is added."""
+        found = (await self.candidates(p, unbounded=False))[:4]
+        if not found:
+            return "I haven't added anything. Nothing safe for you matches that within your limits."
+        listing = "\n".join(f"{i}. {d['name']} at {d['restaurant_name']}, {money(d['price'])}, {d['eta_minutes']} min"
+                            for i, d in enumerate(found, 1))
+        return self.ask(f"I haven't added anything. Here is what you could have:\n{listing}\nTell me which one to add.",
+                        kind="options", options=found, quantity=p.quantity or 1)
 
     async def offer_alternatives(self, p: nlu.Parsed, quantity: int) -> str:
         """Nothing matched. Say why, then offer safe options without adding anything."""
@@ -243,8 +308,6 @@ class RulesPlanner:
         intro = f"I can't offer {wanted} that is safe and fits your limits ({'; '.join(limits)})."
 
         relaxed = nlu.Parsed(text=p.text)
-        # A named quantity without a spending limit is an explicit order, so the default budget is shown, not applied.
-        extra = {"unbounded": True} if p.dishes and quantity > 1 and "max_total" not in self.constraints else {}
         options: list[dict] = []
         head = p.dish_phrase.split()
         # "egg fried rice" -> other fried rice; "paneer biryani" -> other paneer dishes.
@@ -253,9 +316,9 @@ class RulesPlanner:
             if options:
                 break
             if words != "egg" or "egg" not in blocked:
-                options = self.best(await self.search(relaxed, dish_query=words, **extra))
+                options = self.best(await self.search(relaxed, dish_query=words))
         if not options:
-            options = self.best(await self.search(relaxed, **extra))
+            options = self.best(await self.search(relaxed))
         if not options:
             return intro + " I found nothing else either. You could raise the budget or allow more time."
         unique: list[dict] = []
@@ -282,6 +345,14 @@ class RulesPlanner:
         dish = max(dishes, key=lambda d: (d["rating"], -d["price"]))
         return await self.add_and_preview(dish, p.quantity or 1, explicit=False,
                                           intro=f"Top-rated safe dish at {match['name']}: {dish['name']}.\n")
+
+    async def answer_question(self, message: str, p: nlu.Parsed) -> str:
+        """A question gets information and changes nothing."""
+        if re.search(r"\b(?:cart|total|bill)\b", p.text):
+            return cart_text(await self.view())
+        if p.dishes or p.cuisine or p.category:
+            return await self.browse(p)
+        return "I have not changed anything. What would you like to eat?"
 
     async def add_from_current(self, cart: dict, p: nlu.Parsed) -> str:
         menu = await self.tools.call("get_menu", restaurant_id=cart["restaurant"]["id"], only_safe=True)
@@ -390,15 +461,14 @@ class RulesPlanner:
         return self.ask(f"Safe for you at {menu['restaurant']['name']}:\n{listing}", kind="options", options=dishes, quantity=1)
 
     async def suggest(self) -> str:
-        hour = pricing.now_local().hour
-        category, label = ("breakfast", "breakfast") if hour < 11 else ("snack", "an evening snack") if 16 <= hour < 19 \
-            else ("dessert", "a late sweet") if hour >= 22 else (None, "lunch" if hour < 16 else "dinner")
-        probe = nlu.Parsed(text="", category=category, meal=category is None)
-        dishes = (await self.candidates(probe, unbounded=False))[:3]
+        result = await self.tools.call("get_suggestions", limit=3)
+        dishes = result.get("suggestions", [])
         if not dishes:
             return "I couldn't find a safe suggestion within your budget right now."
         listing = "\n".join(f"{i}. {d['name']} at {d['restaurant_name']}, {money(d['price'])}" for i, d in enumerate(dishes, 1))
-        return self.ask(f"It's a good time for {label}. How about:\n{listing}", kind="options", options=dishes, quantity=1)
+        weather = result["weather"]
+        sky = f" and it is {weather['temperature_c']:.0f}°C, {weather['condition']}" if weather else ""
+        return self.ask(f"It's {result['period'].replace('_', ' ')} time{sky}. How about:\n{listing}", kind="options", options=dishes, quantity=1)
 
     async def usual(self) -> str:
         orders = (await self.tools.call("get_order_history", limit=20))["orders"]
@@ -425,19 +495,33 @@ class RulesPlanner:
         orders = (await self.tools.call("get_order_history", limit=1))["orders"]
         return orders[0]["id"] if orders else None
 
-    async def track(self) -> str:
-        order_id = await self._order_id()
+    async def track(self, message: str = "") -> str:
+        named = re.search(r"ord_[a-z0-9]+", message.lower())
+        if named:
+            self.state["tracked"] = named.group(0)
+        order_id = named.group(0) if named else await self._order_id()
         if not order_id:
             return "You have no orders to track yet."
         order = (await self.tools.call("track_order", order_id=order_id))["order"]
         extra = f", about {order['minutes_remaining']} minutes to go" if order["minutes_remaining"] else ""
         return f"Order {order['id']} from {order['restaurant_name']} is {order['status'].replace('_', ' ').lower()}{extra}."
 
-    async def cancel(self) -> str:
+    async def cancel(self, message: str = "") -> str:
         if self.state.get("pending"):
             self.state["pending"] = None
             return "Okay, I will not place it. Your cart is still there."
-        order_id = await self._order_id()
+        named = re.search(r"ord_[a-z0-9]+", message.lower())
+        order_id = named.group(0) if named else None
+        if not order_id:
+            placed = (await self.tools.call("get_order_history", limit=10))["orders"]
+            live = [o["id"] for o in placed if o["cancellable"]]
+            tracked = self.state.get("tracked")
+            if tracked in live and re.search(r"\b(?:it|that|this)\b", message.lower()):
+                order_id = tracked
+            elif len(live) > 1:
+                return f"You have {len(live)} orders that can still be cancelled: {', '.join(live)}. Say \"cancel my order\" with the id of the one you mean."
+            else:
+                order_id = live[0] if live else (self.state.get("last_order_id") or (placed[0]["id"] if placed else None))
         if not order_id:
             return "There is no order to cancel."
         result = await self.tools.call("cancel_order", order_id=order_id)

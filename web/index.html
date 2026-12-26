@@ -41,14 +41,33 @@
   <main id="app" hidden>
     <div class="content">
       <section id="view-chat" class="view">
+        <details id="suggestions" class="card" hidden>
+          <summary id="suggestions-title">Suggested for you</summary>
+          <p class="muted" id="suggestions-context"></p>
+          <div id="suggestion-list"></div>
+          <p class="error" id="suggestion-error" role="alert"></p>
+        </details>
         <div id="messages" aria-live="polite"></div>
         <div id="chips" class="chips"></div>
+        <p class="muted" id="voice-status" role="status" aria-live="polite"></p>
         <form id="composer">
-          <button type="button" id="mic" title="Speak your order" aria-label="Speak your order" hidden>🎤</button>
+          <button type="button" id="mic" title="Speak your order" aria-label="Speak your order" aria-pressed="false" hidden>🎤</button>
+          <button type="button" id="voice-cancel" hidden>Cancel</button>
           <input id="input" autocomplete="off" maxlength="1000" placeholder="Something spicy under ₹300 in 30 minutes…" aria-label="Message">
           <button class="primary" id="send" type="submit">Send</button>
         </form>
-        <label class="inline" id="speak-row" hidden><input type="checkbox" id="speak"> Read replies aloud</label>
+        <details id="voice-options" hidden>
+          <summary>Voice settings</summary>
+          <div class="filters" id="voice-input-options">
+            <label>Language <select id="voice-language"><option value="en">English (India)</option><option value="hi">Hindi</option><option value="hinglish">Hinglish</option></select></label>
+            <label>Voice input <select id="voice-method"></select></label>
+          </div>
+          <div class="filters" id="voice-output-options">
+            <label class="inline"><input type="checkbox" id="speak"> Read replies aloud</label>
+            <label>Voice <select id="voice-name"></select></label>
+          </div>
+        </details>
+        <button type="button" id="voice-stop" hidden>⏹ Stop speaking</button>
       </section>
 
       <section id="view-browse" class="view" hidden>
@@ -61,8 +80,7 @@
           <label class="inline"><input type="checkbox" name="veg_only"> Pure veg</label>
           <button class="primary">Search</button>
         </form>
-        <form id="join" class="filters"><input name="code" placeholder="Group order code" maxlength="10"><button>Open group</button></form>
-        <div id="group"></div>
+        <div id="my-groups"></div>
         <p class="error" id="browse-error" role="alert"></p>
         <div id="results"></div>
       </section>
@@ -98,6 +116,7 @@
       </section>
     </aside>
   </main>
+  <script src="/web/voice.js"></script>
   <script src="/web/app.js"></script>
 </body>
 </html>

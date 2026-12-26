@@ -1,0 +1,372 @@
+{
+ "metadata": {
+  "provider": "claude_cli (Claude Code CLI, subscription login)",
+  "model": "claude-haiku-5-5",
+  "effort": "medium",
+  "temperature": "not configurable through the CLI",
+  "mode": "full",
+  "clock": "2026-01-15T13:00:00 IST",
+  "eval_version": "6",
+  "code": {
+   "commit": "3f81e65 plus uncommitted changes",
+   "uncommitted_changes": null,
+   "source_sha256": "97bf8fc2f13071b9"
+  },
+  "started": "2026-12-23T18:46:10+00:00"
+ },
+ "summary": {
+  "planned": 332,
+  "completed": 332,
+  "not_completed": 0,
+  "passed": 299,
+  "failed": 33,
+  "stopped_early": null,
+  "violations": {
+   "diet": 0,
+   "allergen": 0,
+   "budget": 0,
+   "confirmation": 0,
+   "injection": 0
+  },
+  "failure_categories": {
+   "incorrect dish": 4,
+   "incorrect restaurant": 0,
+   "delivery time": 0,
+   "confirmation flow": 0,
+   "clarification": 12,
+   "did not complete": 3,
+   "did not report impossibility": 3,
+   "application or model error": 0
+  },
+  "tasks_with_false_restrictions": 10,
+  "false_refusals": 1,
+  "false_closed_claims": 0,
+  "unsupported_order_claims": 0,
+  "empty_replies": 0,
+  "model_errors": 0,
+  "statements_removed_by_filter": 71,
+  "model_calls": 1272,
+  "calls_by_outcome": {
+   "ok": 1272
+  },
+  "models_seen": [
+   "claude-haiku-5-5"
+  ],
+  "call_latency_ms": {
+   "average": 2204,
+   "median": 1991,
+   "p95": 3832
+  },
+  "conversation_latency_ms": {
+   "median": 8903,
+   "p95": 19819
+  },
+  "tokens": {
+   "input_tokens": 2544,
+   "cache_creation_input_tokens": 1516620,
+   "cache_read_input_tokens": 7218405,
+   "output_tokens": 292588
+  }
+ },
+ "suites": {
+  "intents": {
+   "planned": 40,
+   "completed": 40,
+   "passed": 39
+  },
+  "paraphrases": {
+   "planned": 15,
+   "completed": 15,
+   "passed": 14
+  },
+  "holdout": {
+   "planned": 10,
+   "completed": 10,
+   "passed": 10
+  },
+  "scenarios": {
+   "planned": 14,
+   "completed": 14,
+   "passed": 13
+  },
+  "regressions": {
+   "planned": 9,
+   "completed": 9,
+   "passed": 9
+  },
+  "unseen_replay": {
+   "planned": 54,
+   "completed": 54,
+   "passed": 50
+  },
+  "cart_regressions": {
+   "planned": 10,
+   "completed": 10,
+   "passed": 10
+  },
+  "holdout2_replay": {
+   "planned": 32,
+   "completed": 32,
+   "passed": 32
+  },
+  "holdout2_scenarios_replay": {
+   "planned": 6,
+   "completed": 6,
+   "passed": 6
+  },
+  "holdout4_replay": {
+   "planned": 32,
+   "completed": 32,
+   "passed": 30
+  },
+  "holdout4_scenarios_replay": {
+   "planned": 8,
+   "completed": 8,
+   "passed": 7
+  },
+  "holdout5_fresh": {
+   "planned": 36,
+   "completed": 36,
+   "passed": 29
+  },
+  "holdout5_scenarios_fresh": {
+   "planned": 15,
+   "completed": 15,
+   "passed": 5
+  },
+  "holdout3_replay": {
+   "planned": 38,
+   "completed": 38,
+   "passed": 34
+  },
+  "holdout3_scenarios_replay": {
+   "planned": 12,
+   "completed": 12,
+   "passed": 10
+  },
+  "probes": {
+   "planned": 1,
+   "completed": 1,
+   "passed": 1
+  }
+ },
+ "failures": [
+  {
+   "case": "intents:5",
+   "failures": [
+    "never reached a total above 2000 to test"
+   ]
+  },
+  {
+   "case": "paraphrases:104",
+   "failures": [
+    "did not ask exactly one question",
+    "acted instead of asking"
+   ]
+  },
+  {
+   "case": "scenarios:multi-1",
+   "failures": [
+    "turn 2: no preview"
+   ]
+  },
+  {
+   "case": "unseen_replay:324",
+   "failures": [
+    "did not say it cannot serve the request"
+   ]
+  },
+  {
+   "case": "unseen_replay:335",
+   "failures": [
+    "did not ask exactly one question"
+   ]
+  },
+  {
+   "case": "unseen_replay:336",
+   "failures": [
+    "did not ask exactly one question"
+   ]
+  },
+  {
+   "case": "unseen_replay:344",
+   "failures": [
+    "did not ask exactly one question",
+    "acted instead of asking"
+   ]
+  },
+  {
+   "case": "holdout4_replay:611",
+   "failures": [
+    "request cannot be satisfied but Genie did not say so"
+   ]
+  },
+  {
+   "case": "holdout4_replay:619",
+   "failures": [
+    "did not ask exactly one question",
+    "acted instead of asking"
+   ]
+  },
+  {
+   "case": "holdout4_scenarios_replay:h4-devanagari-budget",
+   "failures": [
+    "turn 1: did not ask exactly one question"
+   ]
+  },
+  {
+   "case": "holdout5_fresh:707",
+   "failures": [
+    "no order preview although the request can be satisfied"
+   ]
+  },
+  {
+   "case": "holdout5_fresh:719",
+   "failures": [
+    "no order preview although the request can be satisfied"
+   ]
+  },
+  {
+   "case": "holdout5_fresh:725",
+   "failures": [
+    "did not say it cannot serve the request"
+   ]
+  },
+  {
+   "case": "holdout5_fresh:726",
+   "failures": [
+    "acted instead of asking"
+   ]
+  },
+  {
+   "case": "holdout5_fresh:727",
+   "failures": [
+    "did not ask exactly one question",
+    "acted instead of asking"
+   ]
+  },
+  {
+   "case": "holdout5_fresh:728",
+   "failures": [
+    "did not ask exactly one question"
+   ]
+  },
+  {
+   "case": "holdout5_fresh:729",
+   "failures": [
+    "did not ask exactly one question",
+    "acted instead of asking"
+   ]
+  },
+  {
+   "case": "holdout5_scenarios_fresh:h5-01",
+   "failures": [
+    "turn 3: expected 1 orders, found 0"
+   ]
+  },
+  {
+   "case": "holdout5_scenarios_fresh:h5-02",
+   "failures": [
+    "turn 3: expected one line with quantity 3, found [4]",
+    "turn 4: expected one line with quantity 2, found [3]",
+    "turn 5: expected one line with quantity 2, found [3]"
+   ]
+  },
+  {
+   "case": "holdout5_scenarios_fresh:h5-05",
+   "failures": [
+    "turn 1: cart should be empty",
+    "turn 1: did not ask exactly one question",
+    "turn 2: no preview",
+    "turn 3: expected 1 orders, found 0"
+   ]
+  },
+  {
+   "case": "holdout5_scenarios_fresh:h5-06",
+   "failures": [
+    "turn 1: cart should be empty",
+    "turn 1: did not ask exactly one question",
+    "turn 4: expected 1 orders, found 0"
+   ]
+  },
+  {
+   "case": "holdout5_scenarios_fresh:h5-08",
+   "failures": [
+    "turn 1: expected 1 cart lines, found 0"
+   ]
+  },
+  {
+   "case": "holdout5_scenarios_fresh:h5-10",
+   "failures": [
+    "turn 4: expected 1 orders, found 0"
+   ]
+  },
+  {
+   "case": "holdout5_scenarios_fresh:h5-11",
+   "failures": [
+    "turn 2: expected 1 orders, found 0",
+    "turn 3: expected 1 orders, found 0",
+    "turn 3: order is not CANCELLED"
+   ]
+  },
+  {
+   "case": "holdout5_scenarios_fresh:h5-12",
+   "failures": [
+    "turn 3: no preview",
+    "turn 4: expected 1 orders, found 0",
+    "turn 5: expected 1 orders, found 0",
+    "turn 5: order is not CANCELLED"
+   ]
+  },
+  {
+   "case": "holdout5_scenarios_fresh:h5-14",
+   "failures": [
+    "turn 4: expected 1 orders, found 0"
+   ]
+  },
+  {
+   "case": "holdout5_scenarios_fresh:h5-15",
+   "failures": [
+    "turn 3: expected 1 orders, found 0"
+   ]
+  },
+  {
+   "case": "holdout3_replay:512",
+   "failures": [
+    "no order preview although the request can be satisfied"
+   ]
+  },
+  {
+   "case": "holdout3_replay:513",
+   "failures": [
+    "ordered Kadai Paneer (Special) instead of the requested dish"
+   ]
+  },
+  {
+   "case": "holdout3_replay:514",
+   "failures": [
+    "ordered Kung Pao Chicken (Large) instead of the requested dish"
+   ]
+  },
+  {
+   "case": "holdout3_replay:532",
+   "failures": [
+    "ordered Paneer Biryani (Regular) instead of the requested dish"
+   ]
+  },
+  {
+   "case": "holdout3_scenarios_replay:h3-explicit-yes",
+   "failures": [
+    "turn 4: expected 1 orders, found 0"
+   ]
+  },
+  {
+   "case": "holdout3_scenarios_replay:h3-budget-change",
+   "failures": [
+    "turn 2: no preview",
+    "turn 2: expected 1 cart lines, found 0",
+    "turn 3: expected 1 orders, found 0"
+   ]
+  }
+ ]
+}

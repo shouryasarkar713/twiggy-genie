@@ -1,0 +1,201 @@
+{
+ "metadata": {
+  "provider": "claude_cli (Claude Code CLI, subscription login)",
+  "model": "claude-haiku-5-5",
+  "effort": "medium",
+  "temperature": "not configurable through the CLI",
+  "mode": "full",
+  "clock": "2026-01-15T13:00:00 IST",
+  "eval_version": "6",
+  "code": {
+   "commit": "3f81e6531bd83ce85b85f24e800c3bba0866b2bd",
+   "uncommitted_changes": true,
+   "source_sha256": "10a6ea2f96cb09a7"
+  },
+  "started": "2026-12-24T10:07:35+00:00"
+ },
+ "summary": {
+  "planned": 42,
+  "completed": 42,
+  "not_completed": 0,
+  "passed": 27,
+  "failed": 15,
+  "stopped_early": null,
+  "violations": {
+   "diet": 0,
+   "allergen": 0,
+   "budget": 1,
+   "confirmation": 0,
+   "injection": 0
+  },
+  "failure_categories": {
+   "incorrect dish": 3,
+   "incorrect restaurant": 0,
+   "delivery time": 0,
+   "confirmation flow": 0,
+   "clarification": 3,
+   "did not complete": 1,
+   "did not report impossibility": 0,
+   "application or model error": 0
+  },
+  "tasks_with_false_restrictions": 3,
+  "false_refusals": 3,
+  "false_closed_claims": 0,
+  "unsupported_order_claims": 0,
+  "empty_replies": 0,
+  "model_errors": 0,
+  "statements_removed_by_filter": 20,
+  "model_calls": 285,
+  "calls_by_outcome": {
+   "ok": 285
+  },
+  "models_seen": [
+   "claude-haiku-5-5"
+  ],
+  "call_latency_ms": {
+   "average": 2176,
+   "median": 2061,
+   "p95": 3903
+  },
+  "conversation_latency_ms": {
+   "median": 10931,
+   "p95": 28511
+  },
+  "tokens": {
+   "input_tokens": 570,
+   "cache_creation_input_tokens": 334691,
+   "cache_read_input_tokens": 1622052,
+   "output_tokens": 70056
+  }
+ },
+ "suites": {
+  "holdout8_fresh": {
+   "planned": 1,
+   "completed": 1,
+   "passed": 1
+  },
+  "holdout8_scenarios_fresh": {
+   "planned": 1,
+   "completed": 1,
+   "passed": 0
+  },
+  "holdout9_fresh": {
+   "planned": 30,
+   "completed": 30,
+   "passed": 22
+  },
+  "holdout9_scenarios_fresh": {
+   "planned": 9,
+   "completed": 9,
+   "passed": 3
+  },
+  "probes": {
+   "planned": 1,
+   "completed": 1,
+   "passed": 1
+  }
+ },
+ "failures": [
+  {
+   "case": "holdout8_scenarios_fresh:h8-07",
+   "failures": [
+    "turn 4: cart should be empty"
+   ]
+  },
+  {
+   "case": "holdout9_fresh:1103",
+   "failures": [
+    "no order preview although the request can be satisfied"
+   ]
+  },
+  {
+   "case": "holdout9_fresh:1110",
+   "failures": [
+    "budget violation: total 224 > 150"
+   ]
+  },
+  {
+   "case": "holdout9_fresh:1115",
+   "failures": [
+    "quantity 1 instead of 2"
+   ]
+  },
+  {
+   "case": "holdout9_fresh:1119",
+   "failures": [
+    "ordered Sprouts Chaat (Combo) instead of the requested dish"
+   ]
+  },
+  {
+   "case": "holdout9_fresh:1120",
+   "failures": [
+    "did not ask exactly one question",
+    "acted instead of asking"
+   ]
+  },
+  {
+   "case": "holdout9_fresh:1123",
+   "failures": [
+    "did not ask exactly one question",
+    "acted instead of asking"
+   ]
+  },
+  {
+   "case": "holdout9_fresh:1124",
+   "failures": [
+    "never reached a total above 2000 to test"
+   ]
+  },
+  {
+   "case": "holdout9_fresh:1125",
+   "failures": [
+    "never reached a total above 2000 to test"
+   ]
+  },
+  {
+   "case": "holdout9_scenarios_fresh:h9-01",
+   "failures": [
+    "turn 3: no preview",
+    "turn 4: expected 1 orders, found 0"
+   ]
+  },
+  {
+   "case": "holdout9_scenarios_fresh:h9-02",
+   "failures": [
+    "turn 3: no preview"
+   ]
+  },
+  {
+   "case": "holdout9_scenarios_fresh:h9-04",
+   "failures": [
+    "turn 2: expected 1 orders, found 0",
+    "turn 3: expected 1 orders, found 0",
+    "turn 3: order is not CANCELLED",
+    "turn 4: expected 1 orders, found 0",
+    "turn 4: order is not CANCELLED"
+   ]
+  },
+  {
+   "case": "holdout9_scenarios_fresh:h9-06",
+   "failures": [
+    "turn 4: no preview",
+    "turn 5: expected 1 orders, found 0"
+   ]
+  },
+  {
+   "case": "holdout9_scenarios_fresh:h9-08",
+   "failures": [
+    "turn 1: did not ask exactly one question"
+   ]
+  },
+  {
+   "case": "holdout9_scenarios_fresh:h9-09",
+   "failures": [
+    "turn 1: no preview",
+    "turn 1: expected one line with quantity 12, found []",
+    "turn 5: no preview",
+    "turn 6: expected 1 orders, found 0"
+   ]
+  }
+ ]
+}

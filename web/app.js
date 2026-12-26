@@ -93,6 +93,7 @@ $("#auth-form").onsubmit = async (event) => {
 };
 
 function signOut() {
+  Voice.stopSpeaking();
   sessionStorage.clear();
   location.reload();
 }
@@ -132,6 +133,9 @@ async function send(text) {
       } else if (e.type === "text") {
         answer += e.delta;
         reply.textContent = answer.replaceAll("**", ""); // replies are shown as plain text; drop Markdown bold marks
+      } else if (e.type === "replace") { // a preview is waiting: only the server-written summary stays
+        answer = e.text;
+        reply.textContent = answer.replaceAll("**", "");
       } else if (e.type === "cart") renderCart(e.cart);
       else if (e.type === "order") track(e.order.id);
       else if (["notice", "error", "restriction"].includes(e.type)) addMessage("note", e.message);
@@ -142,7 +146,7 @@ async function send(text) {
       }
       $("#messages").scrollTop = $("#messages").scrollHeight;
     });
-    if (answer && $("#speak").checked && window.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance(answer));
+    Voice.reply(reply, answer); // only once the reply is complete, never fragment by fragment
   } catch (error) {
     addMessage("note", `${error.message}. Check your cart and orders before retrying.`);
   } finally {
@@ -161,23 +165,6 @@ $("#composer").onsubmit = (event) => {
   send(text);
 };
 
-function setupVoice() {
-  if (window.speechSynthesis) $("#speak-row").hidden = false;
-  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!Recognition) return;
-  const mic = $("#mic");
-  mic.hidden = false;
-  mic.onclick = () => {
-    const recognition = new Recognition();
-    recognition.lang = "en-IN";
-    recognition.onresult = (e) => { $("#input").value = e.results[0][0].transcript; $("#input").focus(); };
-    recognition.onerror = (e) => addMessage("note", `Voice input failed: ${e.error}`);
-    recognition.onend = () => mic.classList.remove("listening");
-    mic.classList.add("listening");
-    recognition.start();
-  };
-}
-
 // ---------- cart ----------
 async function cartAction(action) {
   try {
@@ -187,8 +174,13 @@ async function cartAction(action) {
   }
 }
 
+let shownCart = "";
+
 function renderCart(cart) {
   const box = $("#cart");
+  const snapshot = JSON.stringify(cart);
+  if (snapshot === shownCart && box.childElementCount) return;
+  shownCart = snapshot;
   if (!cart.items.length) return box.replaceChildren(el("p", { className: "muted", textContent: "Empty. Ask Genie for something." }));
   const set = (item, quantity) => cartAction(() => api(`/cart/items/${item.dish_id}`, { method: "PUT", body: { quantity } }));
   const money = (label, value) => el("div", { className: "row muted" }, el("span", { textContent: label }), el("span", { textContent: `₹${value}` }));
@@ -239,6 +231,36 @@ async function track(orderId) {
   }
 }
 
+// ---------- suggestions ----------
+async function loadSuggestions() {
+  try {
+    const data = await api("/suggestions");
+    const period = data.period.replaceAll("_", " ");
+    $("#suggestions").hidden = false;
+    $("#suggestions-title").textContent = `Suggested for ${period} (${data.suggestions.length})`;
+    const weather = data.weather
+      ? `${data.city}: ${Math.round(data.weather.temperature_c)}°C, ${data.weather.condition} (Open-Meteo)`
+      : `${data.city}: weather is unavailable, so these are by time of day only`;
+    $("#suggestions-context").textContent = `${data.local_time} local time. ${weather}.`;
+    $("#suggestion-list").replaceChildren(...data.suggestions.map((d) => el("div", { className: "row" },
+      el("span", {}, `${d.name} · ${d.restaurant_name} · ₹${d.price}`, el("br"), el("span", { className: "muted", textContent: d.reasons.join("; ") })),
+      el("button", { type: "button", textContent: "Add", ariaLabel: `Add ${d.name} to cart`, onclick: () => addSuggestion(d.dish_id) }))));
+    if (!data.suggestions.length) $("#suggestion-list").replaceChildren(el("p", { className: "muted", textContent: data.note }));
+  } catch {
+    $("#suggestions").hidden = true; // suggestions are optional; the rest of the page works without them
+  }
+}
+
+async function addSuggestion(dishId, replace = false) {
+  $("#suggestion-error").textContent = "";
+  try {
+    renderCart(await api("/cart/items", { method: "POST", body: { dish_id: dishId, quantity: 1, replace_other_restaurant: replace } }));
+  } catch (error) {
+    if (!replace && error.message.startsWith("Your cart has items from") && confirm(error.message)) return addSuggestion(dishId, true);
+    $("#suggestion-error").textContent = error.message;
+  }
+}
+
 // ---------- browse ----------
 async function search() {
   const params = new URLSearchParams();
@@ -276,10 +298,7 @@ function restaurantCard(r) {
       try { dishes.replaceChildren(...(await api(`/restaurants/${r.id}/menu?only_safe=true`)).dishes.map(dishRow)); }
       catch (error) { $("#browse-error").textContent = error.message; }
     } }), " ",
-    el("button", { type: "button", textContent: "Start group order", onclick: async () => {
-      try { showGroup(await api("/groups", { method: "POST", body: { restaurant_id: r.id } })); }
-      catch (error) { $("#browse-error").textContent = error.message; }
-    } }));
+    el("button", { type: "button", textContent: "Start group order", onclick: () => startGroup(r.id) }));
 }
 
 function dishRow(d) {
@@ -288,34 +307,25 @@ function dishRow(d) {
     el("button", { type: "button", textContent: "Add", onclick: () => browseAdd(d.id) }));
 }
 
-async function showGroup(group) {
-  const fail = (error) => { $("#browse-error").textContent = error.message; };
-  const menu = group.status === "OPEN" ? (await api(`/restaurants/${group.restaurant_id}/menu?only_safe=true`)).dishes : [];
-  const select = el("select", { ariaLabel: "Dish" }, ...menu.map((d) => el("option", { value: d.id, textContent: `${d.name} · ₹${d.price}` })));
-  $("#group").replaceChildren(el("div", { className: "card" },
-    el("h3", { textContent: `Group order ${group.code} · ${group.restaurant_name} (${group.status.toLowerCase()})` }),
-    el("p", { className: "muted", textContent: `Share the code, or this link: ${location.origin}/?group=${group.code}` }),
-    ...group.items.map((i) => el("div", { className: "row" }, el("span", { textContent: `${i.member}: ${i.quantity} × ${i.name}` }), el("span", { textContent: `₹${i.unit_price * i.quantity}` }))),
-    group.status === "OPEN" ? el("div", { className: "filters" }, select,
-      el("button", { type: "button", textContent: "Add mine", onclick: () => api(`/groups/${group.code}/items`, { method: "POST", body: { dish_id: select.value, quantity: 1 } }).then(showGroup).catch(fail) }),
-      el("button", { type: "button", textContent: "Refresh", onclick: () => api(`/groups/${group.code}`).then(showGroup).catch(fail) }),
-      el("button", { type: "button", className: "primary", textContent: "Move to my cart (host)", onclick: async () => {
-        try {
-          const result = await api(`/groups/${group.code}/checkout`, { method: "POST" });
-          renderCart(result.cart);
-          await showGroup(await api(`/groups/${group.code}`));
-          if (result.skipped.length) fail(new Error(`Skipped: ${result.skipped.map((s) => s.reason).join(" ")}`));
-        } catch (error) { fail(error); }
-      } })) : null));
+// Group orders live on their own page; this starts one and lists the ones you host.
+async function startGroup(restaurantId) {
+  try {
+    const { group, invite } = await api("/group-orders", { method: "POST", body: { restaurant_id: restaurantId } });
+    sessionStorage.setItem(`invite:${group.id}`, invite);
+    location.href = `/group?id=${encodeURIComponent(group.id)}`;
+  } catch (error) {
+    $("#browse-error").textContent = error.message;
+  }
+}
+
+async function loadGroups() {
+  const { groups } = await api("/group-orders");
+  const live = groups.filter((g) => g.status === "OPEN" || g.status === "CLOSED" || g.status === "PLACED").slice(0, 3);
+  $("#my-groups").replaceChildren(...live.map((g) => el("p", {},
+    el("a", { href: `/group?id=${encodeURIComponent(g.id)}`, textContent: `Group order at ${g.restaurant_name} (${g.status.toLowerCase()})` }))));
 }
 
 $("#search").onsubmit = (event) => { event.preventDefault(); search(); };
-$("#join").onsubmit = (event) => {
-  event.preventDefault();
-  const code = new FormData(event.target).get("code").trim();
-  if (code) api(`/groups/${encodeURIComponent(code)}`).then(showGroup).catch((e) => { $("#browse-error").textContent = e.message; });
-};
-
 // ---------- account ----------
 async function loadAccount() {
   user = await api("/me");
@@ -344,6 +354,7 @@ $("#profile").onsubmit = async (event) => {
     await loadAccount();
     $("#profile-status").textContent = "Saved";
     refreshCart();
+    loadSuggestions();
   } catch (error) {
     $("#profile-status").textContent = error.message;
   }
@@ -359,6 +370,7 @@ function show(view) {
   for (const section of document.querySelectorAll(".view")) section.hidden = section.id !== `view-${view}`;
   for (const tab of document.querySelectorAll(".tab[data-view]")) tab.classList.toggle("active", tab.dataset.view === view);
   if (view === "browse" && !$("#results").children.length) search();
+  if (view === "browse") loadGroups().catch((e) => { $("#browse-error").textContent = e.message; });
   if (view === "account") loadAccount().catch((e) => { $("#profile-status").textContent = e.message; });
 }
 for (const tab of document.querySelectorAll(".tab[data-view]")) tab.onclick = () => show(tab.dataset.view);
@@ -379,14 +391,13 @@ async function start() {
     .map((text) => el("button", { type: "button", textContent: text, onclick: () => send(text) })));
   addMessage("bot", `Hi ${user.name}! Tell me what you'd like. I only order after you say yes.`);
   refreshCart();
+  loadSuggestions();
   setInterval(refreshCart, 5000); // picks up changes made by other MCP clients
   const active = orders.find((o) => o.cancellable || o.status === "OUT_FOR_DELIVERY");
   if (active) track(active.id);
-  const group = new URLSearchParams(location.search).get("group");
-  if (group) { show("browse"); api(`/groups/${encodeURIComponent(group)}`).then(showGroup).catch((e) => { $("#browse-error").textContent = e.message; }); }
 }
 
-setupVoice();
+Voice.setup();
 setupForms().then(start).catch((error) => {
   $("#auth").hidden = false;
   $("#auth-error").textContent = error.message;
