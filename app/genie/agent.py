@@ -14,7 +14,7 @@ from ..config import settings
 from ..errors import TwiggyError
 from ..limits import limit_attempts
 from ..services import ai_connections
-from . import cart_commands, conflicts, nlu, tools as mcp_tools
+from . import cart_commands, confirm_classifier, conflicts, nlu, tools as mcp_tools
 from .model_config import ModelConfig, server_default
 from .llm import LLMError
 from .planner_llm import LLMPlanner
@@ -119,8 +119,10 @@ async def _confirm(tools, state: dict) -> str:
     if error["code"] == "RECONFIRMATION_REQUIRED":
         pending["reconfirmation_id"] = error["details"]["reconfirmation_id"]
         reasons = " and ".join(error["details"]["reasons"])
-        return f"Please confirm once more: {reasons}. Should I really place this ₹{error['details']['total']} order? Say \"yes\" to go ahead."
+        return f"Please confirm once more: {reasons}. Should I really place this ₹{error['details']['total']} order? Say \"yes, place it\" to go ahead."
     state["pending"] = None
+    if error["code"] == "CONFIRMATION_ALREADY_USED" and (error.get("details") or {}).get("order_id"):
+        return f"Your order {error['details']['order_id']} was already placed. I did not place a duplicate."
     said = re.sub(r"\s*Call preview_order[^.]*\.", " Ask me to show the order again.", error["message"])  # not tool talk
     return f"I did not place the order. {said}"
 
@@ -137,8 +139,29 @@ def _within_model_budget(user_id: str, address: str) -> bool:
     return True
 
 
-# fine for a first "yes", not for the second one that a large or over-budget order needs
-_TOO_LIGHT = {"ok", "okay", "k", "sure", "ha", "han", "hmm", "theek hai", "sounds good"}
+# Ambiguous acknowledgements are never sufficient to authorize placing an order (first or second step).
+_TOO_LIGHT = {"ok", "okay", "k", "sure", "ha", "han", "hmm", "theek hai", "sounds good", "fine", "maybe"}
+
+
+def _confirm_prompt(pending: dict) -> str:
+    if pending.get("reconfirmation_id"):
+        return f"This is a large order (₹{pending['total']}), so I need a clear answer: say \"yes, place it\" to order, or \"no\" to keep your cart."
+    return f"Your ₹{pending['total']} order preview is still waiting. To place it, please say \"yes, place it\", or \"no\" if you don't want to order."
+
+
+def _preview_reminder(pending: dict, reply: str) -> str:
+    if not pending or "Order preview from" in reply or "still waiting" in reply.lower():
+        return reply
+    return f"{reply.rstrip()}\n\n(Your ₹{pending['total']} order preview is still waiting. Say \"yes, place it\" to order, or \"no\" to cancel the preview.)"
+
+
+def _tightens_pending(pending: dict, parsed: nlu.Parsed) -> bool:
+    """True when the user introduces/tightens a safety or budget constraint that invalidates the pending preview."""
+    if parsed.allergens or parsed.diet or parsed.adverse or parsed.unresolved_allergy:
+        return True
+    if parsed.max_total is not None and pending.get("total") is not None and parsed.max_total < pending["total"]:
+        return True
+    return False
 
 
 async def run_turn(user: dict, conversation_id: str | None, message: str, address: str = "?", local: bool = False):
@@ -165,20 +188,31 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
             try:
                 parsed = nlu.parse(message)
                 async with mcp_tools.connect(user["id"], state, emit, message) as tools:
-                    if state["pending"] and state["pending"].get("reconfirmation_id") and nlu._bare(message) in _TOO_LIGHT:
-                        planner, reply = "code", "This is a large order, so I need a clear answer: say \"yes\" to place it, or \"no\"."
+                    pending_before = dict(state["pending"]) if state["pending"] else None
+                    conditional_pending = False
+                    handled_pending = False
+                    refusal = None
+                    try:  # the user's own connection when they chose one; never another one in its place
+                        config = await asyncio.to_thread(ai_connections.config_for, user["id"])
+                        if config.provider == "claude_cli" and not local:
+                            refusal = "the Claude CLI runtime answers only the computer it runs on"
+                    except TwiggyError as error:
+                        refusal = error.message
+                    if state["pending"] and nlu._bare(message) in _TOO_LIGHT:
+                        planner, reply, handled_pending = "code", _confirm_prompt(state["pending"]), True
                     elif state["pending"] and (nlu.is_yes(message) or nlu.confirms_shown(message, state["pending"].get("items") or [])):
-                        planner, reply = "code", await _confirm(tools, state)
+                        planner, reply, handled_pending = "code", await _confirm(tools, state), True
                     elif state["pending"] and nlu.is_no(message):
                         state["pending"] = None
-                        planner, reply = "code", "Okay, I will not place it. Your cart is still there."
+                        planner, reply, handled_pending = "code", "Okay, I will not place it. Your cart is still there.", True
                     elif (state["pending"] and nlu.wants_cancel(message)
                           and not re.search(r"ord_|last order", message, re.I)):
                         state["pending"] = None
-                        planner, reply = "code", ("Okay, I will not place it. Your cart is still there. If you meant an order "
-                                                  "you placed earlier, say \"cancel my order\" again.")
+                        planner, reply, handled_pending = "code", (
+                            "Okay, I will not place it. Your cart is still there. If you meant an order "
+                            "you placed earlier, say \"cancel my order\" again."), True
                     elif message.strip().lower() == "checkout":  # the cart's "Review order" button
-                        planner, state["pending"] = "code", None
+                        planner, state["pending"], handled_pending = "code", None, True
                         # the user asked to see this cart: the default budget is noted, a stated limit still applies
                         result = await tools.call("preview_order", accept_over_budget=True)
                         if result["ok"]:
@@ -187,9 +221,33 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
                                 reply += f"\nThis is above your default budget of ₹{user['default_budget']}."
                         else:
                             reply = result["error"]["message"].split(" Tell the user")[0] + " Nothing is ordered."
-                    else:
-                        # Anything other than a clear yes withdraws the previous preview.
+                    elif state["pending"] and _tightens_pending(state["pending"], parsed):
+                        # A new/tighter allergy, diet, or lower budget invalidates the old preview deterministically,
+                        # regardless of classifier availability or outcome.
                         state["pending"] = None
+                        conditional_pending = True
+                    elif state["pending"] and (cart_commands.parse(message) or cart_commands.parts_of(message)):
+                        # A direct cart modification invalidates approval of the unmodified preview (even if refused by ceiling).
+                        conditional_pending = True
+                    elif state["pending"] and planner_name(config) == "llm" and not refusal and _within_model_budget(user["id"], address):
+                        verdict = await confirm_classifier.classify(config, message, state["pending"], state.get("history", []))
+                        if verdict.model_actual:
+                            usage["confirm_classifier_model"] = verdict.model_actual
+                            usage["llm_calls"] += 1
+                        usage["confirm_classification"] = verdict.classification
+                        if verdict.classification == "EXPLICIT_CONFIRM":
+                            planner, reply, handled_pending = "code", await _confirm(tools, state), True
+                        elif verdict.classification == "EXPLICIT_DECLINE":
+                            state["pending"] = None
+                            planner, reply, handled_pending = "code", "Okay, I will not place it. Your cart is still there.", True
+                        elif verdict.classification == "AMBIGUOUS":
+                            planner, reply, handled_pending = "code", _confirm_prompt(state["pending"]), True
+                        elif verdict.classification == "CONDITIONAL_OR_MODIFICATION":
+                            conditional_pending = True
+                        # QUESTION_OR_UNRELATED: keep state["pending"] intact while answering the question.
+                    if not handled_pending:
+                        # Do NOT silently clear state["pending"] on read-only/unrelated turns:
+                        # tools.py invalidates it when a real cart mutation succeeds or a new preview is issued.
                         offer = state.pop("offer", None)  # alternatives we offered to show; good for one reply
                         known = set(user["allergens"]) | set(state["constraints"].get("allergens", []))
                         absorb_constraints(state, parsed, message)
@@ -232,13 +290,6 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
                             state["unresolved_allergy"] = True
                         elif nlu.clears_unread_allergy(parsed):
                             state["unresolved_allergy"] = False
-                        refusal = None
-                        try:  # the user's own connection when they chose one; never another one in its place
-                            config = await asyncio.to_thread(ai_connections.config_for, user["id"])
-                            if config.provider == "claude_cli" and not local:
-                                refusal = "the Claude CLI runtime answers only the computer it runs on"
-                        except TwiggyError as error:
-                            refusal = error.message
                         mode = "unresolved" if state.get("unresolved_allergy") else "unavailable" if refusal else planner_name(config)
                         question = state.pop("cart_question", None)  # "which one?" is good for one reply
                         command = None if mode == "unresolved" else cart_commands.parse(message)
@@ -290,6 +341,16 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
                                 log.warning("LLM planner failed: %s", error)
                                 state["pending"] = None
                                 planner, streamed, reply = "llm-error", False, unavailable(str(error))
+                        # A conditional/modification message must never leave the unmodified preview placeable by a bare "yes".
+                        if conditional_pending and tools.preview is None:
+                            state["pending"] = None
+                        elif pending_before and state["pending"] and state["pending"].get("confirmation_id") == pending_before.get("confirmation_id"):
+                            # Pure read-only follow-up preserved the preview: remind the user without wiping it.
+                            reminder = f"\n\n(Your ₹{state['pending']['total']} order preview is still waiting. Say \"yes, place it\" to order, or \"no\" to cancel the preview.)"
+                            if "still waiting" not in reply.lower() and "Order preview from" not in reply:
+                                if streamed:
+                                    await emit({"type": "text", "delta": reminder})
+                                reply = (reply or "").rstrip() + reminder
                     calls, actions, ledger = tools.calls, tools.events, tools.ledger
                 if planner == "code":  # the model must know what happened while it was not asked
                     state["history"] = [*state.get("history", []), {"role": "user", "content": message},

@@ -342,7 +342,6 @@ async def execute(command: Command, tools, state: dict, user: dict, preview_text
     ceiling = tools.limit("max_total")
     after = [(i["unit_price"], quantity if i is line else i["quantity"]) for i in items]
     if ceiling and quantity > line["quantity"] and (total := _total(cart, after)) > ceiling:
-        state["pending"] = None  # they asked for something else, so a bare yes must not place the old preview
         return (f"{quantity} × {line['name']} would make the total ₹{total}, above your limit of ₹{ceiling}. "
                 "Your cart is unchanged.")
     if quantity == line["quantity"]:
@@ -370,8 +369,15 @@ async def execute_all(commands: list[Command], tools, state: dict, preview_text)
     after = [(i["unit_price"], wanted.get(i["dish_id"], i["quantity"])) for i in items]
     ceiling = tools.limit("max_total")
     if ceiling and (total := _total(cart, [(p, q) for p, q in after if q])) > ceiling and total > cart["total"]:
-        state["pending"] = None
         return f"Those changes would make the total ₹{total}, above your limit of ₹{ceiling}. Your cart is unchanged."
+    # Pre-validate every quantity change before mutating so a failing second line cannot leave line 1 altered.
+    for command, (line,) in zip(commands, matched):
+        quantity = 0 if command.kind == "remove" else command.n
+        if not isinstance(quantity, int) or not 0 <= quantity <= 20:
+            return f"Invalid quantity for {line['name']}. Your cart is unchanged."
+        if quantity > line["quantity"] and not line.get("safe_for_you", True):
+            reasons = "; ".join(line.get("unsafe_reasons") or ["restricted"])
+            return f"I did not change your cart: {line['name']} {reasons}. Your cart is unchanged."
     said = []
     for command, (line,) in zip(commands, matched):
         quantity = 0 if command.kind == "remove" else command.n

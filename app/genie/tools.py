@@ -76,14 +76,18 @@ class Tools:
         return (await self.session.call_tool("view_cart", {})).structuredContent["cart"]
 
     def _believable(self, allergen: str) -> bool:
-        """A tracked allergen is always honoured for the turn. Any other word the model supplies would block every
-        dish, so the user has to have actually used it."""
-        if allergen in rules.TRACKED or allergen in ("fish", "sesame", "mustard"):
-            return True
+        """A tracked allergen is honoured for the turn unless the user is only asking about ingredients.
+        Any unknown word must appear in the user's message and never be a generic symptom/stopword."""
         words = allergen.replace("_", " ")
         # "dal makes me ill" was read as a complaint, not an allergy: the model may not turn it into one
-        if words == self.state.get("unrecorded_reaction"):
+        if words == self.state.get("unrecorded_reaction") or words in nlu.ALLERGY_SYMPTOMS:
             return False
+        if allergen in self.state["constraints"].get("allergens", []):
+            return True
+        if nlu.is_ingredient_question(self.message):
+            return False
+        if allergen in rules.TRACKED or allergen in ("fish", "sesame", "mustard"):
+            return True
         return words not in nlu.NOT_ALLERGENS and bool(re.search(rf"(?<!\w){re.escape(words)}", self.message))
 
     async def _avoided(self, name: str, args: dict) -> dict | None:
@@ -134,7 +138,9 @@ class Tools:
         if "exclude_allergens" in args:
             args["exclude_allergens"] = [a for a in rules.normalize_allergens(args["exclude_allergens"]) if self._believable(a)]
             self.turn["allergens"] = sorted(set(self.turn.get("allergens", [])) | set(args["exclude_allergens"]))
-        if args.get("require_diet") in rules.DIETS:
+        # Only latch model-supplied require_diet from search/suggestion calls; per-dish add_to_cart calls must not
+        # leak a dish's diet (e.g. Bhel Puri = veg) onto another dish in the same turn (e.g. Chicken Kathi Roll).
+        if name in SEARCHING and args.get("require_diet") in rules.DIETS:
             self.turn["diet"] = rules.stricter_diet(self.turn.get("diet", "nonveg"), args["require_diet"])
         # A model often passes the account's default budget as max_total. That budget has its own, softer rule (ask,
         # then allow), so preview_order does not receive it as a hard limit.
@@ -143,6 +149,9 @@ class Tools:
         if default and name == "preview_order":
             del args["max_total"]
         for key, argument in (("max_total", "max_total"), ("max_eta", "max_eta_minutes")):
+            # Keep a search-only max_total filter scoped to searches unless user-stated in state["constraints"].
+            if key == "max_total" and name in SEARCHING and "max_total" not in self.state["constraints"]:
+                continue
             value = None if default and key == "max_total" else args.get(argument)
             if isinstance(value, int) and value > 0:
                 self.turn[key] = min(value, self.turn.get(key, value))
@@ -258,8 +267,14 @@ class Tools:
                 await self.emit({"type": "cart", "cart": result["cart"]})
             elif name == "preview_order":
                 preview = result["preview"]
-                self.state["pending"] = {"confirmation_id": preview["confirmation_id"], "total": preview["cart"]["total"],
-                                         "items": [(i["name"], i["quantity"]) for i in preview["cart"]["items"]]}
+                self.state["pending"] = {
+                    "confirmation_id": preview["confirmation_id"],
+                    "total": preview["cart"]["total"],
+                    "cart_version": preview["cart"]["version"],
+                    "restaurant_id": preview["cart"]["restaurant"]["id"],
+                    "restaurant_name": preview["cart"]["restaurant"]["name"],
+                    "items": [(i["name"], i["quantity"]) for i in preview["cart"]["items"]],
+                }
                 await self.emit({"type": "cart", "cart": preview["cart"]})
                 await self.emit({"type": "preview", "preview": preview})
                 self.preview = preview

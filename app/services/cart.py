@@ -147,6 +147,9 @@ def set_quantity(user: dict, dish_id: str, quantity: int, *, restrictions: rules
             raise TwiggyError("NOT_IN_CART", "That dish is not in your cart.", 404)
         if quantity == 0:
             conn.execute("DELETE FROM cart_items WHERE user_id = ? AND dish_id = ?", (user["id"], dish_id))
+            remaining = conn.execute("SELECT 1 FROM cart_items WHERE user_id = ? LIMIT 1", (user["id"],)).fetchone()
+            if not remaining:
+                conn.execute("UPDATE carts SET restaurant_id = NULL WHERE user_id = ?", (user["id"],))
         else:
             # Raising a quantity is adding food: it must pass the current rules again.
             reasons = rules.violations(catalog.get_dish(conn, dish_id), restrictions or restrictions_of(user))
@@ -154,6 +157,42 @@ def set_quantity(user: dict, dish_id: str, quantity: int, *, restrictions: rules
                 raise TwiggyError("UNSAFE_DISH", f"Quantity not changed: this dish {'; '.join(reasons)}.", 409, reasons=reasons)
             conn.execute("UPDATE cart_items SET quantity = ? WHERE user_id = ? AND dish_id = ?", (quantity, user["id"], dish_id))
         conn.execute("UPDATE carts SET version = version + 1 WHERE user_id = ?", (user["id"],))
+        return view_in(conn, user, restrictions)
+
+
+def apply_ops(user: dict, ops: list[dict], *, restrictions: rules.Restrictions | None = None) -> dict:
+    """Apply multiple line quantity updates atomically in one transaction.
+
+    Each op is ``{"dish_id": str, "quantity": int}`` (0 removes the line). If any op fails
+    validation or safety checks, the whole transaction rolls back and cart version is unchanged.
+    """
+    if not ops:
+        return view(user)
+    restrictions = restrictions or restrictions_of(user)
+    for op in ops:
+        _check_quantity(op["quantity"], 0)
+    with db.write() as conn:
+        _ensure(conn, user["id"])
+        for op in ops:
+            dish_id, quantity = op["dish_id"], op["quantity"]
+            existing = conn.execute("SELECT quantity FROM cart_items WHERE user_id = ? AND dish_id = ?",
+                                    (user["id"], dish_id)).fetchone()
+            if not existing:
+                raise TwiggyError("NOT_IN_CART", f"Dish {dish_id} is not in your cart.", 404)
+            if quantity == 0:
+                conn.execute("DELETE FROM cart_items WHERE user_id = ? AND dish_id = ?", (user["id"], dish_id))
+            else:
+                if quantity > existing["quantity"]:
+                    reasons = rules.violations(catalog.get_dish(conn, dish_id), restrictions)
+                    if reasons:
+                        raise TwiggyError("UNSAFE_DISH", f"Quantity not changed: this dish {'; '.join(reasons)}.", 409, reasons=reasons)
+                conn.execute("UPDATE cart_items SET quantity = ? WHERE user_id = ? AND dish_id = ?",
+                             (quantity, user["id"], dish_id))
+        remaining = conn.execute("SELECT 1 FROM cart_items WHERE user_id = ? LIMIT 1", (user["id"],)).fetchone()
+        if not remaining:
+            conn.execute("UPDATE carts SET restaurant_id = NULL, version = version + 1 WHERE user_id = ?", (user["id"],))
+        else:
+            conn.execute("UPDATE carts SET version = version + 1 WHERE user_id = ?", (user["id"],))
         return view_in(conn, user, restrictions)
 
 

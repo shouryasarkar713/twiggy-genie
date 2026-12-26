@@ -22,6 +22,14 @@ class Model(BaseHTTPRequestHandler):
 
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        if (body.get("response_format") or {}).get("type") == "json_schema":
+            payload = json.dumps({"choices": [{"message": {"content": json.dumps({"classification": "QUESTION_OR_UNRELATED"})}}], "model": "mock"}).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+            return
         Model.requests.append(body)
         self.send_response(Model.status)
         self.send_header("Content-Type", "text/event-stream")

@@ -38,8 +38,9 @@ DEVANAGARI = {
     "पनीर": "paneer", "चिकन": "chicken", "मटन": "mutton", "बिरयानी": "biryani", "डोसा": "dosa", "इडली": "idli", "थाली": "thali",
     "रोल": "roll", "छोले": "chole", "भटूरे": "bhature", "पाव": "pav", "भाजी": "bhaji", "जैन": "jain", "वेज": "veg",
     "मांस": "meat", "तीखा": "teekha", "मिर्च": "mirch", "मीठा": "meetha", "खाना": "khana", "नाश्ता": "breakfast", "रुपये": "rupees",
-    "रुपए": "rupees", "के अंदर": "ke andar", "से कम": "se kam", "ऑर्डर": "order", "आर्डर": "order", "कन्फर्म": "confirm",
+    "रुपए": "rupees", "के अंदर": "ke andar", "से कम": "se kam", "तक": "tak", "बिल": "bill", "ऑर्डर": "order", "आर्डर": "order", "कन्फर्म": "confirm",
     "प्लेस": "place", "प्याज": "pyaz", "लहसुन": "lehsun", "तीखे": "teekha", "डिलीवरी": "delivery", "पेमेंट": "payment", "ऐड": "add", "नहीं": "nahi", "मत": "mat", "बिना": "bina", "हाँ": "haan", "हां": "haan", "अभी": "abhi",
+    "मंगाइए": "mangwana", "मंगाइये": "mangwana", "मंगाना": "mangwana",
     "कर दो": "kar do", "करना": "karna", "करो": "karo", "दिखाओ": "dikhao", "दीजिए": "do", "चाहिए": "chahiye", "खाता": "khata",
     "खाती": "khati", "खा सकता": "kha sakta", "खा सकती": "kha sakti", "पसंद": "pasand", "मुझे": "mujhe", "से": "se", "कम": "kam",
     "एक": "ek", "दो": "do", "तीन": "teen", "और": "aur", "लेकिन": "lekin", "है": "hai",
@@ -84,6 +85,11 @@ _LIMIT_WORDS = (r"(?:under|below|within|less than|not? more than|not a (?:single
                 r"(?:want|wish|willing) to spend(?: is| only| at most| no more than)*|spend (?:at most|no more than|only)|(?:don'?t|do not|never) spend (?:more than|over|above)|ceiling(?: for [a-z ]{0,20}?)?(?: is| of)?|upto|up to)")
 _UNTRACKED_KNOWN = ("fish", "sesame", "mustard")
 _ALLERGY_WORD = r"(?:ground\s?nuts?|tree\s?nuts?|dry\s?fruits?|shell\s?fish|sea\s?food|[a-z]+)"
+
+# Medical/event nouns that follow "allergic" ("allergic reaction", "allergic shock") without naming a food.
+ALLERGY_SYMPTOMS = frozenset("""reaction reactions symptom symptoms response attack shock episode flare
+    rash rashes hives swelling test tests panel history medication medicine pill shot card list note
+    warning risk concern diagnosis clinic doctor""".split())
 
 # Words that turn up next to "allergy" without naming a food ("a nut allergy but ...", "a peanut allergy so ...").
 NOT_ALLERGENS = frozenset("""ho a add advice alert also although am an and any anyway anything are as at bad be because been but
@@ -452,15 +458,18 @@ def _allergens(text: str) -> list[str]:
             word, names = parts[position], rules.normalize_allergen(parts[position])
             known = all(x in rules.TRACKED or x in _UNTRACKED_KNOWN for x in names)
             # an unfamiliar word counts after "allergic" or "allergy to/is"; later in a list only if it ends the phrase
+            # Never treat medical/event nouns ("allergic reaction", "allergic shock") as food allergens.
             rest = text[match.start(3) + len("".join(parts[:position + 1])):]
-            plausible = word not in NOT_ALLERGENS and (kind == "allergic" or bool(link)) and (
-                position == 0 or bool(re.match(r"\s*($|[.;!?,])", rest)))
-            if (known and word not in NOT_ALLERGENS) or plausible:
+            is_symptom = word in ALLERGY_SYMPTOMS
+            plausible = (not is_symptom and word not in NOT_ALLERGENS
+                         and (kind == "allergic" or bool(link))
+                         and (position == 0 or bool(re.match(r"\s*($|[.;!?,])", rest))))
+            if (known and not is_symptom and word not in NOT_ALLERGENS) or plausible:
                 found += names
             elif position:
                 break  # "allergic to shellfish, show me dinner" is one allergy
     for match in re.finditer(rf"({_ALLERGY_WORD}) allerg(?:y|ies)\b", text):
-        if match.group(1) not in NOT_ALLERGENS:
+        if match.group(1) not in NOT_ALLERGENS and match.group(1) not in ALLERGY_SYMPTOMS:
             found += rules.normalize_allergen(match.group(1))
     # every item of "no peanuts, cashews or almonds" counts
     lead = r"\b(?:no|without|avoid|skip)(?: any| added| more| extra| the)* "
@@ -482,8 +491,16 @@ def _allergens(text: str) -> list[str]:
         if re.search(r"c(?:oe|e)liac", clause):
             found.append("gluten")
         words = re.findall(r"[a-z]+", clause)
-        for word in words + [f"{a} {b}" for a, b in zip(words, words[1:])]:
-            found += _known(word)
+        # Match bigrams first so "tree nuts" yields ('tree_nut',) without also firing unigram "nuts" -> 'peanut'.
+        used: set[int] = set()
+        for i in range(len(words) - 1):
+            pair = _known(f"{words[i]} {words[i + 1]}")
+            if pair:
+                found += pair
+                used.update((i, i + 1))
+        for i, word in enumerate(words):
+            if i not in used:
+                found += _known(word)
     if _REFERS_BACK.search(text) and re.search(r"\bfish\b", text):  # "fish fry, they give me hives"
         found.append("fish")
     # "peanut chikki, can't have it": a health reason with no other food named is about the dish
@@ -534,6 +551,8 @@ def _unread_allergy(text: str, found: list[str], devanagari: bool) -> bool:
                 return True
     if not _ALLERGY_CUE.search(text) or _NO_ALLERGY.search(text) and _bare_no_allergy(text):
         return False
+    if re.search(r"\ballergic (?:reaction|reactions|shock|episode|attack|symptom|symptoms|response)\b", text) and not found:
+        return True  # "I have an allergic reaction" without a named food requires clarification
     if (devanagari or _ABOUT_ME.search(text)) and not found:
         return True  # an allergy in Hindi or Hinglish with no food read from it
     for pattern in _ALLERGY_LISTS:
@@ -820,6 +839,19 @@ def food_cleared(text: str, food: str) -> bool:
                           rf"\b{f}\w* (?:theek|thik) hai\b|\bi can (?:eat|have) {f}", text))
 
 
+def is_ingredient_question(message: str) -> bool:
+    """True when the user is merely asking whether a dish contains an ingredient, not declaring an avoidance."""
+    text = normalise(message)
+    asks = bool(re.search(r"[?？]|\b(?:only|just) (?:asking|checking|wondering)\b", message, re.I))
+    about_contents = bool(re.search(
+        r"\b(?:does|is|are|has|have|contains?|have any|there any|me|mein)\b.*\b(?:contain|have|has|in |use |uses )\b"
+        r"|\b(?:only|just) (?:asking|checking|wondering)\b", text))
+    avoids = bool(re.search(
+        r"\b(?:allerg\w*|intoleran\w*|avoid|skip|without|free|no (?:peanut|nut|dairy|milk|gluten|soy|soya|egg|shellfish|sesame|mustard|fish)|"
+        r"don'?t (?:want|eat|add)|can'?t (?:eat|have)|cannot (?:eat|have)|bina|nahi chahiye|mat)\b", text))
+    return asks and about_contents and not avoids
+
+
 def parse(message: str) -> Parsed:
     text = _digits(normalise(message))
     p = Parsed(text=text)
@@ -865,9 +897,17 @@ def parse(message: str) -> Parsed:
     # "300 se ek rupaya bhi upar nahi", "400 se zyada mat": the figure comes before the negation
     money = money or re.search(r"\b(\d{3,6})\s*(?:rs\.? |rupees |rupaye |rupaya )?se (?:(?:ek|1) (?:bhi )?(?:rupee|rupay[ae]|paisa) (?:bhi )?)?"
                                r"(?:upar|zyada|jyada|jada|adhik) (?:bilkul )?(?:nahi|nahin|mat|na)\b", money_text)
-    if not re.search(r"\b(?:no way|can'?t|cannot|won'?t|don'?t|do not|never|not)\b", text):
-        money = money or re.search(r"\b(?:stretch(?: it)? to|go up to|i meant) (?:rs\.? ?|₹ ?)?(\d{3,6})"
-                                   r"(?= ?(?:rs\b|rupees|rupaye)|\s*(?:$|[.,!;]))", text)
+    # Match "stretch to ₹900 (all in)", "go up to 900", "i meant 1100, not 80" (only reject negation BEFORE the phrase,
+    # never a trailing ", not 80" rejecting the old typo).
+    for raise_match in re.finditer(
+        r"\b(?:stretch(?: it)? to|go up to|i meant) (?:rs\.? ?|₹ ?)?(\d{3,6})"
+        r"(?= ?(?:rs\b|rupees|rupaye|all in\b|total\b|including\b)|\s*(?:$|[.,!;]))",
+        text,
+    ):
+        before = text[max(0, raise_match.start() - 25):raise_match.start()]
+        if not re.search(r"\b(?:no way|can'?t|cannot|won'?t|don'?t|do not|never|not)\b\s*$", before):
+            money = money or raise_match
+            break
     left = None if re.match(r"(?:is|are|does|how|why|what)\b", text) else money_left(money_text)
     money = money or left
     if money and not not_the_speakers_own(message, text):
@@ -941,8 +981,10 @@ _YES = {"yes", "yes please", "yeah", "yep", "yup", "y", "confirm", "confirmed", 
         "kar do", "order kar do", "haan order kar do", "theek hai", "haan ab order confirm kar do", "haan order confirm kar do",
         "haan confirm kar do", "order confirm kar do", "confirm kar do", "haan ab confirm kar do", "हाँ", "हां", "हाँ ऑर्डर कर दो",
         "हां ऑर्डर कर दो"}
-_NO = {"no", "nope", "no thanks", "not now", "don't", "dont", "don't order", "stop", "wait", "cancel", "cancel it", "nahi", "mat karo", "no don't", "order mat karo", "order mat karna",
-       "abhi order mat karo", "abhi order mat karna", "order abhi mat karo", "order abhi place mat karna", "abhi nahi", "नहीं", "मत करो"}
+_NO = {"no", "nope", "no thanks", "not now", "don't", "dont", "don't order", "no don't place it", "no not yet", "abhi mat mangwana",
+       "nahi abhi mat mangwana", "order mat karna abhi", "stop", "wait", "cancel", "cancel it", "nahi", "mat karo", "no don't", "order mat karo", "order mat karna",
+       "abhi order mat karo", "abhi order mat karna", "order abhi mat karo", "order abhi place mat karna", "abhi nahi", "नहीं", "मत करो",
+       "नहीं अभी मत मंगाइए", "नहीं अभी मत मंगाइये"}
 
 
 def _bare(message: str) -> str:
