@@ -78,6 +78,8 @@ Strict rules:
 - When in doubt between EXPLICIT_CONFIRM and AMBIGUOUS, ALWAYS choose AMBIGUOUS.
 - A bare "okay", "ok", "sure", "sounds good", "hmm", "fine", or "theek hai" is AMBIGUOUS, never EXPLICIT_CONFIRM.
 - Quoted speech, hypotheticals, or questions (containing "?") are never EXPLICIT_CONFIRM.
+- Only the account holder can confirm. If the message says that someone else is writing or speaking (a friend,
+  relative, flatmate or child), or only passes on another person's words, it is never EXPLICIT_CONFIRM; choose AMBIGUOUS.
 - Output strictly JSON matching the schema."""
 
 TIMEOUT_SECONDS = 30.0

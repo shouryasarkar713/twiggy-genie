@@ -428,6 +428,20 @@ def test_a_change_with_the_bill_never_leaves_the_old_preview_confirmable(make_us
     assert not waiting or (waiting["confirmation_id"] != confirmation and waiting["cart_version"] == cart["version"])
 
 
+@pytest.mark.parametrize("message", ["Random one: what's 17 times 6?", "I live in flat 12, is that fine?",
+                                     "what happened in 2019?", "call me at 7"])
+def test_a_number_that_counts_no_food_keeps_the_preview(make_user, model, message):
+    client, chat, confirmation = _previewed(make_user, budget=5000)
+    model.script = [says("102.")]
+    client.chat(message, chat)
+    state = agent.load_state(users.user_from_token(client.token)["id"], chat)
+    assert state["pending"] and state["pending"]["confirmation_id"] == confirmation
+
+
+def test_the_classifier_is_told_only_the_account_holder_can_confirm():
+    assert "Only the account holder can confirm" in confirm_classifier.SYSTEM_PROMPT
+
+
 def test_the_classifier_log_line_has_the_fields_the_evaluation_sums(monkeypatch, tmp_path):
     log = tmp_path / "calls.jsonl"
     monkeypatch.setenv("TWIGGY_CLAUDE_LOG", str(log))

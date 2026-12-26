@@ -182,15 +182,18 @@ _BILL_WORDS = re.compile(r"\b(?:bill|total|how much|kitn[aei])\b")  # "show me m
 _CHANGE_WORDS = re.compile(r"\b(?:change|swap|replace|remove|add|instead|quantity|but|first|before|if|unless|after|once|lekin|pehle)\b")
 
 
+_PORTION_TALK = re.compile(r"\b(?:plates?|portions?|kar do|kardo|kar dijiye|just|only|sirf|bas|more)\b")
 _EDIT_WORDS = re.compile(r"\b(?:make|change|add|remove|delete|drop|swap|replace|instead|hata\w*|nika+l\w*|badha\w*|kam kar\w*)\b|जोड़|हटा|बदल")
 
 
 def _asks_for_change(pending: dict, parsed: nlu.Parsed) -> bool:
-    """An edit word, or a count that is not what the preview holds: the preview no longer answers this message."""
+    """An edit word, or a count of food that is not what the preview holds: the preview no longer answers this
+    message. A number that counts nothing ("what's 17 times 6?") changes nothing."""
     if _EDIT_WORDS.search(parsed.text):
         return True
     held = [quantity for _, quantity in pending.get("items") or []]
-    return parsed.quantity is not None and parsed.quantity != sum(held) and parsed.quantity not in held
+    return (parsed.quantity is not None and parsed.quantity != sum(held) and parsed.quantity not in held
+            and bool(parsed.dishes or _PORTION_TALK.search(parsed.text)))
 
 
 async def _show_pending(tools, state: dict, user: dict) -> str:
