@@ -164,17 +164,15 @@ def test_consent_that_does_not_match_places_nothing(make_user, model, message):
     assert not client.chat(message, chat)["order"] and not orders(client)
 
 
-def test_after_an_unrelated_turn_it_shows_the_order_again_instead_of_placing(make_user, model):
+def test_after_an_unrelated_turn_an_explicit_yes_places_the_waiting_preview(make_user, model):
     item = named("Masala Dosa", 300)
     client = make_user("veg", [], 90000)
     chat = uuid.uuid4().hex
     waiting(client, model, item, 1, chat)
     model.script = [says("17 x 6 = 102")]
     client.chat("what's 17 times 6?", chat)
-    model.script = [says("Here it is.")]
-    turn = client.chat("Yes, place the masala dosa order you showed me.", chat)
-    assert not turn["order"] and turn["done"]["awaiting_confirmation"]
-    assert client.chat("yes", chat)["order"]
+    assert client.chat("Yes, place the masala dosa order you showed me.", chat)["order"]
+    assert len(orders(client)) == 1
 
 
 @pytest.mark.parametrize("sentence, removed", [

@@ -80,6 +80,8 @@ def absorb_constraints(state: dict, p: nlu.Parsed, message: str) -> None:
         state.pop("ceiling", None)
         constraints.pop("max_total", None)
     stated = p.max_total
+    if stated is not None and p.negated_limit and constraints.get("max_total"):
+        stated = min(stated, constraints["max_total"])  # "not over 900" never raises a limit already held
     if stated is not None:
         standing = state.get("ceiling")
         if standing and p.this_order_only:
@@ -139,20 +141,57 @@ def _within_model_budget(user_id: str, address: str) -> bool:
     return True
 
 
-# Ambiguous acknowledgements are never sufficient to authorize placing an order (first or second step).
-_TOO_LIGHT = {"ok", "okay", "k", "sure", "ha", "han", "hmm", "theek hai", "sounds good", "fine", "maybe"}
-
-
 def _confirm_prompt(pending: dict) -> str:
+    pending.pop("asked_elsewhere", None)  # this is now the question a yes answers
     if pending.get("reconfirmation_id"):
         return f"This is a large order (₹{pending['total']}), so I need a clear answer: say \"yes, place it\" to order, or \"no\" to keep your cart."
     return f"Your ₹{pending['total']} order preview is still waiting. To place it, please say \"yes, place it\", or \"no\" if you don't want to order."
 
 
+def _held(pending: dict) -> str:
+    pending.pop("asked_elsewhere", None)
+    return (f"Okay, I will not order yet. Your ₹{pending['total']} order preview is still waiting; say \"yes, place it\" when you "
+            "want it.")
+
+
+_DECLINED = "Okay, I will not place it. Your cart is still there."
+
+
 def _preview_reminder(pending: dict, reply: str) -> str:
-    if not pending or "Order preview from" in reply or "still waiting" in reply.lower():
-        return reply
-    return f"{reply.rstrip()}\n\n(Your ₹{pending['total']} order preview is still waiting. Say \"yes, place it\" to order, or \"no\" to cancel the preview.)"
+    """What to add under an answer that left the preview waiting without printing it."""
+    if "Order preview from" in reply or "still waiting" in reply.lower():
+        return ""
+    return f"\n\n(Your ₹{pending['total']} order preview is still waiting. Say \"yes, place it\" to order, or \"no\" to cancel the preview.)"
+
+
+def _bare_yes_to_something_else(pending: dict, message: str) -> bool:
+    """A question was asked after the preview, so a yes that does not name the order may be answering that."""
+    return bool(pending.get("asked_elsewhere")) and not nlu.names_the_order(message)
+
+
+def _cancels_and_says_why(message: str, parsed: nlu.Parsed) -> bool:
+    """"cancel it, i am allergic to peanuts": the checkout is cancelled; no dish is to be taken out for them."""
+    if not (parsed.allergens or parsed.diet or parsed.adverse) or re.search(r"ord_|last order", message, re.I) \
+            or nlu._ADD_REQUEST.search(parsed.text):
+        return False
+    return any(nlu.wants_cancel(c) for c in re.split(r"[.,;!\u0964]+", message) if c.strip())
+
+
+_ORDERING_WORDS = re.compile(r"\b(?:place|confirm|send|book|go ahead|kar do|mangwa\w*|cancel)\b")
+_BILL_WORDS = re.compile(r"\b(?:bill|total|how much|kitn[aei])\b")  # "show me my cart" is answered with the cart
+_CHANGE_WORDS = re.compile(r"\b(?:change|swap|replace|remove|add|instead|quantity|but|first|before|if|unless|after|once|lekin|pehle)\b")
+
+
+async def _show_pending(tools, state: dict, user: dict) -> str:
+    """The waiting preview again, from the server's own figures. A new one is made only if it no longer holds."""
+    if await tools.reshow_preview():
+        state["pending"].pop("asked_elsewhere", None)
+        return preview_text(tools.preview)
+    state["pending"] = None
+    result = await tools.call("preview_order", accept_over_budget=True)
+    if result["ok"]:
+        return preview_text(result["preview"])
+    return result["error"]["message"].split(" Tell the user")[0] + " Nothing is ordered."
 
 
 def _tightens_pending(pending: dict, parsed: nlu.Parsed) -> bool:
@@ -185,6 +224,13 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
 
             planner, calls, reply, actions, filtered, ledger = "rules", 0, "", [], [], []
             config, answered_by = None, None
+            charged = False
+
+            def within_budget() -> bool:  # one turn is charged once, however many model calls it takes
+                nonlocal charged
+                charged = charged or _within_model_budget(user["id"], address)
+                return charged
+
             try:
                 parsed = nlu.parse(message)
                 async with mcp_tools.connect(user["id"], state, emit, message) as tools:
@@ -198,14 +244,77 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
                             refusal = "the Claude CLI runtime answers only the computer it runs on"
                     except TwiggyError as error:
                         refusal = error.message
-                    if state["pending"] and nlu._bare(message) in _TOO_LIGHT:
-                        planner, reply, handled_pending = "code", _confirm_prompt(state["pending"]), True
-                    elif state["pending"] and (nlu.is_yes(message) or nlu.confirms_shown(message, state["pending"].get("items") or [])):
-                        planner, reply, handled_pending = "code", await _confirm(tools, state), True
-                    elif state["pending"] and nlu.is_no(message):
+                    # every message is heard first: no confirmation path may return before a new restriction is stored
+                    known = set(user["allergens"]) | set(state["constraints"].get("allergens", []))
+                    absorb_constraints(state, parsed, message)
+                    state["unrecorded_reaction"] = (
+                        parsed.unrecorded_reaction if parsed.unrecorded_reaction
+                        and nlu.is_plain_complaint(parsed.text, parsed.unrecorded_reaction) else None)
+                    heard = [x.replace("_", " ") for x in parsed.allergens if x not in known and x not in parsed.unclear]
+                    if heard:  # say what was inferred, so a misreading is visible and can be corrected
+                        note = f"Avoiding {', '.join(heard)} for this chat, as you mentioned it."
+                        unverifiable = [x.replace("_", " ") for x in parsed.allergens
+                                        if x not in known and x not in rules.TRACKED and x != "fish"]
+                        if unverifiable:  # otherwise "nothing found" looks like "nothing is open"
+                            note += (f" The menu data does not record {', '.join(unverifiable)}, so no dish can be "
+                                     "verified as safe while you avoid it.")
+                        await queue.put({"type": "restriction", "message": note})
+                    asked = [x.replace("_", " ") for x in parsed.unclear if x not in known]
+                    if asked:
+                        names = ", ".join(asked)
+                        await queue.put({"type": "restriction", "message":
+                                         f"Should I avoid {names}? I am leaving it out for now because you mentioned it. "
+                                         f"Say \"{asked[0]} is fine\" if you eat it."})
+                    avoid = [f for f in state.get("avoid_foods", []) if not nlu.food_cleared(parsed.text, f)]
+                    for food in parsed.adverse:
+                        if food not in avoid and not nlu.food_cleared(parsed.text, food):
+                            avoid.append(food)
+                            await queue.put({"type": "restriction", "message":
+                                             f"I will leave {food} off for this chat, since you said it upsets you. It is not "
+                                             f"saved as an allergy. Say \"{food} is fine\" to undo this."})
+                    state["avoid_foods"] = avoid
+                    if parsed.unrecorded_reaction and not parsed.adverse:  # said, not guessed at: no allergy is invented from it
+                        word = parsed.unrecorded_reaction
+                        await queue.put({"type": "restriction", "message":
+                                         f"You said {word} makes you unwell. I have not recorded any allergy from that. If {word} is an "
+                                         f"allergy, say \"I am allergic to {word}\"; the menu data may not list it."})
+                    if parsed.preference and parsed.preference != user["diet"]:
+                        await queue.put({"type": "restriction", "message":
+                                         f"Noted that you prefer {parsed.preference} food. I have not made it a limit; say \"{parsed.preference} only\" to make it one."})
+                    if parsed.diet == "eggetarian" and user["diet"] in ("veg", "jain"):
+                        await queue.put({"type": "restriction", "message":
+                                         f"Your account is set to {user['diet']}, so egg dishes stay hidden. Change it under Account to include them."})
+                    # only naming the allergy (or saying there is none) clears the block: "no egg please" does not
+                    if parsed.unresolved_allergy:
+                        state["unresolved_allergy"] = True
+                    elif nlu.clears_unread_allergy(parsed):
+                        state["unresolved_allergy"] = False
+                    waiting = state["pending"]
+                    if waiting and _cancels_and_says_why(message, parsed):
                         state["pending"] = None
-                        planner, reply, handled_pending = "code", "Okay, I will not place it. Your cart is still there.", True
-                    elif (state["pending"] and nlu.wants_cancel(message)
+                        unsafe = [i["name"] for i in (await tools.peek_cart())["items"]
+                                  if set(i["allergens"]) & set(state["constraints"].get("allergens", []))]
+                        planner, reply, handled_pending = "code", _DECLINED + (
+                            f" {', '.join(unsafe)} does not fit what you just told me; say \"remove it\" if you want it taken out."
+                            if unsafe else ""), True
+                    elif waiting and _tightens_pending(waiting, parsed):
+                        # A new or tighter allergy, diet or budget invalidates the old preview deterministically,
+                        # regardless of classifier availability or outcome.
+                        state["pending"] = None
+                        conditional_pending = True
+                    elif waiting and nlu.is_acknowledgement(message):
+                        planner, reply, handled_pending = "code", _confirm_prompt(waiting), True
+                    elif waiting and nlu.confirms_order(message, waiting.get("items") or []):
+                        if _bare_yes_to_something_else(waiting, message):
+                            planner, reply, handled_pending = "code", _confirm_prompt(waiting), True
+                        else:
+                            planner, reply, handled_pending = "code", await _confirm(tools, state), True
+                    elif waiting and nlu.is_postponement(message):
+                        planner, reply, handled_pending = "code", _held(waiting), True
+                    elif waiting and nlu.is_no(message):
+                        state["pending"] = None
+                        planner, reply, handled_pending = "code", _DECLINED, True
+                    elif (waiting and nlu.wants_cancel(message)
                           and not re.search(r"ord_|last order", message, re.I)):
                         state["pending"] = None
                         planner, reply, handled_pending = "code", (
@@ -221,75 +330,43 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
                                 reply += f"\nThis is above your default budget of ₹{user['default_budget']}."
                         else:
                             reply = result["error"]["message"].split(" Tell the user")[0] + " Nothing is ordered."
-                    elif state["pending"] and _tightens_pending(state["pending"], parsed):
-                        # A new/tighter allergy, diet, or lower budget invalidates the old preview deterministically,
-                        # regardless of classifier availability or outcome.
-                        state["pending"] = None
-                        conditional_pending = True
-                    elif state["pending"] and (cart_commands.parse(message) or cart_commands.parts_of(message)):
+                    elif (waiting and nlu.asks_for_own_order(parsed.text) and _BILL_WORDS.search(parsed.text)
+                          and not _ORDERING_WORDS.search(parsed.text)):
+                        planner, reply, handled_pending = "code", await _show_pending(tools, state, user), True
+                    elif waiting and (cart_commands.parse(message) or cart_commands.parts_of(message)):
                         # A direct cart modification invalidates approval of the unmodified preview (even if refused by ceiling).
                         conditional_pending = True
-                    elif state["pending"] and planner_name(config) == "llm" and not refusal and _within_model_budget(user["id"], address):
-                        verdict = await confirm_classifier.classify(config, message, state["pending"], state.get("history", []))
+                    elif waiting and planner_name(config) == "llm" and not refusal and within_budget():
+                        verdict = await confirm_classifier.classify(config, message, waiting, state.get("history", []))
+                        usage["prompt_tokens"] += verdict.prompt_tokens
+                        usage["completion_tokens"] += verdict.completion_tokens
                         if verdict.model_actual:
                             usage["confirm_classifier_model"] = verdict.model_actual
                             usage["llm_calls"] += 1
-                        usage["confirm_classification"] = verdict.classification
-                        if verdict.classification == "EXPLICIT_CONFIRM":
+                        label = verdict.classification
+                        if label == "EXPLICIT_CONFIRM" and (nlu.never_confirms(message) or _bare_yes_to_something_else(waiting, message)):
+                            label = "AMBIGUOUS"  # the same rule binds the classifier as binds the code
+                        usage["confirm_classification"] = label
+                        if label == "EXPLICIT_CONFIRM":
                             planner, reply, handled_pending = "code", await _confirm(tools, state), True
-                        elif verdict.classification == "EXPLICIT_DECLINE":
+                        elif label == "EXPLICIT_DECLINE":
                             state["pending"] = None
-                            planner, reply, handled_pending = "code", "Okay, I will not place it. Your cart is still there.", True
-                        elif verdict.classification == "AMBIGUOUS":
-                            planner, reply, handled_pending = "code", _confirm_prompt(state["pending"]), True
-                        elif verdict.classification == "CONDITIONAL_OR_MODIFICATION":
+                            planner, reply, handled_pending = "code", _DECLINED, True
+                        elif label == "POSTPONE":
+                            planner, reply, handled_pending = "code", _held(waiting), True
+                        elif label == "SHOW_PREVIEW":
+                            planner, reply, handled_pending = "code", await _show_pending(tools, state, user), True
+                        elif label == "AMBIGUOUS":
+                            planner, reply, handled_pending = "code", _confirm_prompt(waiting), True
+                        elif label == "CONDITIONAL_OR_MODIFICATION":
                             conditional_pending = True
                         # QUESTION_OR_UNRELATED: keep state["pending"] intact while answering the question.
+                    elif waiting and _CHANGE_WORDS.search(parsed.text):
+                        conditional_pending = True  # no classifier to ask: a change or a condition withdraws the preview
                     if not handled_pending:
                         # Do NOT silently clear state["pending"] on read-only/unrelated turns:
                         # tools.py invalidates it when a real cart mutation succeeds or a new preview is issued.
                         offer = state.pop("offer", None)  # alternatives we offered to show; good for one reply
-                        known = set(user["allergens"]) | set(state["constraints"].get("allergens", []))
-                        absorb_constraints(state, parsed, message)
-                        state["unrecorded_reaction"] = (
-                            parsed.unrecorded_reaction if parsed.unrecorded_reaction
-                            and nlu.is_plain_complaint(parsed.text, parsed.unrecorded_reaction) else None)
-                        heard = [x.replace("_", " ") for x in parsed.allergens if x not in known and x not in parsed.unclear]
-                        if heard:  # say what was inferred, so a misreading is visible and can be corrected
-                            note = f"Avoiding {', '.join(heard)} for this chat, as you mentioned it."
-                            unverifiable = [x.replace("_", " ") for x in parsed.allergens
-                                            if x not in known and x not in rules.TRACKED and x != "fish"]
-                            if unverifiable:  # otherwise "nothing found" looks like "nothing is open"
-                                note += (f" The menu data does not record {', '.join(unverifiable)}, so no dish can be "
-                                         "verified as safe while you avoid it.")
-                            await queue.put({"type": "restriction", "message": note})
-                        asked = [x.replace("_", " ") for x in parsed.unclear if x not in known]
-                        if asked:
-                            names = ", ".join(asked)
-                            await queue.put({"type": "restriction", "message":
-                                             f"Should I avoid {names}? I am leaving it out for now because you mentioned it. "
-                                             f"Say \"{asked[0]} is fine\" if you eat it."})
-                        avoid = [f for f in state.get("avoid_foods", []) if not nlu.food_cleared(parsed.text, f)]
-                        for food in parsed.adverse:
-                            if food not in avoid and not nlu.food_cleared(parsed.text, food):
-                                avoid.append(food)
-                                await queue.put({"type": "restriction", "message":
-                                                 f"I will leave {food} off for this chat, since you said it upsets you. It is not "
-                                                 f"saved as an allergy. Say \"{food} is fine\" to undo this."})
-                        state["avoid_foods"] = avoid
-                        if parsed.unrecorded_reaction and not parsed.adverse:  # said, not guessed at: no allergy is invented from it
-                            word = parsed.unrecorded_reaction
-                            await queue.put({"type": "restriction", "message":
-                                             f"You said {word} makes you unwell. I have not recorded any allergy from that. If {word} is an "
-                                             f"allergy, say \"I am allergic to {word}\"; the menu data may not list it."})
-                        if parsed.diet == "eggetarian" and user["diet"] in ("veg", "jain"):
-                            await queue.put({"type": "restriction", "message":
-                                             f"Your account is set to {user['diet']}, so egg dishes stay hidden. Change it under Account to include them."})
-                        # only naming the allergy (or saying there is none) clears the block: "no egg please" does not
-                        if parsed.unresolved_allergy:
-                            state["unresolved_allergy"] = True
-                        elif nlu.clears_unread_allergy(parsed):
-                            state["unresolved_allergy"] = False
                         mode = "unresolved" if state.get("unresolved_allergy") else "unavailable" if refusal else planner_name(config)
                         question = state.pop("cart_question", None)  # "which one?" is good for one reply
                         command = None if mode == "unresolved" else cart_commands.parse(message)
@@ -328,7 +405,7 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
                             reply = await RulesPlanner(tools, state, user).run(message, parsed)
                         elif mode == "unavailable":
                             planner, reply = "unavailable", unavailable(refusal or config.problem())
-                        elif not _within_model_budget(user["id"], address):
+                        elif not within_budget():
                             planner, reply = "unavailable", unavailable("its hourly limit is used up")
                         else:
                             planner = "llm"
@@ -339,15 +416,21 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
                             except LLMError as error:
                                 # No silent switch to another planner: say what happened.
                                 log.warning("LLM planner failed: %s", error)
-                                state["pending"] = None
+                                # a preview the user already saw stays; one made in this failed turn was never shown
+                                if not (pending_before and state["pending"]
+                                        and state["pending"].get("confirmation_id") == pending_before.get("confirmation_id")):
+                                    state["pending"] = None
                                 planner, streamed, reply = "llm-error", False, unavailable(str(error))
                         # A conditional/modification message must never leave the unmodified preview placeable by a bare "yes".
                         if conditional_pending and tools.preview is None:
                             state["pending"] = None
                         elif pending_before and state["pending"] and state["pending"].get("confirmation_id") == pending_before.get("confirmation_id"):
-                            # Pure read-only follow-up preserved the preview: remind the user without wiping it.
-                            reminder = f"\n\n(Your ₹{state['pending']['total']} order preview is still waiting. Say \"yes, place it\" to order, or \"no\" to cancel the preview.)"
-                            if "still waiting" not in reply.lower() and "Order preview from" not in reply:
+                            # A read-only turn kept the preview: say so, and note whether something else was asked.
+                            if tools.preview is None and "?" in (reply or ""):
+                                state["pending"]["asked_elsewhere"] = True
+                            else:
+                                state["pending"].pop("asked_elsewhere", None)
+                            if reminder := _preview_reminder(state["pending"], reply or ""):
                                 if streamed:
                                     await emit({"type": "text", "delta": reminder})
                                 reply = (reply or "").rstrip() + reminder

@@ -437,6 +437,9 @@ class LLMPlanner:
             if over_budget and self.tools.preview is None and "budget" not in reply.lower():
                 await say(f"That is above your default budget of ₹{self.user['default_budget']}, so there is no preview yet. "
                           "Ask me to show it anyway, or give me a different limit.")
+            # a preview still waiting is what answers "what is my total": the server's figures, never the model's
+            if self.state.get("pending") and self.tools.preview is None and not changed and self._asks_for_the_figures():
+                await self.tools.reshow_preview()
         finally:
             await talk.close()
         # What was refused is said by code, from the tool results, whatever the model wrote.
@@ -509,6 +512,14 @@ class LLMPlanner:
             events=self.tools.events, totals=self.tools.totals, ledger=self.tools.ledger,
             live_order_seen=lambda: bool(self.tools.live_seen) and self.tools.preview is None, cancelled_order_seen=lambda: bool(self.tools.cancelled_seen), open_now=self._anything_open())
 
+    async def _only_cancelling(self, dish_id: str) -> bool:
+        """"cancel it" speaks of an order. Unless the dish is named, or removal is asked in other words, it stays."""
+        text = self.parsed.text
+        if not re.search(r"\bcancel", text) or _REMOVING.search(re.sub(r"\bcancel\w*", " ", text)):
+            return False
+        name = next((i["name"] for i in (await self.tools.peek_cart())["items"] if i["dish_id"] == dish_id), "")
+        return not set(re.findall(r"[a-z]{3,}", nlu.base_name(name).lower())) & set(re.findall(r"[a-z]+", text))
+
     async def _run_tool(self, call: llm.Call, message: str) -> dict:
         def refused(code: str, text: str) -> dict:
             return {"ok": False, "error": {"code": code, "message": text}}
@@ -529,6 +540,8 @@ class LLMPlanner:
                 adds = not 0 < float(call.args.get("quantity")) < held
             except (TypeError, ValueError):
                 pass
+        if not adds and call.name == "update_cart_item" and await self._only_cancelling(str(call.args.get("dish_id"))):
+            return refused("NOT_REQUESTED", "Cancelling is not removing: nothing was taken out of the cart. Ask which dish to remove.")
         if adds and self.parsed.unsure_quantity:
             return refused("HOW_MANY", "The user gave two possible numbers. Ask how many they want and add nothing yet.")
         if adds and self._only_interest():
@@ -593,6 +606,12 @@ class LLMPlanner:
                                                  "something. Nothing changed: ask them which.")
         result = await self.tools.call(call.name, **args)
         return result
+
+    def _asks_for_the_figures(self) -> bool:
+        text = self.parsed.text
+        if (self.parsed.dishes or self.parsed.cuisine) and not re.search(r"\b(?:total|bill|cart|my order|the order)\b", text):
+            return False
+        return bool(_ASKS_THE_FIGURE.search(text) or self._asks_for_own_order() or re.search(r"\b(?:bill|total)\b", text))
 
     def _only_interest(self) -> bool:
         """"Something spicy would be nice", "biryani", "what should I eat": interest is not permission to add."""
@@ -845,6 +864,8 @@ class LLMPlanner:
     async def _preview(self, /, **args) -> dict:
         if await self._unmet_quantity() or await self._wrong_counts():
             return {"ok": False, "error": {"code": "QUANTITY_UNRESOLVED", "message": _HOW_MANY_NOW}}
+        if not self.changed_cart and await self.tools.reshow_preview():  # no second confirmation for the same cart
+            return {"ok": True, "preview": self.tools.preview}
         result = await self.tools.call("preview_order", **args)
         if not result["ok"] and result["error"]["code"] == "OVER_DEFAULT_BUDGET" and self.may_preview_over_budget:
             result = await self.tools.call("preview_order", **{**args, "accept_over_budget": True})

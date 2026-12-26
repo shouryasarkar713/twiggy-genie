@@ -168,7 +168,7 @@ def test_nothing_after_a_false_claim_is_shown_and_a_real_preview_replaces_it(mak
     model.script = [does("add_to_cart", {"dish_id": good["id"]}), says("Say yes.")]
     client.chat("a snack", conversation)
     model.script = [says("No problem.")]
-    client.chat("order mat karna abhi", conversation)
+    client.chat("don't order", conversation)  # a refusal retires the preview; "not yet" would keep it
     model.script = [says("Your order has been placed! You'll receive the order ID shortly. It arrives in 15 minutes.")]
     turn = client.chat("yes", conversation)
     assert PLACED_CORRECTION in turn["text"] and "order ID shortly" not in turn["text"] and turn["preview"]

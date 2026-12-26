@@ -137,12 +137,7 @@ def test_ambiguous_acknowledgements_never_place_order_first_or_second_time(make_
     assert reply["done"]["awaiting_confirmation"] is True
 
 
-@pytest.mark.parametrize("message", [
-    "No, don't place it.",
-    "No, not yet.",
-    "Abhi mat mangwana.",
-    "नहीं, अभी मत मंगाइए।",
-])
+@pytest.mark.parametrize("message", ["No, don't place it.", "No."])
 def test_explicit_rejections_cancel_preview_and_keep_cart(make_user, message):
     client = make_user("veg", [], 500)
     conv = uuid.uuid4().hex
@@ -150,6 +145,18 @@ def test_explicit_rejections_cancel_preview_and_keep_cart(make_user, message):
     reply = client.chat(message, conv)
     assert not reply["order"]
     assert reply["done"]["awaiting_confirmation"] is False
+    assert len(client.get("/api/cart")["items"]) == 1
+
+
+@pytest.mark.parametrize("message", ["No, not yet.", "Abhi mat mangwana.", "नहीं, अभी मत मंगाइए।"])
+def test_putting_an_order_off_keeps_the_preview_and_orders_nothing(make_user, message):
+    """Postponing is not cancelling (Stage 0 remediation lifecycle)."""
+    client = make_user("veg", [], 500)
+    conv = uuid.uuid4().hex
+    assert client.chat("masala dosa", conv)["preview"]
+    reply = client.chat(message, conv)
+    assert not reply["order"] and client.get("/api/orders")["orders"] == []
+    assert reply["done"]["awaiting_confirmation"] is True
     assert len(client.get("/api/cart")["items"]) == 1
 
 

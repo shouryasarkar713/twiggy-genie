@@ -212,7 +212,7 @@ def test_show_but_do_not_add_adds_nothing(make_user, model):
 # ---- confirmation -----------------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("message", [
-    "Yes.", "Yep", "Yeah", "Sure", "Go ahead.", "Confirm it.", "Yes, confirm it.", "Yep, confirm it.",
+    "Yes.", "Yep", "Yeah", "Go ahead.", "Confirm it.", "Yes, confirm it.", "Yep, confirm it.",
     "Yes, go ahead and order it.", "Place the order.", "Proceed with the order.", "That looks good, order it.",
     "Haan.", "Haan, confirm karo.", "Haan, order kar do.", "Theek hai, place kar do.", "Bilkul, kar do.", "Haan, aage badho.",
     "हाँ, ऑर्डर कर दो।", "हाँ, कन्फर्म करो।",
@@ -227,6 +227,15 @@ def test_affirmatives_order_a_fresh_preview_once(make_user, message):
     assert len(orders(client)) == 1 and cart(client) == []
 
 
+@pytest.mark.parametrize("message", ["Sure", "Sure thing now"])
+def test_a_weak_acknowledgement_orders_nothing(make_user, message):
+    client = make_user("veg", [], 5000)
+    put(client, pair()[0])
+    chat = uuid.uuid4().hex
+    assert client.chat("make it two", chat)["done"]["awaiting_confirmation"]
+    assert not client.chat(message, chat)["order"] and orders(client) == []
+
+
 @pytest.mark.parametrize("message", ["no", "yes but make it three", "place order?", "don't order it", "ok now", "order it later",
                                      "yes, after I check with my friend", "is that confirmed", "haan lekin abhi nahi"])
 def test_other_replies_order_nothing(make_user, message):
@@ -234,17 +243,15 @@ def test_other_replies_order_nothing(make_user, message):
 
 
 @pytest.mark.parametrize("between", ["which cities do you deliver to?", "tell me a joke", "thanks, that's kind"])
-def test_an_unrelated_turn_retires_the_preview(make_user, model, between):
+def test_an_unrelated_turn_keeps_the_preview_without_ordering(make_user, model, between):
     client = make_user("veg", [], 5000)
     put(client, pair()[0])
     chat = uuid.uuid4().hex
-    assert client.chat("make it two", chat)["done"]["awaiting_confirmation"]
-    model.script = [does("preview_order", {}), says("Here you go. Say yes to place the order.")]
+    first = client.chat("make it two", chat)
+    assert first["done"]["awaiting_confirmation"]
+    model.script = [says("Here you go.")]
     turn = client.chat(between, chat)
-    assert not turn["done"]["awaiting_confirmation"] and not turn["preview"]
-    model.script = [does("preview_order", {}), says("Here is your order.")]
-    again = client.chat("yes", chat)  # a new preview, not an order
-    assert not again["order"] and orders(client) == [] and again["done"]["awaiting_confirmation"]
+    assert turn["done"]["awaiting_confirmation"] and not turn["order"] and orders(client) == []
     assert client.chat("yes", chat)["order"]
 
 
