@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import re
+from dataclasses import dataclass
 
 from .. import db, pricing
 from ..config import settings
@@ -131,6 +132,13 @@ _SAYS_NOT = re.compile(r"n't\b|\bnot\b|\bnothing\b|\bunable\b|\bnahi\b|\bnahin\b
 
 # the model's own slips (a wrong id, a malformed call): nothing the user asked for is left undone once a change goes through
 _SLIPS = ("DISH_NOT_FOUND", "INVALID_ARGUMENTS", "BAD_ARGUMENTS", "UNKNOWN_TOOL")
+# refusals that say the model proposed something the user did not ask for; a corrected plan may leave that part out
+_UNREQUESTED = ("HOW_MANY", "TOO_VAGUE", "ONLY_LOOKING", "NOT_REQUESTED", "SUBSTITUTE_NEEDS_CONSENT", "REPLACE_OR_ADD",
+                "WHICH_LINE", "DIFFERENT_DISH")
+# why one dish the model chose by itself may give way to another one it chooses
+_CANNOT_BE_HAD = ("UNSAFE_DISH", "RESTAURANT_CLOSED", "OUT_OF_CITY", "DIFFERENT_RESTAURANT", "AVOIDED_FOOD", "OVER_BUDGET",
+                  "SUBSTITUTE_NEEDS_CONSENT", "HARMS_USER", "DIFFERENT_DISH", *_SLIPS)
+_SEVERAL = re.compile(r"\b(?:both|dono|donon|each|as well as|(?:two|three|2|3) (?:different )?(?:dishes|items|things))\b|दोनों")
 
 
 def without_success_claims(text: str) -> str:
@@ -303,6 +311,35 @@ def _operations(calls: list[llm.Call]) -> list[tuple[str, dict]] | None:
     return ops
 
 
+@dataclass
+class Part:
+    """One change the model proposed in this turn, and what became of it."""
+    action: str            # add | set | remove | replace | unreadable
+    dish: str
+    new: str | None = None
+    code: str | None = None  # None: it passed every check
+
+
+def _part(name: str, args: dict) -> Part:
+    if name == "replace_cart_item":
+        return Part("replace", str(args.get("old_dish_id")), str(args.get("new_dish_id")))
+    if name == "add_to_cart":
+        return Part("add", str(args.get("dish_id")))
+    return Part("remove" if _whole(args.get("quantity")) == 0 else "set", str(args.get("dish_id")))
+
+
+def _dish_name(dish_id: str) -> str:
+    with db.read() as conn:
+        row = conn.execute("SELECT name FROM dishes WHERE id = ?", (dish_id,)).fetchone()
+    return row["name"] if row else ""
+
+
+def _listed(calls: list[llm.Call]) -> int:
+    """How many changes the model wrote down, when they cannot all be read."""
+    listed = [c.args.get("operations") if c.name == "change_cart" and isinstance(c.args, dict) else None for c in calls]
+    return sum(len(x) if isinstance(x, list) and x else 1 for x in listed)
+
+
 def substitution(parsed: nlu.Parsed, dish_id: str) -> str | None:
     """Why adding this dish would swap what the user asked for by name, or None. A substitute needs their agreement."""
     named_dish = len(parsed.dish_phrase.split()) >= 2
@@ -374,9 +411,14 @@ class LLMPlanner:
         self.refused_quantities: dict[str, int] = {}
         self.not_found: dict[str, bool] = {}  # dish searched for -> still not found anywhere
         self._remember_quantity(message)
-        # the turn's cart changes: closed once a several-part change was refused; `owed` is how many parts a
-        # corrected call must still hold, so that a half of what was asked is never saved
+        # The turn's cart changes are one plan. A refused part drops the whole plan; the model may then send the whole
+        # of it once more (`awaiting` is what that plan must account for), and after that nothing is changed.
+        # `owed` is how many parts a corrected call must hold when the refused one could not be read.
+        self.plan: list[Part] = []
+        self.awaiting: list[Part] | None = None
         self.closed, self.owed, self.blocked_preview = False, 0, False
+        self.batch_failed, self.asked_part_refused = False, False
+        self.unrequested_whys: set[str] = set()
         cart = await self.tools.peek_cart()
         if cart["items"]:
             self.tools.totals.add(cart["total"])
@@ -437,6 +479,8 @@ class LLMPlanner:
                         previewed = False
                     elif why:
                         (slips if outcome["error"]["code"] in _SLIPS else refusals).append(why)
+                    if outcome.get("ok"):  # what was proposed by mistake and then left out is not news to the user
+                        refusals = [r for r in refusals if r not in self.unrequested_whys]
                     changed = self.changed_cart = bool(self.tools.staged)
                 for call in calls:
                     if call.name in _CART_CALLS:
@@ -478,6 +522,10 @@ class LLMPlanner:
                     changed = self.changed_cart = False
                     self.blocked_preview = True
                     refusals.append(_why(committed["error"]))
+            # A change the user asked for failed: no preview of the unchanged cart may stay confirmable either.
+            if self.batch_failed and self.asked_part_refused:
+                self.state["pending"], self.tools.preview = None, None
+                previewed = False
             # a preview made before the refusal must not stay confirmable either
             unclear = (await self._unmet_quantity() or await self._wrong_counts()) and bool((await self.tools.peek_cart())["items"])
             if unclear:
@@ -515,6 +563,8 @@ class LLMPlanner:
             if self.state.get("pending") and self.tools.preview is None and not changed and self._asks_for_the_figures():
                 await self.tools.reshow_preview()
         finally:
+            if self.tools.staged:  # the turn did not finish: nothing of it is saved, and the record says so
+                self.tools.discard()
             await talk.close()
         # Asked to order, with no preview to show for it: only the record is said, never a guess at why.
         if (self.tools.preview is None and not self.tools.events and not self.state.get("pending") and nlu.names_the_order(message)
@@ -533,7 +583,9 @@ class LLMPlanner:
             if not succeeded:
                 text = without_success_claims("".join(from_model))
                 reply = "\n\n".join(x for x in (text, *written_by_code) if x)
-            await say(f"{head}: {'; '.join(dict.fromkeys(refusals))}.")
+            rest = " Tell me if you want the rest without it." if not succeeded and self.batch_failed and \
+                len({(part.action, part.dish) for part in self.plan}) > 1 else ""
+            await say(f"{head}: {'; '.join(dict.fromkeys(refusals))}.{rest}")
             if not succeeded and self.tools.preview is None:
                 await self.emit({"type": "replace", "text": reply})
         # A dish the user named that no search found must be said, not quietly dropped beside the ones that were.
@@ -702,8 +754,8 @@ class LLMPlanner:
         return await self.tools.call(call.name, **args)
 
     async def _change(self, calls: list[llm.Call], message: str) -> tuple[dict, str | None]:
-        """Every cart change the model asked for in one response, staged as one. Returns the result every one of those
-        calls is given, and why it was refused (in words for the user)."""
+        """Every cart change the model asked for in one response, added to the turn's plan. Returns the result every one
+        of those calls is given, and why it was refused (in words for the user)."""
         def failed(code: str, text: str, why: str | None = None) -> tuple[dict, str]:
             result = {"ok": False, "error": {"code": code, "message": f"{text} NOTHING in the cart was changed."}}
             return result, why or _why(result["error"])
@@ -716,27 +768,43 @@ class LLMPlanner:
                                               "Tell the user and ask what they want.")
             return result, None
         ops = _operations(calls)
-        before = len(self.tools.staged)
-        size = before + len(ops or calls)
-        several = size > 1 or self._asks_for_several()
+        size = len(ops) if ops is not None else _listed(calls)
+        again = self.awaiting is not None  # this is the one reattempt
+        if again and (size < self.owed or (ops is not None and self._unaccounted([_part(*op) for op in ops]))):
+            self.closed = True
+            result, _ = failed("INCOMPLETE_CHANGE", "That is not the whole of what was asked. No further change is made for "
+                                                    "this message: tell the user and ask what they want.")
+            return result, None
+        several = len(self.plan) + size > 1 or self._asks_for_several()
 
-        def stop(result: dict, why: str | None, code: str) -> tuple[dict, str | None]:
+        def stop(result: dict, why: str | None, code: str, parts: list[Part]) -> tuple[dict, str | None]:
+            """Drop the whole plan."""
             self.tools.discard()
-            if code in _SLIPS:
-                self.owed = max(self.owed, size)
-            elif several:
+            self.plan += parts
+            self.batch_failed = True
+            if code in _SLIPS or code == "INCOMPLETE_CHANGE":
+                self.owed = max(self.owed, len(self.plan), size)
+            if again:
                 self.closed = True
+            else:
+                self.awaiting = list(self.plan)
             self.blocked_preview = self.blocked_preview or several or code not in _GUARDS
+            if code in _UNREQUESTED and why:
+                self.unrequested_whys.add(why)
+            if code not in _UNREQUESTED or several:
+                self.asked_part_refused = True
             return result, why
 
         if ops is None:
-            return stop(*failed("BAD_ARGUMENTS", "operations must be a list of changes, each with an action and a dish_id."), "BAD_ARGUMENTS")
-        if size < self.owed:
-            return stop(*failed("INCOMPLETE_CHANGE", "That is only part of what was asked. Send every change in one call."), "INCOMPLETE_CHANGE")
-        ids = [str(a.get("dish_id") or a.get("old_dish_id")) for _, a in ops]
+            return stop(*failed("BAD_ARGUMENTS", "operations must be a list of changes, each with an action and a dish_id."),
+                        "BAD_ARGUMENTS", [Part("unreadable", str(n), code="BAD_ARGUMENTS") for n in range(size)])
+        parts = [_part(name, args) for name, args in ops]
+        ids = [part.dish for part in parts]
         if len(set(ids)) != len(ids):
-            return stop(*failed("CONFLICTING_CHANGES", "The same dish was changed twice.",
-                                "the same dish was changed twice"), "CONFLICTING_CHANGES")
+            for part in parts:
+                part.code = "CONFLICTING_CHANGES"
+            return stop(*failed("CONFLICTING_CHANGES", "The same dish was changed twice.", "the same dish was changed twice"),
+                        "CONFLICTING_CHANGES", parts)
         held = {i["dish_id"]: i["quantity"] for i in (await self.tools.peek_cart())["items"]}
 
         def order(item) -> int:  # what frees room goes first, so a swap or a lowering never trips a limit half way
@@ -746,9 +814,10 @@ class LLMPlanner:
                 return 0 if quantity is not None and quantity < held.get(args.get("dish_id"), 0) else 2
             return 1 if name == "replace_cart_item" else 2
 
-        said, second_thought = None, None
-        earlier = {o["dish_id"] for o in self.tools.staged}  # lines this turn's earlier calls already changed
-        for _, (name, args) in sorted(enumerate(ops), key=order):
+        said = None
+        ordered = sorted(enumerate(ops), key=order)
+        done: list[Part] = []
+        for position, (index, (name, args)) in enumerate(ordered):
             gone = {o["dish_id"] for o in self.tools.staged if o["op"] == "replace" or (o["op"] == "set" and o["quantity"] == 0)}
             if name == "update_cart_item" and args.get("quantity") == 0 and args.get("dish_id") in gone:
                 continue  # already taken out by an earlier part of this change
@@ -759,28 +828,84 @@ class LLMPlanner:
                 self._note_refused_quantity(llm.Call("", name, args), result)
             if result.get("ok"):
                 said = result
+                done.append(parts[index])
                 continue
             error = result["error"]
             if error.get("code") == "ALREADY_THERE":
                 said = said or result
+                done.append(parts[index])
                 continue
-            if error.get("code") == "NOT_REQUESTED" and args.get("dish_id") in earlier:
-                # the model revising its own change to a line in a way nobody asked for: the change already made stands
-                second_thought = (result, _why(error))
-                continue
-            why = "that dish could not be found" if error.get("code") in _SLIPS else _why(error)
-            return stop(*failed(error.get("code"), str(error.get("message", "")), why), error.get("code"))
-        if second_thought and not said:
-            return second_thought
-        self.blocked_preview = False
+            parts[index].code = error.get("code")
+            untried = [parts[i] for i, _ in ordered[position + 1:]]
+            for part in untried:
+                part.code = "NOT_TRIED"
+            return stop(*failed(error.get("code"), str(error.get("message", "")), self._why_of(error, parts[index])),
+                        error.get("code"), [*done, parts[index], *untried])
+        self.plan += done
+        for part in self.awaiting or []:  # a number the model made up, now left out, is not a number still owed
+            if part.code in _UNREQUESTED and part.dish not in {x.dish for x in done} and not self._asked_for(part):
+                self.refused_quantities.pop(part.dish, None)
+        self.awaiting, self.batch_failed, self.asked_part_refused, self.blocked_preview = None, False, False, False
         if not self.tools.staged:
             return said or {"ok": True, "cart": await self.tools.peek_cart()}, None
         return {"ok": True, "cart": await self.tools.peek_cart(), "note": "Saved together when you finish."}, None
 
+    def _why_of(self, error: dict, part: Part) -> str:
+        """Why a part was refused, naming the dish."""
+        if error.get("code") in _SLIPS:
+            return "that dish could not be found"
+        why, name = _why(error), _dish_name(part.new or part.dish)
+        return why if not name or name.lower() in why.lower() or error.get("code") in _UNREQUESTED else f"{name}: {why}"
+
+    def _unaccounted(self, replan: list[Part]) -> list[Part]:
+        """The parts of the refused plan that the new plan leaves out. A plan that leaves any out is only the safe part of
+        what was asked, and is not saved."""
+        keys = {(part.action, part.dish) for part in replan}
+        required: dict[tuple, Part] = {}
+        for part in self.awaiting or []:
+            if part.action == "unreadable":
+                continue  # `owed` counts those
+            if part.code in (*_UNREQUESTED, "NOT_TRIED") and not self._asked_for(part):
+                continue  # the user never asked for it: it may be left out
+            required.setdefault((part.action, part.dish), part)
+        missing = [part for key, part in required.items() if key not in keys]
+        spare = [part for part in replan if (part.action, part.dish) not in required]
+        for part in list(missing):  # a wrong id is corrected, not dropped: the same action on another line stands for it
+            if part.code in (*_SLIPS, "NOT_IN_CART"):
+                if other := next((x for x in spare if x.action == part.action), None):
+                    spare.remove(other)
+                    missing.remove(part)
+        # One dish the model picked by itself may give way to another, when the whole plan was that one dish.
+        if len(missing) == 1 == len(required) == len(replan) and missing[0].action == "add" == replan[0].action \
+                and missing[0].code in _CANNOT_BE_HAD and not self._asks_for_several() and not self._named(missing[0].dish):
+            return []
+        return missing
+
+    def _named(self, dish_id: str) -> bool:
+        name = nlu.base_name(_dish_name(dish_id))
+        return bool(name) and (name in self.parsed.dishes
+                               or bool(re.search(rf"\b{re.escape(name.lower())}(?:e?s)?\b", self.parsed.text)))
+
+    def _asked_for(self, part: Part) -> bool:
+        """Do the user's own words ask for this change? Removing and lowering need a word that takes away."""
+        text = self.parsed.text
+        named = cart_commands._words(_dish_name(part.dish)) & cart_commands._words(text)
+        if part.action == "add":
+            return self._named(part.dish)
+        takes_away = bool(_REMOVING.search(_NOT_TAKING.sub(" ", text)))
+        if part.action == "set":
+            return takes_away or bool(named)
+        return takes_away and (bool(named) or not self._names_a_line())
+
+    def _names_a_line(self) -> bool:
+        words = cart_commands._words(self.parsed.text)
+        return any(cart_commands._words(_dish_name(dish)) & words for dish in self.cart_before)
+
     def _asks_for_several(self) -> bool:
         """The user's own words name two things to change, however the model splits them up."""
         parsed = self.parsed
-        return len(parsed.quantities) > 1 or bool(len(parsed.dishes) > 1 and re.search(r"\b(?:and|aur|plus)\b|,", parsed.text))
+        return len(parsed.quantities) > 1 or bool(len(parsed.dishes) > 1 and re.search(r"\b(?:and|aur|plus)\b|,", parsed.text)) \
+            or bool(_SEVERAL.search(parsed.text))
 
     def _asks_for_the_figures(self) -> bool:
         text = self.parsed.text
