@@ -113,7 +113,7 @@ _OTHER_NUMBER = re.compile(r"\d|\b(?:a|an|one|two|three|four|five|six|seven|eigh
 _ORDERING = re.compile(r"\b(?:get|add|order|want|need|chahiye|send|give|bring|mangwa\w*|mangao|bhej|lagao|daal|i'?ll|plates?|for (?:\d+|two|three|four|five|six))\b")
 _NOT_ORDERING = re.compile(r"\b(?:don'?t|do not|never|not|nahi|mat|cost|price|how much|kitn[aei]|ate|had|yesterday|ordered)\b")
 _HOW_MANY_NOW = "I have not shown an order to confirm, because the number in the cart may not be what you want. How many should it be?"
-_CHANGES = ("add_to_cart", "update_cart_item", "replace_cart_item", "cancel_order")
+_CHANGES = ("add_to_cart", "update_cart_item", "replace_cart_item", "apply_cart_changes", "cancel_order")
 _CART_CALLS = ("change_cart", "add_to_cart", "update_cart_item")
 _WHY_NOT = {"HOW_MANY": "you gave two possible numbers", "TOO_VAGUE": "you had not asked for anything to be added",
             "ONLY_LOOKING": "you asked only to look", "NOT_REQUESTED": "you did not ask for that change",

@@ -369,9 +369,10 @@ async def execute_all(commands: list[Command], tools, state: dict, preview_text)
     if len({m[0]["dish_id"] for m in matched}) != len(matched):
         return None
     wanted = [(line, 0 if c.kind == "remove" else c.n) for c, (line,) in zip(commands, matched)]
-    changes = [{"dish_id": line["dish_id"], "quantity": n} for line, n in wanted if n != line["quantity"]]
+    changes = [{"action": "set_total", "dish_id": line["dish_id"], "total_quantity": n} if n else
+               {"action": "remove", "dish_id": line["dish_id"]} for line, n in wanted if n != line["quantity"]]
     if changes:
-        result = await tools.call("update_cart_items", items=changes)
+        result = await tools.apply(changes)
         if not result["ok"]:
             return f"I did not change your cart. {result['error']['message']} Your cart is unchanged."
     said = [f"{line['name']}: now {n} (it was {line['quantity']})." for line, n in wanted]

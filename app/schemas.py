@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 
 Status = Literal["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED", "CANCELLED"]
 
@@ -96,6 +96,34 @@ class Cart(BaseModel):
 
 class CartResult(Envelope):
     cart: Cart | None = None
+
+
+# Bounds are advertised here and enforced by the service, so that a bad value gets a structured refusal.
+_PLATES = {"minimum": 1, "maximum": 20}
+
+
+class CartOperation(BaseModel):
+    """One part of an apply_cart_changes batch. Adding plates and setting the total are different actions with
+    different field names, so one cannot be read as the other."""
+    model_config = ConfigDict(extra="forbid")
+
+    action: Literal["add", "set_total", "remove", "replace"] = Field(description=(
+        "add: put quantity_to_add MORE of dish_id in the cart. set_total: make the line already in the cart end with "
+        "total_quantity. remove: take the line out. replace: put new_dish_id in its place, keeping the quantity."))
+    dish_id: str
+    quantity_to_add: int | None = Field(None, description="'add' only: plates on top of any already there",
+                                        json_schema_extra=_PLATES)
+    total_quantity: int | None = Field(None, description="'set_total' only: plates the line must end with",
+                                       json_schema_extra=_PLATES)
+    new_dish_id: str | None = Field(None, description="'replace' only")
+    replace_other_restaurant: bool = Field(False, description="'add' only, and only when the user agreed to drop the cart")
+    require_diet: Literal["veg", "jain", "eggetarian", "nonveg"] | None = None
+    exclude_allergens: list[str] | None = None
+
+
+class BatchResult(Envelope):
+    cart: Cart | None = None  # as it now is; for a dry run, as it would be, still at the old version
+    applied: bool = False
 
 
 class Preview(BaseModel):

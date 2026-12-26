@@ -115,7 +115,7 @@ _WAIT_CLAIM = re.compile(r"\b(?:app|system)\b[^.?!]{0,40}\b(?:needs?|take|taking
                          r"\b(?:app|system)\b[^.?!]{0,60}\btry again (?:in a (?:moment|bit|while)|shortly|later)\b")
 # the model writing its own working-out into the reply
 _WORKING = re.compile(r"^(?:the user (?:said|says|wants|asked|is)\b|i (?:won't|will not|don't need to) call\b)|\bplace_order\b")
-_CHANGES = ("add_to_cart", "update_cart_item", "replace_cart_item", "clear_cart", "cancel_order")
+_CHANGES = ("add_to_cart", "update_cart_item", "replace_cart_item", "apply_cart_changes", "clear_cart", "cancel_order")
 
 
 class Guard:

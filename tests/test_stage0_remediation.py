@@ -527,7 +527,7 @@ def test_several_edits_apply_together(make_user, count):
     client, pool = _cart_of(make_user, count)
     reply = client.chat(_edit(pool), uuid.uuid4().hex)
     assert [q for _, q in _lines(client)[1]] == list(range(2, 2 + count))
-    assert [e["name"] for e in reply["done"]["ledger"] if e["name"].startswith("update")] == ["update_cart_items"]
+    assert [e["name"] for e in reply["done"]["ledger"] if e["name"] != "preview_order"] == ["apply_cart_changes"]
 
 
 @pytest.mark.parametrize("count", [2, 3])

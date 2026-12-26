@@ -7,6 +7,9 @@ from . import catalog
 from .users import restrictions_of
 
 MAX_QUANTITY = 20
+MAX_OPERATIONS = 20
+# the fields each operation of a batch takes besides `action` and `dish_id`
+_BATCH_FIELDS = {"add": "quantity_to_add", "set_total": "total_quantity", "remove": None, "replace": "new_dish_id"}
 
 
 def _ensure(conn, user_id: str):
@@ -218,12 +221,16 @@ def apply_changes(user: dict, ops: list[dict], *, restrictions: rules.Restrictio
             for number, op in enumerate(ops):
                 kind = op.get("op", "set")
                 own = restrictions.tightened(op.get("require_diet"), op.get("exclude_allergens"))
-                if kind == "add":
-                    _add_in(conn, user, op["dish_id"], op["quantity"], own, bool(op.get("replace_other_restaurant")))
-                elif kind == "replace":
-                    _replace_in(conn, user, op["dish_id"], op["new_dish_id"], own)
-                else:
-                    _set_in(conn, user, op["dish_id"], op["quantity"], own)
+                try:
+                    if kind == "add":
+                        _add_in(conn, user, op["dish_id"], op["quantity"], own, bool(op.get("replace_other_restaurant")))
+                    elif kind == "replace":
+                        _replace_in(conn, user, op["dish_id"], op["new_dish_id"], own)
+                    else:
+                        _set_in(conn, user, op["dish_id"], op["quantity"], own)
+                except TwiggyError as error:
+                    error.details["operation"] = number  # which part of the batch refused it
+                    raise
                 if after_op:
                     after_op(number)  # for tests: a failure between two writes
             if not conn.execute("SELECT 1 FROM cart_items WHERE user_id = ? LIMIT 1", (user["id"],)).fetchone():
@@ -239,6 +246,81 @@ def apply_changes(user: dict, ops: list[dict], *, restrictions: rules.Restrictio
     except _DryRun:
         pass
     return result
+
+
+def _invalid(message: str, number: int | None = None, code: str = "INVALID_OPERATION") -> TwiggyError:
+    return TwiggyError(code, f"{message} Nothing was changed.", 422, **({} if number is None else {"operation": number}))
+
+
+def _batch_ops(operations: list[dict]) -> list[dict]:
+    """The batch as the ops `apply_changes` runs, refused as a whole if any part is unclear."""
+    if not operations:
+        raise _invalid("The batch has no operations.")
+    if len(operations) > MAX_OPERATIONS:
+        raise _invalid(f"A batch holds at most {MAX_OPERATIONS} operations.")
+    ops, touched = [], set()
+    for number, item in enumerate(operations):
+        action, dish_id = item.get("action"), item.get("dish_id")
+        if action not in _BATCH_FIELDS or not dish_id:
+            raise _invalid("Each operation needs a known action and a dish_id.", number)
+        needed = _BATCH_FIELDS[action]
+        stray = [f for f in ("quantity_to_add", "total_quantity", "new_dish_id") if f != needed and item.get(f) is not None]
+        if stray or (needed and item.get(needed) is None):
+            raise _invalid(f"'{action}' takes {needed or 'no quantity'}{', not ' + stray[0] if stray else ''}.", number)
+        if item.get("replace_other_restaurant") and action != "add":
+            raise _invalid("replace_other_restaurant belongs to 'add' only.", number)
+        for target in {dish_id, item.get("new_dish_id")} - {None}:
+            if target in touched:
+                raise _invalid("The same dish is named by two operations.", number, "CONFLICTING_CHANGES")
+            touched.add(target)
+        if action == "replace":
+            op = {"op": "replace", "dish_id": dish_id, "new_dish_id": item["new_dish_id"]}
+        else:
+            quantity = 0 if action == "remove" else item[needed]
+            if action != "remove":
+                _check_quantity(quantity)
+            op = {"op": "add" if action == "add" else "set", "dish_id": dish_id, "quantity": quantity}
+            if item.get("replace_other_restaurant"):
+                op["replace_other_restaurant"] = True
+        ops.append(op | {k: item[k] for k in ("require_diet", "exclude_allergens") if item.get(k)})
+    return ops
+
+
+def _one_restaurant(user: dict, ops: list[dict]) -> None:
+    """A cart holds one restaurant. `replace_other_restaurant` empties it, so it must not silently undo another part of
+    the same batch."""
+    adds = [op for op in ops if op["op"] == "add"]
+    if not any(op.get("replace_other_restaurant") for op in adds):
+        return
+    with db.read() as conn:
+        places = {catalog.get_dish(conn, op["dish_id"])["restaurant_id"] for op in adds}
+        cart = conn.execute("SELECT restaurant_id FROM carts WHERE user_id = ?", (user["id"],)).fetchone()
+        held = conn.execute("SELECT 1 FROM cart_items WHERE user_id = ? LIMIT 1", (user["id"],)).fetchone()
+    if len(places) > 1:
+        raise TwiggyError("DIFFERENT_RESTAURANT", "A cart holds one restaurant, so nothing was changed.", 409)
+    if held and cart["restaurant_id"] not in places and any(op["op"] == "replace" or (op["op"] == "set" and op["quantity"])
+                                                            for op in ops):
+        raise _invalid("Replacing the cart and changing its lines contradict each other.", code="CONFLICTING_CHANGES")
+
+
+def apply_batch(user: dict, operations: list[dict], *, expected_version: int, restrictions: rules.Restrictions | None = None,
+                max_total: int | None = None, dry_run: bool = False) -> dict:
+    """The one contract for changing several things at once: every operation happens, in one transaction with one
+    version bump, or none does.
+
+    An operation is ``{"action": "add"|"set_total"|"remove"|"replace", "dish_id": str}`` with, respectively,
+    ``quantity_to_add``, ``total_quantity``, nothing, or ``new_dish_id``. ``expected_version`` must be the version the
+    caller saw: a batch already applied, or any other change since, refuses it, so a resent request cannot apply twice.
+    ``restrictions`` may only be stricter than the account's; the account's own are always added."""
+    mine = restrictions_of(user)
+    restrictions = mine if restrictions is None else mine.tightened(restrictions.diet, restrictions.allergens)
+    ops = _batch_ops(operations)
+    _one_restaurant(user, ops)
+    cart = apply_changes(user, ops, restrictions=restrictions, max_total=max_total, commit=not dry_run,
+                         expected_version=expected_version)
+    if dry_run:
+        cart = {**cart, "version": expected_version}  # nothing was written
+    return cart
 
 
 def apply_ops(user: dict, ops: list[dict], *, restrictions: rules.Restrictions | None = None,

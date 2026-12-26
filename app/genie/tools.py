@@ -1,7 +1,10 @@
 """Genie's only door to Twiggy: the real MCP endpoint, over Streamable HTTP, with the user's token.
 
 Planners (rules or LLM) use this wrapper. Restrictions stated in chat are added to every relevant
-call here, in code, and `place_order` is not available to planners at all."""
+call here, in code, and `place_order` is not available to planners at all.
+
+Every cart change of more than one line, and every change a model proposes, goes through the registered MCP tool
+`apply_cart_changes`: the same tool and handler an external client calls. Nothing here writes the cart itself."""
 from __future__ import annotations
 
 import asyncio
@@ -16,18 +19,17 @@ from mcp.client.streamable_http import streamable_http_client
 
 from .. import db, rules
 from ..config import settings
-from ..errors import TwiggyError
-from ..services import cart as cart_service, users
 from ..services.users import issue_token
 from . import nlu
 
 log = logging.getLogger("twiggy.genie")
 
 SEARCHING = {"search_restaurants", "get_menu", "get_suggestions"}
-RESTRICTED = SEARCHING | {"add_to_cart", "update_cart_item", "update_cart_items", "replace_cart_item", "preview_order"}
-CART_TOOLS = {"add_to_cart", "update_cart_item", "update_cart_items", "replace_cart_item", "clear_cart", "view_cart"}
+BATCH = "apply_cart_changes"
+RESTRICTED = SEARCHING | {"add_to_cart", "update_cart_item", "replace_cart_item", BATCH, "preview_order"}
+CART_TOOLS = {"add_to_cart", "update_cart_item", "replace_cart_item", BATCH, "clear_cart", "view_cart"}
 # Genie's code calls these itself after reading the user's instruction; a planner's model is not offered them.
-CODE_ONLY = {"place_order", "replace_cart_item", "clear_cart"}
+CODE_ONLY = {"place_order", "replace_cart_item", "clear_cart", BATCH}
 # The model changes the cart through one operation only, so that everything one message asks for is one transaction.
 PRIMITIVES = {"add_to_cart", "update_cart_item"}
 CHANGE_CART = {
@@ -56,6 +58,49 @@ CHANGE_CART = {
 
 def _failed(code: str, message: str, details: dict | None = None) -> dict:
     return {"ok": False, "error": {"code": code, "message": message, "details": details or {}}}
+
+
+def coalesce(ops: list[dict], held: set[str]) -> list[dict]:
+    """One operation per dish: a later round that changes a line again is folded into the first. `held` are the dishes
+    in the cart before the turn. A dish caught in a swap is left as it is, and the server refuses the conflict."""
+    out: list[dict | None] = []
+    at: dict[str, int] = {}
+    for op in ops:
+        dish = op["dish_id"]
+        first = out[at[dish]] if dish in at else None
+        if first is None or "replace" in (op["op"], first["op"]):
+            if op["op"] != "replace" and dish not in at:
+                at[dish] = len(out)
+            out.append(dict(op))
+            continue
+        merged = {**first, **{k: v for k, v in op.items() if k in ("require_diet", "replace_other_restaurant") and v}}
+        if allergens := sorted(set(first.get("exclude_allergens") or []) | set(op.get("exclude_allergens") or [])):
+            merged["exclude_allergens"] = allergens
+        quantity = op["quantity"]
+        if op["op"] == "add":
+            quantity += first["quantity"]
+            merged["op"] = first["op"] if first["op"] == "add" or dish in held else "add"
+        else:
+            merged["op"] = "set" if dish in held else "add"
+        merged["quantity"] = quantity
+        if merged["op"] == "add" and not quantity:  # added and taken out again within the turn
+            out[at.pop(dish)] = None
+            continue
+        out[at[dish]] = merged
+    return [op for op in out if op is not None]
+
+
+def operation(op: dict) -> dict:
+    """A staged change in the words of apply_cart_changes."""
+    extra = {k: op[k] for k in ("require_diet", "exclude_allergens") if op.get(k)}
+    if op["op"] == "replace":
+        return {"action": "replace", "dish_id": op["dish_id"], "new_dish_id": op["new_dish_id"], **extra}
+    if op["op"] == "add":
+        flag = {"replace_other_restaurant": True} if op.get("replace_other_restaurant") else {}
+        return {"action": "add", "dish_id": op["dish_id"], "quantity_to_add": op["quantity"], **flag, **extra}
+    if op["quantity"] == 0:
+        return {"action": "remove", "dish_id": op["dish_id"], **extra}
+    return {"action": "set_total", "dish_id": op["dish_id"], "total_quantity": op["quantity"], **extra}
 
 
 def summarise(name: str, result: dict) -> str:
@@ -102,6 +147,7 @@ class Tools:
         self._staged_view: dict | None = None
         self._staged_entries: list[dict] = []
         self._base_version: int | None = None
+        self._base_held: set[str] = set()
 
     async def definitions(self) -> list[dict]:
         """The server's own tool list and schemas, without place_order, and with change_cart for the cart writes."""
@@ -118,19 +164,29 @@ class Tools:
             return self._staged_view
         return (await self.session.call_tool("view_cart", {})).structuredContent["cart"]
 
+    async def _send(self, name: str, args: dict) -> dict:
+        """One MCP call, with a result of one shape whatever went wrong."""
+        response = await self.session.call_tool(name, args)
+        if response.structuredContent is not None:
+            return response.structuredContent
+        text = " ".join(getattr(c, "text", "") for c in response.content)  # argument validation fails as plain text
+        if "quantity" in text:
+            text = "That quantity is not possible: up to 20 of one dish."
+        return _failed("INVALID_ARGUMENTS", text[:300])
+
     async def _try(self, ops: list[dict], commit: bool) -> dict:
-        """Run the changes against the database in one transaction; `commit=False` rolls it back."""
-        def work():
-            user = users.get_user(self.user_id)
-            return cart_service.apply_changes(user, ops, max_total=self.limit("max_total"), commit=commit,
-                                              expected_version=self._base_version)
+        """The turn's changes through apply_cart_changes; `commit=False` checks them and writes nothing."""
+        planned = coalesce(ops, self._base_held)
+        if not planned:  # everything added was taken out again
+            return {"ok": True, "cart": (await self._send("view_cart", {}))["cart"]}
+        args = {"operations": [operation(op) for op in planned], "expected_version": self._base_version, "dry_run": not commit}
+        if (limit := self.limit("max_total")) is not None:
+            args["max_total"] = limit
         try:
-            return {"ok": True, "cart": await asyncio.to_thread(work)}
-        except TwiggyError as error:
-            return _failed(error.code, error.message, error.details)
+            return await self._send(BATCH, args)
         except Exception:
             log.exception("cart change failed")
-            return _failed("INTERNAL_ERROR", "Something went wrong; nothing was changed.")
+            return _failed("INTERNAL_ERROR", "I could not confirm whether the cart was changed; please check it.")
 
     async def stage(self, name: str, /, **args) -> dict:
         """One of the model's cart changes, checked now together with the earlier ones and written only by commit()."""
@@ -150,8 +206,11 @@ class Tools:
                   "quantity": args.get("quantity", 1), "replace_other_restaurant": args.get("replace_other_restaurant")}
         op |= {k: args[k] for k in ("require_diet", "exclude_allergens") if k in args}
         if self._base_version is None:
-            self._base_version = (await self.peek_cart())["version"]
+            cart = await self.peek_cart()
+            self._base_version, self._base_held = cart["version"], {i["dish_id"] for i in cart["items"]}
         result = self._without_avoided(await self._try([*self.staged, op], commit=False))
+        if result["ok"] and coalesce([*self.staged, op], self._base_held):
+            result["cart"] = {**result["cart"], "version": self._base_version + 1}  # as it will be once saved
         await self.emit({"type": "tool_result", "name": name, "ok": result["ok"], "summary": summarise(name, result)})
         self.record(name, args, result)
         if result["ok"]:
@@ -169,7 +228,7 @@ class Tools:
         self.staged, self._staged_view, self._staged_entries, self._base_version = [], None, [], None
 
     async def commit(self) -> dict:
-        """Write the staged changes: one transaction, checked again against the cart as it now is."""
+        """Write the staged changes: one batch, one transaction, checked again against the cart as it now is."""
         result = await self._try(self.staged, commit=True)
         if not result["ok"]:
             self.discard()
@@ -199,9 +258,11 @@ class Tools:
         foods = self.state.get("avoid_foods") or []
         if not foods:
             return None
-        if name == "update_cart_items":
-            for item in args["items"]:
-                if item["quantity"] and (blocked := await self._avoided("update_cart_item", item)):
+        if name == BATCH:
+            names = {"add": "add_to_cart", "set_total": "update_cart_item", "replace": "replace_cart_item"}
+            for item in args["operations"]:
+                if item["action"] in names and (blocked := await self._avoided(names[item["action"]], item | {
+                        "quantity": item.get("total_quantity"), "old_dish_id": item.get("dish_id")})):
                     return blocked
             return None
         names = []
@@ -282,14 +343,13 @@ class Tools:
         self.preview = preview
         return True
 
-    def _update_lines(self, args: dict) -> dict:
-        """Several lines of the cart in one transaction. Genie's own operation: the MCP interface is unchanged."""
-        user = users.get_user(self.user_id)
-        restrictions = users.restrictions_of(user).tightened(args.get("require_diet"), args.get("exclude_allergens"))
-        try:
-            return {"ok": True, "cart": cart_service.apply_ops(user, args["items"], restrictions=restrictions, max_total=self.limit("max_total"))}
-        except TwiggyError as error:
-            return {"ok": False, "error": {"code": error.code, "message": error.message, "details": error.details}}
+    async def apply(self, operations: list[dict], **extra) -> dict:
+        """Code's own compound change (a swap, "my usual", several named lines): one batch against the cart as it is
+        now."""
+        cart = await self.peek_cart()
+        if (limit := self.limit("max_total")) is not None:
+            extra.setdefault("max_total", limit)
+        return await self.call(BATCH, operations=operations, expected_version=cart["version"], **extra)
 
     def limit(self, key: str) -> int | None:
         values = [v for v in (self.state["constraints"].get(key), self.turn.get(key)) if v is not None]
@@ -377,17 +437,7 @@ class Tools:
         args = self._restrict(name, args)
         self.calls += 1
         await self.emit({"type": "tool_call", "name": name, "args": args})
-        if name == "update_cart_items":
-            response, result = None, await asyncio.to_thread(self._update_lines, args)
-        else:
-            response = await self.session.call_tool(name, args)
-            result = response.structuredContent
-        if result is None:  # argument validation failures come back as plain text
-            text = " ".join(getattr(c, "text", "") for c in response.content)
-            if "quantity" in text:
-                text = "That quantity is not possible: up to 20 of one dish."
-            result = {"ok": False, "error": {"code": "INVALID_ARGUMENTS", "message": text[:300], "details": {}}}
-        result = self._without_avoided(result)
+        result = self._without_avoided(await self._send(name, args))
         await self.emit({"type": "tool_result", "name": name, "ok": bool(result.get("ok")), "summary": summarise(name, result)})
         self.record(name, args, result)
         if result.get("ok"):

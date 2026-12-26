@@ -159,7 +159,7 @@ def test_a_database_error_during_the_commit_changes_nothing(make_user, model, mo
             kwargs["after_op"] = lambda n: (_ for _ in ()).throw(sqlite3.OperationalError("disk I/O error"))
         return real(user, ops, **kwargs)
 
-    monkeypatch.setattr(genie_tools.cart_service, "apply_changes", failing)
+    monkeypatch.setattr(cart_svc, "apply_changes", failing)  # the MCP handler runs in this process
     model.script = [[_update(NOODLES, 2), _add(RICE)], [PREVIEW], "Done, I updated your cart."]
     turn = client.chat("kindly take the noodles up to 2 and add one schezwan fried rice", chat)
     assert _snapshot(client) == before and turn["preview"] is None and "I did not change anything" in turn["text"]

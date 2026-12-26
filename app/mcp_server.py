@@ -22,6 +22,7 @@ from .services import cart, catalog, group_orders, orders, suggestions, users
 log = logging.getLogger("twiggy.mcp")
 
 INSTRUCTIONS = """Twiggy food delivery. The user's diet, allergens, budget and address come from their account.
+When one request asks for several cart changes, make them with one apply_cart_changes call.
 Flow: search_restaurants or get_menu -> add_to_cart -> preview_order -> show the whole preview to the user and wait for an
 explicit yes -> place_order with the confirmation_id. Never place an order without that yes. If place_order answers
 RECONFIRMATION_REQUIRED, ask the user again before calling it with the reconfirmation_id.
@@ -51,7 +52,9 @@ def build_mcp() -> FastMCP:
             result = model(ok=False, error=schemas.ToolError(**error.to_dict()))
         except Exception:
             log.exception("tool failed")
-            result = model(ok=False, error=schemas.ToolError(code="INTERNAL_ERROR", message="Something went wrong; nothing was changed."))
+            # the failure may have come after a write was committed, so this does not promise that nothing changed
+            result = model(ok=False, error=schemas.ToolError(code="INTERNAL_ERROR", message=(
+                "Something went wrong. Check the cart or the order before trying again.")))
         data = result.model_dump(mode="json")
         return CallToolResult(content=[TextContent(type="text", text=json.dumps(data, ensure_ascii=False))],
                               structuredContent=data, isError=not result.ok)
@@ -116,6 +119,27 @@ def build_mcp() -> FastMCP:
         """Swap a dish in the cart for another, keeping the quantity. Either the whole swap happens or nothing changes."""
         return reply(schemas.CartResult, ctx, lambda user: {"cart": cart.replace(
             user, old_dish_id, new_dish_id, restrictions=restrictions(user, require_diet, exclude_allergens))})
+
+    @mcp.tool(annotations=destructive)
+    def apply_cart_changes(
+        ctx: Context,
+        operations: Annotated[list[schemas.CartOperation], Field(description="1 to 20 changes, each dish named once")],
+        expected_version: Annotated[int, Field(description="cart.version from view_cart or the last change")],
+        max_total: Annotated[int | None, Field(description="Spending limit the user stated, fees and tax included")] = None,
+        dry_run: Annotated[bool, Field(description="Check the batch and show the result without saving it")] = False,
+        require_diet: Diet | None = None, exclude_allergens: list[str] | None = None,
+    ) -> Annotated[CallToolResult, schemas.BatchResult]:
+        """Change several things in the cart as one: every operation happens, or none does. Use this whenever one request
+        asks for more than one change. The account's diet and allergens always apply; require_diet and exclude_allergens
+        can only make them stricter. If a reply is lost, sending the same batch again cannot apply it twice: it answers
+        CART_CHANGED, and view_cart shows what the cart holds."""
+        def work(user: dict) -> dict:
+            own = restrictions(user, require_diet, exclude_allergens)
+            changed = cart.apply_batch(user, [op.model_dump(exclude_none=True) for op in operations], restrictions=own,
+                                       expected_version=expected_version, max_total=max_total, dry_run=dry_run)
+            return {"cart": changed, "applied": not dry_run}
+
+        return reply(schemas.BatchResult, ctx, work)
 
     @mcp.tool(annotations=destructive)
     def clear_cart(ctx: Context) -> Annotated[CallToolResult, schemas.CartResult]:
