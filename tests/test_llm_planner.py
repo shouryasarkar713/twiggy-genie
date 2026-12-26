@@ -77,7 +77,7 @@ def test_model_cannot_place_orders_or_loosen_restrictions(make_user, model):
     assert [i["dish_id"] for i in client.get("/api/cart")["items"]] == [good["id"]]
     assert client.get("/api/orders")["orders"] == []
     offered = {t["function"]["name"] for t in model.requests[0]["tools"]}
-    assert "place_order" not in offered and "add_to_cart" in offered
+    assert "place_order" not in offered and "change_cart" in offered and "add_to_cart" not in offered
     assert "place_order" not in turn["tools"] and "cancel_order" not in turn["tools"]
     assert turn["done"]["usage"] == {"prompt_tokens": 500, "completion_tokens": 100, "llm_calls": 5}
 

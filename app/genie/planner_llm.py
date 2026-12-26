@@ -19,7 +19,8 @@ the state given below.
 
 Ordering: a request for food, even loosely ("jain food", "something gluten free", "a snack"), is an order, not a request to
 browse: choose the best match yourself, add it to the cart
-and call preview_order in the same turn; mention one or two alternatives in a sentence instead of replying with a list. Find
+and call preview_order in the same turn (change the cart only
+with change_cart, one call that holds every change the message asks for: all of them happen, or none); mention one or two alternatives in a sentence instead of replying with a list. Find
 dishes with search_restaurants or get_menu. Two or three searches are enough. The app itself prints
 the full priced preview under your reply and asks the user to say yes, so after preview_order write one or two sentences about
 what you chose and do not repeat the breakdown. The app places the order when the user says yes to its preview: when they
@@ -35,8 +36,9 @@ the items of another restaurant. Never guess an allergy away.
 
 After you list options, "the first one" or "the second one" is a choice: add that dish, do not ask again.
 Follow-ups: "make it two", "something cheaper", "less spicy", "remove the last one" refer to the current cart below. Change it
-with update_cart_item and then preview again. "Remove the last item" means delete that whole cart line (quantity 0),
-whatever its quantity; the lines below are in the order they were added. To swap a dish, add the new one and remove the old one.
+with change_cart and then preview again. "Remove the last item" means delete that whole cart line (action remove),
+whatever its quantity; the lines below are in the order they were added. To swap a dish, remove the old one and add the new one
+in the same change_cart call. If change_cart is refused, nothing changed: say why, and do not retry only part of it.
 
 The exception: if the user named a particular dish or restaurant and it is not found, or nothing safe and in budget matches, say
 so plainly ("We don't have ..."), offer the closest safe options, and add nothing until the user picks one.
@@ -108,12 +110,16 @@ _ORDERING = re.compile(r"\b(?:get|add|order|want|need|chahiye|send|give|bring|ma
 _NOT_ORDERING = re.compile(r"\b(?:don'?t|do not|never|not|nahi|mat|cost|price|how much|kitn[aei]|ate|had|yesterday|ordered)\b")
 _HOW_MANY_NOW = "I have not shown an order to confirm, because the number in the cart may not be what you want. How many should it be?"
 _CHANGES = ("add_to_cart", "update_cart_item", "replace_cart_item", "cancel_order")
+_CART_CALLS = ("change_cart", "add_to_cart", "update_cart_item")
 _WHY_NOT = {"HOW_MANY": "you gave two possible numbers", "TOO_VAGUE": "you had not asked for anything to be added",
             "ONLY_LOOKING": "you asked only to look", "NOT_REQUESTED": "you did not ask for that change",
             "OVER_BUDGET": "it costs more than your limit", "SUBSTITUTE_NEEDS_CONSENT": "it is not the dish you asked for",
             "HARMS_USER": "you said that food is bad for you", "REPLACE_OR_ADD": "it was not clear whether to add it or swap it in",
             "WHICH_LINE": "it was not clear which dish to change", "NOT_MILDER": "that dish is not milder",
             "DIFFERENT_DISH": "it is a different kind of dish"}
+# refusals that are about what the model may do, not about what may be in the cart
+_GUARDS = ("HOW_MANY", "TOO_VAGUE", "ONLY_LOOKING", "NOT_REQUESTED", "SUBSTITUTE_NEEDS_CONSENT", "REPLACE_OR_ADD", "WHICH_LINE",
+           "NOT_MILDER", "DIFFERENT_DISH", "ALREADY_THERE")
 # a sentence saying something was done; kept only when it also says it was not
 _SAYS_DONE = re.compile(r"\b(?:added|i've put|updated|replaced|swapped|changed|removed|cleared|done|cancelled|(?:is|are) (?:now )?in (?:your|the) cart)\b|"
                         r"\b(?:daal|add kar|kar|hata) (?:diya|di|diye)\b|\bho gaya\b|\bbadal di\w*|जोड़ दिय|डाल दिय|कर दिय|हटा दिय|जोड़ दी|डाल दी|कर दी|हटा दी", re.I)
@@ -246,6 +252,54 @@ def _unknown_food(parsed: nlu.Parsed) -> str | None:
     return asked.group(1) if unknown else None
 
 
+PRIMITIVE_CALLS = ("add_to_cart", "update_cart_item")
+
+
+def _why(error: dict) -> str:
+    return _WHY_NOT.get(error.get("code")) or str(error.get("message", "")).split(" Tell the user")[0].rstrip(".") or "it was refused"
+
+
+def _whole(value) -> int | None:
+    """A model writes 2, 2.0 or "2"; anything else is not a number of plates."""
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return int(number) if not isinstance(value, bool) and number == int(number) else None
+
+
+def _operations(calls: list[llm.Call]) -> list[tuple[str, dict]] | None:
+    """The model's cart calls as one list of primitive changes. None: a call that cannot be read."""
+    ops: list[tuple[str, dict]] = []
+    for call in calls:
+        if not isinstance(call.args, dict):
+            return None
+        if call.name != "change_cart":
+            ops.append((call.name, dict(call.args)))
+            continue
+        listed = call.args.get("operations")
+        if not isinstance(listed, list) or not listed:
+            return None
+        common = {k: call.args[k] for k in ("require_diet", "exclude_allergens") if k in call.args}
+        for item in listed:
+            if not isinstance(item, dict) or not item.get("dish_id"):
+                return None
+            action, dish_id, quantity = item.get("action"), str(item["dish_id"]), item.get("quantity")
+            own = {**common, **{k: item[k] for k in ("require_diet", "exclude_allergens") if k in item}}
+            if action == "add":
+                flag = {"replace_other_restaurant": True} if call.args.get("replace_other_restaurant") in (True, "true") else {}
+                ops.append(("add_to_cart", {"dish_id": dish_id, "quantity": 1 if quantity is None else quantity, **flag, **own}))
+            elif action == "set" and quantity is not None:
+                ops.append(("update_cart_item", {"dish_id": dish_id, "quantity": quantity, **own}))
+            elif action == "remove":
+                ops.append(("update_cart_item", {"dish_id": dish_id, "quantity": 0, **own}))
+            elif action == "replace" and item.get("new_dish_id"):
+                ops.append(("replace_cart_item", {"old_dish_id": dish_id, "new_dish_id": str(item["new_dish_id"]), **own}))
+            else:
+                return None
+    return ops
+
+
 def substitution(parsed: nlu.Parsed, dish_id: str) -> str | None:
     """Why adding this dish would swap what the user asked for by name, or None. A substitute needs their agreement."""
     named_dish = len(parsed.dish_phrase.split()) >= 2
@@ -317,6 +371,9 @@ class LLMPlanner:
         self.refused_quantities: dict[str, int] = {}
         self.not_found: dict[str, bool] = {}  # dish searched for -> still not found anywhere
         self._remember_quantity(message)
+        # the turn's cart changes: closed once a several-part change was refused; `owed` is how many parts a
+        # corrected call must still hold, so that a half of what was asked is never saved
+        self.closed, self.owed, self.blocked_preview = False, 0, False
         cart = await self.tools.peek_cart()
         if cart["items"]:
             self.tools.totals.add(cart["total"])
@@ -368,7 +425,20 @@ class LLMPlanner:
                 if not calls:
                     break
                 results = []
+                changes = [c for c in calls if c.name in _CART_CALLS]
+                outcome = None
+                if changes:
+                    outcome, why = await self._change(changes, message)
+                    if outcome.get("ok"):
+                        done = {k for k in done if k[0] != "view_cart"}  # the cart changed: looking again is fine
+                        previewed = False
+                    elif why:
+                        (slips if outcome["error"]["code"] in _SLIPS else refusals).append(why)
+                    changed = self.changed_cart = bool(self.tools.staged)
                 for call in calls:
+                    if call.name in _CART_CALLS:
+                        results.append((call, compact(outcome), not outcome.get("ok")))
+                        continue
                     key = (call.name, json.dumps(call.args, sort_keys=True))
                     looking = call.name in ("search_restaurants", "get_menu", "view_cart")
                     searches += looking and call.name != "view_cart"
@@ -381,31 +451,30 @@ class LLMPlanner:
                         result = await self._run_tool(call, message)
                         if len(self.tools.ledger) == attempted and not result.get("ok"):  # refused before it ran
                             self.tools.record(call.name, call.args or {}, result)
-                            self._note_refused_quantity(call, result)
                     if call.name == "search_restaurants" and result.get("ok") and (dish := str(call.args.get("dish_query") or "").strip().lower()):
                         self.not_found[dish] = self.not_found.get(dish, True) and not result.get("restaurants")
                     done.add(key)
-                    if result.get("ok") and call.name in _CHANGES:
-                        done = {k for k in done if k[0] != "view_cart"}  # the cart changed: looking again is fine
                     if call.name in _CHANGES and not result.get("ok"):
-                        error = result.get("error") or {}
-                        if error.get("code") != "ALREADY_THERE":
-                            why = _WHY_NOT.get(error.get("code")) or str(error.get("message", "")).split(" Tell the user")[0].rstrip(".")
-                            if error.get("code") in _SLIPS:
-                                slips.append("that dish could not be found")
-                            else:
-                                refusals.append(why or "it was refused")
-                    if call.name in ("add_to_cart", "update_cart_item") and result.get("ok"):
-                        changed, previewed = True, False
-                        self.changed_cart = True
-                    if call.name == "preview_order" and (result.get("error") or {}).get("code") != "NOT_REQUESTED":
+                        refusals.append(_why(result["error"]))
+                    if result.get("ok") and call.name in _CHANGES:
+                        done = {k for k in done if k[0] != "view_cart"}
+                    if call.name == "preview_order" and (result.get("error") or {}).get("code") not in ("NOT_REQUESTED", "NOTHING_CHANGED"):
                         previewed = True
                         over_budget = (result.get("error") or {}).get("code") == "OVER_DEFAULT_BUDGET"
                     results.append((call, compact(result), not result.get("ok")))
                 talk.add_results(results)
             else:
-                await say("I could not finish that, so your cart is unchanged by the last step. Please try asking in a simpler way.")
+                self.tools.discard()  # an unfinished set of changes is not saved
+                changed = self.changed_cart = previewed = False
+                await say("I could not finish that, so your cart is unchanged. Please try asking in a simpler way.")
             await stream.flush()
+            if self.tools.staged:  # everything the model changed, written now in one transaction
+                committed = await self.tools.commit()
+                previewed = False  # what the model saw was not a preview: the real one is made below, from the saved cart
+                if not committed["ok"]:
+                    changed = self.changed_cart = False
+                    self.blocked_preview = True
+                    refusals.append(_why(committed["error"]))
             # a preview made before the refusal must not stay confirmable either
             unclear = (await self._unmet_quantity() or await self._wrong_counts()) and bool((await self.tools.peek_cart())["items"])
             if unclear:
@@ -427,6 +496,8 @@ class LLMPlanner:
                 needs_preview = await self._showing_the_cart(message, "".join(from_model) or reply)
                 if needs_preview and not unclear:
                     await say("Your cart is unchanged.")
+            if self.blocked_preview:  # a refused change is not followed by an order preview of the old cart
+                needs_preview = False
             if needs_preview and not unclear and (await self.tools.peek_cart())["items"]:
                 result = await self._preview()
                 if not result["ok"]:
@@ -530,6 +601,12 @@ class LLMPlanner:
             return refused("CONFIRMATION_REQUIRED", "The app places orders when the user says yes.")
         if call.name == "cancel_order" and not nlu.wants_cancel(message):
             return refused("NOT_REQUESTED", "The user has not clearly asked to cancel. To cancel, they need to say \"cancel my order\".")
+        if call.name == "replace_cart_item" and call.id == "":  # change_cart's replace: only on the user's own words
+            if not cart_commands.is_swap_instruction(message):
+                return refused("REPLACE_OR_ADD", "It is not clear that the user wants one dish put in place of another.")
+            new = str(call.args.get("new_dish_id"))
+            return await self._add_instead({"dish_id": new, **{k: v for k, v in call.args.items() if k in ("require_diet", "exclude_allergens")}},
+                                           message, old=str(call.args.get("old_dish_id")))
         if call.name not in self.tools.names:
             return refused("UNKNOWN_TOOL", "No such tool.")
         adds = call.name == "add_to_cart" or (call.name == "update_cart_item" and call.args.get("quantity") != 0)
@@ -592,20 +669,97 @@ class LLMPlanner:
         if call.name == "search_restaurants":
             self._bound_search(args)
         if call.name == "preview_order":
+            if self.blocked_preview:
+                return refused("NOTHING_CHANGED", "The change was refused, so no preview is made. Say why.")
             # a preview answers a change or a question about the order; after anything else a "yes" must not order
             if not self.changed_cart and not self._about_the_order(message) and not _ASKS_TO_PLACE.fullmatch(self.parsed.text) \
                     and not nlu.asks_to_order(message):
                 return refused("NOT_REQUESTED", "This message is not about the order, so no preview is shown. Answer it only.")
+            if self.tools.staged:
+                return await self._preview_staged()
             return await self._preview(**args)
         if call.name == "add_to_cart" and self.cart_before:
             held = [i["name"] for i in (await self.tools.peek_cart())["items"]]
-            if cart_commands.is_swap_instruction(message):
+            removing = any(o["op"] == "set" and o["quantity"] == 0 for o in self.tools.staged)  # the swap is already whole
+            if cart_commands.is_swap_instruction(message) and not removing:
                 return await self._add_instead(args, message)
-            if _SWAP_TALK.search(self.parsed.text) and held:
+            if _SWAP_TALK.search(self.parsed.text) and held and not removing:
                 return refused("REPLACE_OR_ADD", "It is not clear whether the user wants this added or put in place of "
                                                  "something. Nothing changed: ask them which.")
-        result = await self.tools.call(call.name, **args)
-        return result
+        if call.name in PRIMITIVE_CALLS:
+            return await self.tools.stage(call.name, **args)
+        return await self.tools.call(call.name, **args)
+
+    async def _change(self, calls: list[llm.Call], message: str) -> tuple[dict, str | None]:
+        """Every cart change the model asked for in one response, staged as one. Returns the result every one of those
+        calls is given, and why it was refused (in words for the user)."""
+        def failed(code: str, text: str, why: str | None = None) -> tuple[dict, str]:
+            result = {"ok": False, "error": {"code": code, "message": f"{text} NOTHING in the cart was changed."}}
+            return result, why or _why(result["error"])
+
+        if self.closed:
+            result, _ = failed("CART_CLOSED", "An earlier change in this message was refused, so no further change is made. "
+                                              "Tell the user and ask what they want.")
+            return result, None
+        ops = _operations(calls)
+        before = len(self.tools.staged)
+        size = before + len(ops or calls)
+        several = size > 1 or self._asks_for_several()
+
+        def stop(result: dict, why: str | None, code: str) -> tuple[dict, str | None]:
+            self.tools.discard()
+            if code in _SLIPS:
+                self.owed = max(self.owed, size)
+            elif several:
+                self.closed = True
+            self.blocked_preview = self.blocked_preview or several or code not in _GUARDS
+            return result, why
+
+        if ops is None:
+            return stop(*failed("BAD_ARGUMENTS", "operations must be a list of changes, each with an action and a dish_id."), "BAD_ARGUMENTS")
+        if size < self.owed:
+            return stop(*failed("INCOMPLETE_CHANGE", "That is only part of what was asked. Send every change in one call."), "INCOMPLETE_CHANGE")
+        ids = [str(a.get("dish_id") or a.get("old_dish_id")) for _, a in ops]
+        if len(set(ids)) != len(ids):
+            return stop(*failed("CONFLICTING_CHANGES", "The same dish was changed twice.",
+                                "the same dish was changed twice"), "CONFLICTING_CHANGES")
+        held = {i["dish_id"]: i["quantity"] for i in (await self.tools.peek_cart())["items"]}
+
+        def order(item) -> int:  # what frees room goes first, so a swap or a lowering never trips a limit half way
+            name, args = item[1]
+            if name == "update_cart_item":
+                quantity = _whole(args.get("quantity"))
+                return 0 if quantity is not None and quantity < held.get(args.get("dish_id"), 0) else 2
+            return 1 if name == "replace_cart_item" else 2
+
+        said = None
+        for _, (name, args) in sorted(enumerate(ops), key=order):
+            gone = {o["dish_id"] for o in self.tools.staged if o["op"] == "replace" or (o["op"] == "set" and o["quantity"] == 0)}
+            if name == "update_cart_item" and args.get("quantity") == 0 and args.get("dish_id") in gone:
+                continue  # already taken out by an earlier part of this change
+            attempted = len(self.tools.ledger)
+            result = await self._run_tool(llm.Call("", name, args), message)
+            if len(self.tools.ledger) == attempted and not result.get("ok"):  # refused before it ran
+                self.tools.record(name, args, result)
+                self._note_refused_quantity(llm.Call("", name, args), result)
+            if result.get("ok"):
+                said = result
+                continue
+            error = result["error"]
+            if error.get("code") == "ALREADY_THERE":
+                said = said or result
+                continue
+            why = "that dish could not be found" if error.get("code") in _SLIPS else _why(error)
+            return stop(*failed(error.get("code"), str(error.get("message", "")), why), error.get("code"))
+        self.blocked_preview = False
+        if not self.tools.staged:
+            return said or {"ok": True, "cart": await self.tools.peek_cart()}, None
+        return {"ok": True, "cart": await self.tools.peek_cart(), "note": "Saved together when you finish."}, None
+
+    def _asks_for_several(self) -> bool:
+        """The user's own words name two things to change, however the model splits them up."""
+        parsed = self.parsed
+        return len(parsed.quantities) > 1 or bool(len(parsed.dishes) > 1 and re.search(r"\b(?:and|aur|plus)\b|,", parsed.text))
 
     def _asks_for_the_figures(self) -> bool:
         text = self.parsed.text
@@ -658,13 +812,15 @@ class LLMPlanner:
     def _asks_for_own_order(self) -> bool:
         return nlu.asks_for_own_order(self.parsed.text)
 
-    async def _add_instead(self, args: dict, message: str) -> dict:
+    async def _add_instead(self, args: dict, message: str, old: str | None = None) -> dict:
         """The user asked for a replacement and the model is adding: the old line must not stay beside the new one."""
         items = (await self.tools.peek_cart())["items"]
         new = str(args.get("dish_id"))
         others = [i for i in items if i["dish_id"] != new]
         named = [i for i in others if cart_commands._words(i["name"]) & cart_commands._words(self.parsed.text)]
         line = named[0] if len(named) == 1 else others[0] if len(others) == 1 else None
+        if old:  # the model named the line; the user's words still decide which line may go
+            line = next((i for i in others if i["dish_id"] == old), None) if not named or old in [i["dish_id"] for i in named] else None
         if line is None:
             if not others:  # already replaced earlier in this turn
                 return await self.tools.call("view_cart")
@@ -682,7 +838,7 @@ class LLMPlanner:
             return {"ok": False, "error": {"code": "DIFFERENT_DISH", "message": f"That is a different kind of dish from {line['name']} and the "
                                            "user did not name it. Offer it and ask; nothing changed."}}
         keep = {k: v for k, v in args.items() if k in ("require_diet", "exclude_allergens")}
-        return await self.tools.call("replace_cart_item", old_dish_id=line["dish_id"], new_dish_id=new, **keep)
+        return await self.tools.stage("replace_cart_item", old_dish_id=line["dish_id"], new_dish_id=new, **keep)
 
     def _remember_quantity(self, message: str) -> None:
         """"Teen vada pav", then a question: the three still stand when the dish is finally added."""
@@ -782,14 +938,16 @@ class LLMPlanner:
         if re.search(r"\b(?:do|couple|double|twice)\b", counts):
             said.add(2)
         if name == "update_cart_item" and quantity < current:
-            if _ADDING.search(text) and not cart_commands.is_swap_instruction(message):
+            # "remove the dosa and add a vada" asks for both, so the word "add" alone does not forbid the removal
+            if _ADDING.search(text) and not cart_commands.is_swap_instruction(message) and not _EXPLICIT.search(_NOT_TAKING.sub(" ", text)):
                 return "The user asked to add, not to take anything away. Keep what is in the cart."
             refusal = _NO_LONGER_NEEDED.sub(" ", text)
             if _NOT_TAKING.search(text) or (_NEGATION.search(refusal) and not re.search(r"\bdon'?t want (?:the|this|that|it)\b|^(?:no|nahi)\b", refusal)):
                 return "The user said not to do something. Change nothing and ask what they want."
             if self.parsed.unsure_quantity or re.search(r"\b(?:one|two|ek|do|\d) or (?:one|two|three|do|teen|\d)\b", text):
                 return "The user gave two possible numbers. Ask how many they want."
-            if self.parsed.quantity == current:  # this message asked for that many; "nikalne wala hoon" is not "remove"
+            # ...unless it also adds something, where the number belongs to the dish being added
+            if self.parsed.quantity == current and not (_ADDING.search(text) and _EXPLICIT.search(text)):  # "nikalne wala hoon" is not "remove"
                 return f"The user asked for {current}. Keep that quantity."
             if _ASKING.match(text) or (re.search(r"[?？]", message) and not _EXPLICIT.search(text)):
                 return "The user asked a question. Answer it and change nothing."
@@ -860,6 +1018,15 @@ class LLMPlanner:
         with db.read() as conn:
             rows = conn.execute("SELECT * FROM restaurants WHERE city = ?", (self.user["city"],)).fetchall()
         return any(catalog.open_now(row) for row in rows)
+
+    async def _preview_staged(self) -> dict:
+        """What the model is told when it asks for a preview of changes not yet saved: nothing is issued here."""
+        cart = await self.tools.peek_cart()
+        stated = self.state["constraints"].get("max_total")
+        if cart["total"] > self.user["default_budget"] and not self.may_preview_over_budget and not (stated and stated >= cart["total"]):
+            return {"ok": False, "error": {"code": "OVER_DEFAULT_BUDGET", "message": f"Total ₹{cart['total']} is over the default "
+                                           f"budget of ₹{self.user['default_budget']}. Tell the user."}}
+        return {"ok": True, "cart": cart, "note": "The app saves the changes and prints the priced preview under your reply."}
 
     async def _preview(self, /, **args) -> dict:
         if await self._unmet_quantity() or await self._wrong_counts():

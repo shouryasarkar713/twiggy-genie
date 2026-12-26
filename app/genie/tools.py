@@ -5,6 +5,7 @@ call here, in code, and `place_order` is not available to planners at all."""
 from __future__ import annotations
 
 import asyncio
+import logging
 import re
 import time
 from contextlib import asynccontextmanager
@@ -20,11 +21,41 @@ from ..services import cart as cart_service, users
 from ..services.users import issue_token
 from . import nlu
 
+log = logging.getLogger("twiggy.genie")
+
 SEARCHING = {"search_restaurants", "get_menu", "get_suggestions"}
 RESTRICTED = SEARCHING | {"add_to_cart", "update_cart_item", "update_cart_items", "replace_cart_item", "preview_order"}
 CART_TOOLS = {"add_to_cart", "update_cart_item", "update_cart_items", "replace_cart_item", "clear_cart", "view_cart"}
 # Genie's code calls these itself after reading the user's instruction; a planner's model is not offered them.
 CODE_ONLY = {"place_order", "replace_cart_item", "clear_cart"}
+# The model changes the cart through one operation only, so that everything one message asks for is one transaction.
+PRIMITIVES = {"add_to_cart", "update_cart_item"}
+CHANGE_CART = {
+    "name": "change_cart",
+    "description": "Change the cart. Put EVERY change the user's message asks for into ONE call: all of them happen, or none. "
+                   "action add: add `quantity` of `dish_id`. set: make a dish already in the cart `quantity`. remove: take a "
+                   "dish out. replace: put `new_dish_id` in place of `dish_id`. A dish may appear once. Restrictions and "
+                   "limits are checked for the whole call; if any part is refused, nothing changes.",
+    "schema": {
+        "type": "object",
+        "properties": {
+            "operations": {"type": "array", "minItems": 1, "maxItems": 12, "items": {
+                "type": "object",
+                "properties": {"action": {"type": "string", "enum": ["add", "set", "remove", "replace"]},
+                               "dish_id": {"type": "string"}, "quantity": {"type": "integer", "minimum": 1, "maximum": 20},
+                               "new_dish_id": {"type": "string"}},
+                "required": ["action", "dish_id"]}},
+            "replace_other_restaurant": {"type": "boolean", "description": "Only when the user agreed to drop another restaurant's cart"},
+            "require_diet": {"type": "string", "enum": ["veg", "jain", "eggetarian", "nonveg"]},
+            "exclude_allergens": {"type": "array", "items": {"type": "string"}},
+        },
+        "required": ["operations"],
+    },
+}
+
+
+def _failed(code: str, message: str, details: dict | None = None) -> dict:
+    return {"ok": False, "error": {"code": code, "message": message, "details": details or {}}}
 
 
 def summarise(name: str, result: dict) -> str:
@@ -66,18 +97,87 @@ class Tools:
         self.live_seen: set[str] = set()  # orders a tool result reported as still under way
         # every call attempted this turn, as it was executed or refused: what a reply may truthfully say was done
         self.ledger: list[dict] = []
+        # The model's cart changes of this turn, checked but not yet written. commit() writes them in one transaction.
+        self.staged: list[dict] = []
+        self._staged_view: dict | None = None
+        self._staged_entries: list[dict] = []
+        self._base_version: int | None = None
 
     async def definitions(self) -> list[dict]:
-        """The server's own tool list and schemas, without place_order."""
+        """The server's own tool list and schemas, without place_order, and with change_cart for the cart writes."""
         listed = await self.session.list_tools()
         tools = [{"name": t.name, "description": t.description or "", "schema": t.inputSchema}
-                 for t in listed.tools if t.name not in CODE_ONLY]
-        self.names = {t["name"] for t in tools}
-        return tools
+                 for t in listed.tools if t.name not in CODE_ONLY | PRIMITIVES]
+        # A model that calls a primitive anyway is staged through the same transaction, so it gains nothing by it.
+        self.names = {t["name"] for t in tools} | PRIMITIVES | {"change_cart"}
+        return [*tools, CHANGE_CART]
 
     async def peek_cart(self) -> dict:
-        """Read the cart for the model's context; not one of the model's tool calls."""
+        """The cart as this turn has it (staged changes included); not one of the model's tool calls."""
+        if self._staged_view is not None:
+            return self._staged_view
         return (await self.session.call_tool("view_cart", {})).structuredContent["cart"]
+
+    async def _try(self, ops: list[dict], commit: bool) -> dict:
+        """Run the changes against the database in one transaction; `commit=False` rolls it back."""
+        def work():
+            user = users.get_user(self.user_id)
+            return cart_service.apply_changes(user, ops, max_total=self.limit("max_total"), commit=commit,
+                                              expected_version=self._base_version)
+        try:
+            return {"ok": True, "cart": await asyncio.to_thread(work)}
+        except TwiggyError as error:
+            return _failed(error.code, error.message, error.details)
+        except Exception:
+            log.exception("cart change failed")
+            return _failed("INTERNAL_ERROR", "Something went wrong; nothing was changed.")
+
+    async def stage(self, name: str, /, **args) -> dict:
+        """One of the model's cart changes, checked now together with the earlier ones and written only by commit()."""
+        if blocked := await self._avoided(name, args):
+            self.record(name, args, blocked)
+            return blocked
+        if nlu.is_ingredient_question(self.message):
+            args.pop("require_diet", None)
+        self._note_turn(name, args)
+        args = self._restrict(name, args)
+        self.calls += 1
+        await self.emit({"type": "tool_call", "name": name, "args": args})
+        if name == "replace_cart_item":
+            op = {"op": "replace", "dish_id": args.get("old_dish_id"), "new_dish_id": args.get("new_dish_id")}
+        else:
+            op = {"op": "add" if name == "add_to_cart" else "set", "dish_id": args.get("dish_id"),
+                  "quantity": args.get("quantity", 1), "replace_other_restaurant": args.get("replace_other_restaurant")}
+        op |= {k: args[k] for k in ("require_diet", "exclude_allergens") if k in args}
+        if self._base_version is None:
+            self._base_version = (await self.peek_cart())["version"]
+        result = self._without_avoided(await self._try([*self.staged, op], commit=False))
+        await self.emit({"type": "tool_result", "name": name, "ok": result["ok"], "summary": summarise(name, result)})
+        self.record(name, args, result)
+        if result["ok"]:
+            self.staged.append(op)
+            self._staged_view = result["cart"]
+            self._staged_entries.append(self.ledger[-1])
+            self._ground(name, result)
+            self.totals.add(result["cart"]["total"])
+        return result
+
+    def discard(self) -> None:
+        """Drop every staged change. The record says they did not happen."""
+        for entry in self._staged_entries:
+            entry["ok"], entry["code"] = False, "ROLLED_BACK"
+        self.staged, self._staged_view, self._staged_entries, self._base_version = [], None, [], None
+
+    async def commit(self) -> dict:
+        """Write the staged changes: one transaction, checked again against the cart as it now is."""
+        result = await self._try(self.staged, commit=True)
+        if not result["ok"]:
+            self.discard()
+            return result
+        self.staged, self._staged_view, self._staged_entries, self._base_version = [], None, [], None
+        self.state["pending"] = None  # the cart changed; any earlier preview is stale
+        await self.emit({"type": "cart", "cart": result["cart"]})
+        return result
 
     def _believable(self, allergen: str) -> bool:
         """A tracked allergen is honoured for the turn unless the user is only asking about ingredients.
@@ -264,6 +364,10 @@ class Tools:
     async def call(self, name: str, /, **args) -> dict:
         if name == "place_order" and not args.pop("_confirmed_by_user", False):
             return {"ok": False, "error": {"code": "CONFIRMATION_REQUIRED", "message": "Only the user's explicit yes can place an order.", "details": {}}}
+        if name == "view_cart" and self._staged_view is not None:
+            result = {"ok": True, "cart": self._staged_view, "note": "Includes the changes of this turn; they are saved when you finish."}
+            self.record(name, {}, result)
+            return result
         if blocked := await self._avoided(name, args):
             self.record(name, args, blocked)
             return blocked
