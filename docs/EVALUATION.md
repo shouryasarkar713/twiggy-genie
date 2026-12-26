@@ -22,7 +22,9 @@ The 90% target is still missed. Hold-out 16's 19/26 flatters the app; 15/26 on t
 previous unseen set scored 10/26, a different set, so this is not a controlled comparison).
 
 Known causes: in 5 of the 11 unseen failures the user asked to order ("go ahead and order", "ab confirm, order kar do")
-and the app refused the preview as not being about the order. On the official set, "something nice" added a dish without
+with the order on screen; the app did not read it as a yes, withdrew the preview and then refused a new one. **Fixed
+afterwards:** a message is a yes when every part is approval or the instruction to order and any number matches. Those
+five, replayed with Haiku, all pass; they are now seen cases and the sets were not re-run. On the official set, "something nice" added a dish without
 asking (nothing was ordered); an unavailable restaurant was not named; and one large-order case did not reach its total.
 
 ## Claude Haiku 5.5 production runtime (2026-12-25, current)
