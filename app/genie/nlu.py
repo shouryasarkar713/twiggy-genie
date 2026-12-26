@@ -884,7 +884,11 @@ def is_ingredient_question(message: str) -> bool:
 
 
 # --- a figure that was refused is not a limit -------------------------------------------------------
-_MONEY_CLAUSES = re.compile(r"((?<=[.;!?\u0964])\s*| , | (?:but|and|aur|lekin|magar|however|instead) )")
+# A budget stated after something else was denied is its own statement, with or without punctuation between them
+# ("i don't eat eggs my budget is 900") - unless it is what was denied or only spoken of ("i never said my limit is 900").
+_NEW_STATEMENT = (r"(?<!\bthink)(?<!\bsay)(?<!\bsaid)(?<!\bthat)(?<!\bsaying)(?<!\bmean)(?<!\bif)(?<!\blet) "
+                  r"(?=(?:my|mera) (?:budget|limit|max|maximum|cap)(?: is| hai)? (?:rs\.? )?\d)")
+_MONEY_CLAUSES = re.compile(rf"((?<=[.;!?\u0964])\s*| , | (?:but|and|aur|lekin|magar|however|instead) |{_NEW_STATEMENT})")
 _NEGATOR = re.compile(r"\b(?:no|not|never|don'?t|didn'?t|can'?t|cannot|won'?t|wouldn'?t|couldn'?t|shouldn'?t|mustn'?t|isn'?t|doesn'?t|"
                       r"unable|refuse|without|nahi|nahin|nhi|mat)\b|n't\b|\u0928\u0939\u0940\u0902|\u092e\u0924(?![\u0900-\u097F])")
 _SPENDING = re.compile(r"\b(?:stretch\w*|go(?:ing)?|up ?to|upto|raise\w*|increas\w*|bump\w*|push\w*|extend\w*|meant|say|said|spend\w*|pay\w*|"
@@ -895,13 +899,31 @@ _PAST_IT = re.compile(r"\b(?:more than|over|above|beyond|past|cross\w*|exceed\w*
 _NOT_A_REFUSAL = re.compile(r"\b(?:no (?:problem|worries|issues?)|not (?:a )?problem|don'?t worry|why not)\b|^(?:no|nope|nahi|nahin) (?=(?:i|my|it'?s|make)\b)")
 
 
-def _refused_figures(text: str) -> tuple[str, bool]:
-    """(the text with every refused amount struck out, whether a limit was put in the negative). A refusal is read
-    over the whole clause that holds the amount, however many words stand between them."""
+# said after an amount, about that amount: "900 is too much", "900 tak jaana possible nahi hai"
+_RUPEE_WORD = r"(?:rs\.? |rupees? |rupaye )?"
+_TURNED_DOWN = re.compile(
+    rf"\s*{_RUPEE_WORD}(?:(?:is|would be|will be) (?:just |way |really |honestly )?(?:not (?:possible|happening|an option|doable|feasible|ok(?:ay)?)|"
+    r"too (?:much|expensive|high|steep|costly)|impossible|out of (?:the question|my (?:budget|range)))|"
+    r"(?:isn'?t|wouldn'?t be) (?:possible|happening|an option|doable|feasible|ok(?:ay)?)|(?:won'?t|will not|doesn'?t|does not) (?:work|do|happen))\b")
+# only words about managing it may stand between the amount and "nahi": "900 tak pyaz nahi" is about onion
+_MANAGING = (r"(?:jaana|jana|ja|possible|mumkin|sambhav|\u0938\u0902\u092d\u0935|\u092e\u0941\u092e\u0915\u093f\u0928|ho|hoga|sakta|sakte|sakti|sakunga|sakungi|"
+             r"paunga|paungi|paenge|payega|payenge|paega|afford|kharch|kharcha|kar|karna|de|dena|bhar|badha|badhana|rakho|rakh|nikal|mere|liye|bas|ki|baat|"
+             r"bilkul|bhi|to|toh|wala|\u0938\u0915\u0924\u093e|\u0938\u0915\u0924\u0940|\u092a\u093e\u090a\u0902\u0917\u093e|\u092a\u093e\u090f\u0917\u093e)")
+_NOT_MANAGED = re.compile(rf"\s*{_RUPEE_WORD}(?:(?:tak|\u0924\u0915) )?(?:{_MANAGING} ){{0,5}}(?:nahi|nahin|nhi|mat|\u0928\u0939\u0940\u0902|\u092e\u0924)(?![\w\u0900-\u097F])")
+# once an amount is refused, a clause that only names another one is the correction: "not 900. make it 600"
+_CORRECTION = re.compile(
+    r"(?:(?:actually|but|just|only|instead|rather|so|no|nahi|ok|okay|please) )*"
+    r"(?:(?:make|keep|set|cap|hold) (?:it|that|this|things)(?: (?:at|to|under|below|within))? )?(?:rs\.? )?(\d{2,6})(?: ?(?:rs|rupees|rupaye))?"
+    r"(?: (?:only|max|maximum|instead|then|please|tak|rakho|rakhna|rakh do|kar do|kardo|karo|is fine|hi))*[ .!]*")
+
+
+def _refused_figures(text: str) -> tuple[str, bool, re.Match | None]:
+    """(the text with every refused amount struck out, whether a limit was put in the negative, the amount given in a
+    refused one's place). A refusal is read over the clause that holds the amount, however many words stand between."""
     text = re.sub(r" , (under (?:any|no) circumstances|ever|even|at all|for any reason) , ", r" \1 ", text)
     text = re.sub(r"(\b(?:not|never|can'?t|cannot|won'?t|don'?t)) , ", r"\1 ", text)
     parts = _MONEY_CLAUSES.split(text)
-    negative = False
+    negative = refused_any = False
     for index in range(0, len(parts), 2):
         clause = _NOT_A_REFUSAL.sub(lambda m: " " * len(m.group(0)), parts[index])
         for figure in reversed(list(re.finditer(r"(?<!\w)\d{2,6}(?!\w)", clause))):
@@ -913,9 +935,17 @@ def _refused_figures(text: str) -> tuple[str, bool]:
             refused = refused or bool(re.match(r"\s*(?:rs\.? |rupees? |rupaye )?(?:tak |\u0924\u0915 )?(?:bhi )?(?:(?!(?:hai|hain|he|h|\u0939\u0948|\u0939\u0948\u0902) )[^ ]+ ){0,2}?"
                                                r"(?:nahi|nahin|mat|\u0928\u0939\u0940\u0902)(?!\w)", after)
                                       and (_SPENDING.search(clause) or re.match(r"\s*(?:rs\.? |rupees? |rupaye )?(?:tak )?(?:bhi )?(?:nahi|nahin|mat)\b", after)))
+            refused = refused or bool(_TURNED_DOWN.match(after) or _NOT_MANAGED.match(after))
             if refused:
+                refused_any = True
                 parts[index] = parts[index][:figure.start()] + "x" * len(figure.group(0)) + parts[index][figure.end():]
-    return "".join(parts), negative
+    correction = None
+    if refused_any:
+        for clause in parts[::2]:
+            found = _CORRECTION.fullmatch(clause.strip())
+            if found and int(found.group(1)) >= 30:
+                correction = found
+    return "".join(parts), negative, correction
 
 
 # "i prefer jain food" is a leaning, not a rule; "i follow a jain diet" and "jain only" are rules
@@ -968,7 +998,7 @@ def parse(message: str) -> Parsed:
 
     # the "400" in "remove the 400 limit" names the limit that goes; it must not be read back as a new one
     money_text = _LIFT_LIMIT.sub(" ", text) if _plain_statement(message, text) else text
-    money_text, p.negated_limit = _refused_figures(money_text)
+    money_text, p.negated_limit, correction = _refused_figures(money_text)
     money = re.search(_LIMIT_WORDS + r"\s*(?:rs\.? ?|inr ?)?(\d{2,6})(?!\s*(?:min|km|\d))", money_text) \
         or re.search(r"(\d{2,6})\s*(?:rs\b|rupees|rupaye|bucks)?\s*(?:ke andar|se kam|tak\b|or less|budget|max(?:imum)?\b|limit\b)", money_text)
     money = money or re.search(r"\bbudget\b(?:(?! per | har | ek )[^.?!\d]){0,30}?(\d{3,6})\b", money_text)  # "order ka budget 6000 hai"
@@ -985,7 +1015,7 @@ def parse(message: str) -> Parsed:
         money = money or raise_match
         break
     left = None if re.match(r"(?:is|are|does|how|why|what)\b", text) else money_left(money_text)
-    money = money or left
+    money = correction or money or left
     if money and not not_the_speakers_own(message, text):
         p.max_total = int(money.group(1))
         p.money_left = left is not None

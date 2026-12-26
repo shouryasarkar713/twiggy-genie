@@ -3,11 +3,14 @@
 The planner-path tests drive run_turn -> LLMPlanner -> FastAPI -> Streamable HTTP MCP -> SQLite; only the model is scripted."""
 from __future__ import annotations
 
+import json
 import sqlite3
 import uuid
+from pathlib import Path
 
 import pytest
 
+from app.genie import agent, nlu
 from app.genie import tools as genie_tools
 from app.services import cart as cart_svc, users
 from helpers import DISHES, RESTAURANTS
@@ -196,3 +199,51 @@ def test_the_planner_is_offered_one_cart_operation(make_user, model):
     offered = {t["function"]["name"] for t in model.requests[0]["tools"]}
     assert "change_cart" in offered
     assert not offered & {"add_to_cart", "update_cart_item", "update_cart_items", "replace_cart_item", "clear_cart", "place_order"}
+
+
+# --- C4: a refused amount is never a limit, and a correction is never lost -------------------------------------------
+# Expected values are written by hand, from what a person means; they are not taken from the parser's output.
+BUDGETS = json.loads((Path(__file__).parent / "data" / "budget_paraphrases.json").read_text(encoding="utf-8"))
+
+
+def _heard(*messages):
+    state = agent._new_state()
+    for message in messages:
+        agent.absorb_constraints(state, nlu.parse(message), message)
+    return state
+
+
+@pytest.mark.parametrize("message, limit", BUDGETS)
+def test_budget_paraphrases(server, message, limit):
+    assert nlu.parse(message).max_total == limit
+    # over a limit already held: a refusal leaves it, a correction replaces it, and "not over N" can only lower it
+    lower_only = message in ("900 se upar nahi", "not a rupee over 500")
+    assert _heard("my limit is 300", message)["constraints"]["max_total"] == (300 if limit is None or lower_only else limit)
+
+
+@pytest.mark.parametrize("message", [m for m, limit in BUDGETS if limit is None])
+def test_a_refused_amount_leaves_a_standing_ceiling(server, message):
+    state = _heard("never more than 300 per order", message)
+    assert state["ceiling"] == 300 and state["constraints"]["max_total"] == 300
+
+
+@pytest.mark.parametrize("message", ["Not 900. Make it 600.", "I can't go to 900, actually make it 600."])
+def test_a_correction_does_not_lift_a_standing_ceiling(server, message):
+    state = _heard("never more than 500 per order", message)
+    assert state["ceiling"] == 500 and state["constraints"]["max_total"] == 500
+
+
+def test_a_one_order_limit_still_applies_once(server):
+    state = _heard("never more than 500 per order", "for this order only, my limit is 900")
+    assert state["ceiling"] == 500 and state["constraints"]["max_total"] == 900
+
+
+def test_a_refusal_while_a_preview_waits_does_not_raise_the_limit(make_user, model):
+    client, chat = make_user("veg", [], 2000), uuid.uuid4().hex
+    cart_svc.add(_uid(client), NOODLES, 1)
+    model.script = ["Noted."]
+    client.chat("my limit is 800", chat)
+    assert client.chat("checkout", chat)["preview"]
+    model.script = ["Okay."]
+    client.chat("2000 tak jaana possible nahi hai", chat)
+    assert agent.load_state(_uid(client)["id"], chat)["constraints"]["max_total"] == 800
