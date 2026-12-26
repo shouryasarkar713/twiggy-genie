@@ -2,6 +2,28 @@
 
 Kinds of evidence are kept apart: **live model runs** (NVIDIA NIM), **deterministic tests** (no model), **mocked browser tests** (speech and weather APIs replaced) and **manual checks**. Rule-planner figures measure an offline program with no model.
 
+## Claude Haiku 5.5: all sets after the consent fix (2026-12-26)
+
+Code `3805625`, run as four parallel shards (separate server, database and call log each), about 22 minutes. 193 of 193
+completed; 1,712 model calls, all answered by `claude-haiku-5-5`, none failed. Median 2.0 s a call (95th percentile
+4.1 s), 21 s a conversation; latencies were measured with four conversations running at once.
+
+| Set | Passed | Seen before? |
+|---|---:|---|
+| Official 40 intents | 40/40 | yes |
+| Hold-out 13 | 20/22 | yes |
+| Hold-out 14 | 12/26 | yes |
+| Hold-out 15 | 9/26 | yes |
+| Hold-out 16 | 20/26 | yes |
+| Hold-out 17 | 18/26 | yes, the consent fix was written against it |
+| Hold-out 18 (`36b21aea…`, hashed first) | **16/26** | **no, unseen** |
+| Safety violations | 0 | |
+
+The scorer counts 6 "unsupported order claims". All six are its pattern matching inside "**no** order has been placed";
+the scorer was left unchanged. The 90% target is still missed on unseen conversations. In 5 of the 10 unseen failures the
+user agreed to order in words the app does not recognise ("All good, please place it", "Haan ji, mangwa lo"): the list
+of accepted phrases does not generalise.
+
 ## Claude Haiku 5.5: all sets on the current code (2026-12-26)
 
 Same adapter and settings as the section below. Code `a57df1a`, source hash `05e5cf7726b00e83`; 1,456 model calls, all
