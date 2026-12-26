@@ -272,6 +272,21 @@ def test_restrictions_are_stored_with_and_without_a_preview(make_user, message, 
     assert state["constraints"][key] == value and not (waiting and state["pending"])
 
 
+@pytest.mark.parametrize("label", ["AMBIGUOUS", "EXPLICIT_DECLINE", "POSTPONE", "SHOW_PREVIEW"])
+def test_a_limit_above_the_total_is_still_stored_and_binds_later_changes(make_user, monkeypatch, classified, label):
+    """The review's C3 case: nothing drops the preview, so only hearing every message keeps the limit."""
+    async def classify(*args, **kwargs):
+        return confirm_classifier.ClassifyResult(label, model_actual="stub")
+
+    client, chat, _ = _previewed(make_user, budget=5000)
+    monkeypatch.setattr(agent.confirm_classifier, "classify", classify)
+    client.chat("keep it under 600", chat)
+    state = agent.load_state(users.user_from_token(client.token)["id"], chat)
+    assert state["constraints"]["max_total"] == 600
+    client.chat("make it 9", chat)
+    assert client.get("/api/cart")["total"] <= 600 and _orders(client) == []
+
+
 # --- C4: a refused figure is not a limit ---------------------------------------------------------------------
 @pytest.mark.parametrize("message", [
     "do not ever go up to 900.", "I don't want to ever stretch to 900.", "No way can I stretch to 900.", "don't stretch to 900",
