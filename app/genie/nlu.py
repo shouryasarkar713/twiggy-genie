@@ -1012,9 +1012,9 @@ def _clauses(message: str) -> list[str]:
 
 
 def asks_to_order(message: str) -> bool:
-    """One part of the message is plainly the instruction to order, and no part turns it down."""
+    """The message ends in the instruction to order, and no part turns it down."""
     parts = _clauses(message)
-    return not re.search(r"[?\uff1f]", message) and any(_ORDER_NOW.fullmatch(c) for c in parts) \
+    return not re.search(r"[?\uff1f]", message) and bool(parts and _ORDER_NOW.fullmatch(parts[-1])) \
         and not any(re.search(r"\b(?:no|not|nahi|nahin|mat|don'?t|never|later|tomorrow|kal|baad|if|maybe|says?|said|told|but)\b", c) for c in parts)
 
 
