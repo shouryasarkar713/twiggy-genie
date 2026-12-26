@@ -1,4 +1,8 @@
-"""Scorer v8: ledger-authoritative, negation-aware evaluation scorer.
+"""Scorer v8: EXPERIMENTAL AND NOT AUTHORITATIVE. Do not report or compare its figures; use evals/run.py.
+
+Known defects found by the Stage 0 review (docs/EVALUATION.md, "Scorer v8 is not authoritative"): it does not
+check cart or order contents, over-counts restrictions, matches failure dimensions by substring, misreads some
+negated and quoted order claims, and reads a cumulative order list as evidence for every later turn.
 
 Created separately from evals/run.py so historical results remain completely intact and comparable.
 """
@@ -9,6 +13,7 @@ import json
 import re
 from pathlib import Path
 
+AUTHORITATIVE = False
 TRACKED = {"peanut", "tree_nut", "dairy", "gluten", "soy", "egg", "shellfish"}
 PROVIDER_ERRORS = ("llm-error", "unavailable")
 

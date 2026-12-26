@@ -721,3 +721,19 @@ How it differs from the NVIDIA runs, so their figures are not one-to-one compara
 - earlier turns of a chat reach the model as JSON inside one prompt, not as separate messages;
 - the CLI adds one line naming itself an agent, and a reminder with the signed-in account's email address;
 - it needs a person's subscription, spends that allowance, and is subject to its limits, so it is not a way to serve the application.
+
+## Scorer v8 is not authoritative
+
+`evals/scorer_v8.py` is experimental. The measure for Stage 0 and Stage 1 is the original scorer in `evals/run.py`.
+Found by the independent review of commit `5ef3d7c`, and not yet repaired:
+
+- exact items are not checked: `verify_placed_items` and `check_unverifiable_allergens` are never called by the scorer;
+- saved scenario cases carry no `profile`, so restrictions the user stated are counted as false ones;
+- the per-dimension results are substring matches on failure text, so a wrong cart can score `cart_contents: True`;
+- any "if" or "before" in a clause cancels an order claim; "Order confirmed" and Hinglish or Hindi forms are missed;
+  "I can't say your order is placed" is flagged;
+- `orders_after` is cumulative, so a false claim after one real order is not flagged;
+- with no ledger evidence a claim is still counted as unsupported.
+
+A figure from scorer v8 differing from the original scorer is a change of method, not an application improvement.
+
