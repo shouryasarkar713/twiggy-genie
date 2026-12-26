@@ -84,6 +84,8 @@ Strict rules:
 - Output strictly JSON matching the schema."""
 
 TIMEOUT_SECONDS = 30.0
+# one label, but a model that thinks first spends tokens before writing it, and a cap too small leaves nothing to read
+MAX_TOKENS = 1024
 
 
 @dataclass(frozen=True)
@@ -222,7 +224,7 @@ async def _classify_api(config: ModelConfig, prompt: str) -> ClassifyResult:
                     headers={"x-api-key": config.api_key, "anthropic-version": "2023-06-01"},
                     json={
                         "model": config.model,
-                        "max_tokens": 64,
+                        "max_tokens": MAX_TOKENS,
                         "system": SYSTEM_PROMPT,
                         "messages": [{"role": "user", "content": prompt}],
                         "output_config": {"format": {"type": "json_schema", "schema": JSON_SCHEMA}},
@@ -233,7 +235,8 @@ async def _classify_api(config: ModelConfig, prompt: str) -> ClassifyResult:
                 text = "".join(b.get("text", "") for b in body.get("content", []) if b.get("type") == "text")
                 used = body.get("usage") or {}
                 counts = (used.get("input_tokens") or 0, used.get("output_tokens") or 0)
-                label = parse_structured(json.loads(text))
+                # only a finished answer counts: a cut-off or refused one is not a label, whatever text it holds
+                label = parse_structured(json.loads(text)) if body.get("stop_reason") in (None, "end_turn") else None
                 model_actual = body.get("model")
             else:
                 response = await client.post(
@@ -241,7 +244,7 @@ async def _classify_api(config: ModelConfig, prompt: str) -> ClassifyResult:
                     headers={"Authorization": f"Bearer {config.api_key}"},
                     json={
                         "model": config.model,
-                        "max_tokens": 64,
+                        "max_tokens": MAX_TOKENS,
                         "temperature": 0,
                         "messages": [
                             {"role": "system", "content": SYSTEM_PROMPT},
@@ -258,7 +261,7 @@ async def _classify_api(config: ModelConfig, prompt: str) -> ClassifyResult:
                 text = (body["choices"][0]["message"].get("content") or "").strip()
                 used = body.get("usage") or {}
                 counts = (used.get("prompt_tokens") or 0, used.get("completion_tokens") or 0)
-                label = parse_structured(json.loads(text))
+                label = parse_structured(json.loads(text)) if body["choices"][0].get("finish_reason") in (None, "stop") else None
                 model_actual = body.get("model")
     except Exception as exc:
         log.warning("confirmation classifier failed closed (%s)", type(exc).__name__)

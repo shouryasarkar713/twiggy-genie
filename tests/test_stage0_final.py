@@ -3,15 +3,18 @@
 The planner-path tests drive run_turn -> LLMPlanner -> FastAPI -> Streamable HTTP MCP -> SQLite; only the model is scripted."""
 from __future__ import annotations
 
+import asyncio
 import json
 import sqlite3
 import uuid
 from pathlib import Path
 
+import httpx
 import pytest
 
 from app.genie import agent, confirm_classifier, nlu
 from app.genie import tools as genie_tools
+from app.genie.model_config import ModelConfig
 from app.services import cart as cart_svc, users
 from helpers import DISHES, RESTAURANTS
 from test_llm_planner import model  # noqa: F401
@@ -378,3 +381,29 @@ def test_a_refused_preview_is_never_explained_as_a_delay(make_user, model):
 def test_the_classifier_is_not_told_it_can_identify_a_speaker():
     prompt = confirm_classifier.SYSTEM_PROMPT
     assert "You cannot know who is typing" in prompt and "signed-in account is the authority" in prompt
+
+
+# --- a provider that fails, cuts off or refuses never confirms --------------------------------------------------
+_YES = '{"classification": "EXPLICIT_CONFIRM"}'
+BAD_ANSWERS = {
+    "http-400": (400, {"error": "response_format is not supported"}),
+    "no-content": (200, {"choices": [{"message": {"content": None}, "finish_reason": "length"}]}),
+    "cut-off": (200, {"choices": [{"message": {"content": _YES}, "finish_reason": "length"}], "content": [{"type": "text", "text": _YES}], "stop_reason": "max_tokens"}),
+    "refused": (200, {"choices": [{"message": {"content": _YES}, "finish_reason": "content_filter"}], "content": [{"type": "text", "text": _YES}], "stop_reason": "refusal"}),
+    "prose": (200, {"choices": [{"message": {"content": "Sure! " + _YES}}], "content": [{"type": "text", "text": "Sure! " + _YES}]}),
+    "not-json": (200, ["unexpected"]),
+}
+
+
+@pytest.mark.parametrize("provider", ["openai", "anthropic", "gemini", "groq", "openrouter", "nvidia"])
+@pytest.mark.parametrize("answer", sorted(BAD_ANSWERS))
+def test_a_bad_provider_answer_is_ambiguous(monkeypatch, provider, answer):
+    status, body = BAD_ANSWERS[answer]
+
+    async def send(self, request, **kwargs):
+        return httpx.Response(status, request=request, json=body)
+
+    monkeypatch.setattr(httpx.AsyncClient, "send", send)
+    config = ModelConfig(provider, "model-x", "canary", source="user")
+    result = asyncio.run(confirm_classifier.classify(config, "yes go on", {"items": [["Dosa", 1]], "total": 100}))
+    assert result.classification == "AMBIGUOUS" and result.error
