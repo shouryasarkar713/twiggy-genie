@@ -40,6 +40,22 @@ def cart_text(cart: dict) -> str:
 # said so that nothing happens
 _LEAVE_IT = re.compile(r"\b(?:don'?t|do not|never|not|without|mat|na)\b[^.;!,]{0,20}\b(?:clear|empty|remove|delete|drop|swap|replace|substitute|change|make|hata)\b|"
                        r"\b(?:clear|empty|remove|delete|drop|swap|replace|change|hata|badal) (?:mat|na|nahi)\b|\bwhat if\b")
+# a clause that itself tells us to change the cart; two of them are two changes, which this planner cannot make as one
+_CHANGE_CLAUSE = re.compile(r"^(?:(?:please|also|then|and|ok|okay) )*(?:add|remove|delete|drop|swap|replace|substitute|change|make|keep)\b|"
+                            r"\b(?:hata|daal|nikal|add kar|badal) (?:do|dijiye)\b")
+
+
+def lines_to(cart: dict, wanted: list[tuple[str, int]]) -> list[dict]:
+    """The operations that turn the cart into exactly `wanted` (dish, quantity), for one apply_cart_changes batch:
+    what goes is taken out first, so that another restaurant's lines are gone before the new ones arrive."""
+    held = {i["dish_id"] for i in cart["items"]}
+    keep = {dish_id for dish_id, _ in wanted}
+    ops = [{"action": "remove", "dish_id": i["dish_id"]} for i in cart["items"] if i["dish_id"] not in keep]
+    ops += [{"action": "set_total", "dish_id": d, "total_quantity": n} if d in held else
+            {"action": "add", "dish_id": d, "quantity_to_add": n} for d, n in wanted]
+    return ops
+
+
 _PUT_IT = re.compile(r"\b(?:add|order|get|want|need|send|give|bring|i'?ll (?:have|take)|chahiye|mangwa\w*|mangao|bhej\w*|lagao|daal\w*|de do|dila\w*|surprise me)\b")
 
 
@@ -117,6 +133,9 @@ class RulesPlanner:
         looking_up = re.search(r"\b(?:fastest|quickest|soonest|jaldi|menu|suggest|recommend)\b", text)  # handled below
         if not looking_up and nlu.is_question(message, text):
             return await self.answer_question(message, p)
+        if sum(bool(_CHANGE_CLAUSE.search(c.strip())) for c in re.split(r"[.;,]| and then | and | aur ", text)) > 1:
+            return self.ask("I can make one change at a time here, so I have not changed anything. Tell me the first one.",
+                            kind="open")
         if "cancel" in text:
             return "I have not cancelled or changed anything. To cancel an order, say \"cancel my order\"."
         if re.search(r"\b(clear|empty)\b.*\bcart\b", text):
@@ -191,9 +210,10 @@ class RulesPlanner:
             if nlu.is_yes(message) and re.search(r"\b(?:order|place|confirm)\b|ऑर्डर", message.lower()):
                 self.state["question"] = question  # asking to order is not agreeing to throw the cart away
                 return "I have not replaced anything or ordered. Say \"yes\" to replace your cart, or \"no\" to keep it."
-            if nlu.is_yes(message):
-                await self.clear_cart()
-                await self.tools.call("add_to_cart", dish_id=question["dish"]["id"], quantity=question["quantity"])
+            if nlu.is_yes(message):  # emptying the cart and adding the dish are one change
+                swapped = await self.tools.apply(lines_to(await self.view(), [(question["dish"]["id"], question["quantity"])]))
+                if not swapped["ok"]:
+                    return f"{swapped['error']['message']} Your cart is unchanged."
                 return await self.preview(explicit=question["explicit"])
             return "Okay, I left your cart as it was." if nlu.is_no(message) else None
         if kind == "over_budget":
@@ -273,12 +293,10 @@ class RulesPlanner:
             others = ", ".join(f"{d['name']} at {d['restaurant_name']} ({money(d['price'])})" for d in within[:2])
             note += f"Other options: {others}.\n"
         if quantity > 1 and "max_total" in self.constraints:
-            for option in found[:5]:
-                result = await self.tools.call("add_to_cart", dish_id=option["id"], quantity=quantity, replace_other_restaurant=not (await self.view())["items"])
-                if result["ok"] and result["cart"]["total"] <= self.constraints["max_total"]:
-                    return await self.preview(explicit=False)
+            for option in found[:5]:  # a batch over the limit is refused whole, so nothing has to be taken back
+                result = await self.tools.apply([{"action": "add", "dish_id": option["id"], "quantity_to_add": quantity}])
                 if result["ok"]:
-                    await self.tools.call("update_cart_item", dish_id=option["id"], quantity=0)
+                    return await self.preview(explicit=False)
             return f"I could not fit {quantity} portions within {money(self.constraints['max_total'])}."
         return await self.add_and_preview(dish, quantity, explicit=explicit, intro=note)
 
@@ -421,17 +439,14 @@ class RulesPlanner:
             return f"There is no safe dish at {cart['restaurant']['name']} that fits that. Your cart is unchanged."
         shared = set(old["name"].lower().split())
         choice = min(options, key=lambda d: (not shared & set(d["name"].lower().split()), abs(d["price"] - old["unit_price"]), -d["rating"]))
-        added = await self.tools.call("add_to_cart", dish_id=choice["id"], quantity=old["quantity"])
-        if not added["ok"]:
-            return added["error"]["message"]
-        await self.tools.call("update_cart_item", dish_id=old["dish_id"], quantity=0)
+        swapped = await self.tools.apply([{"action": "replace", "dish_id": old["dish_id"], "new_dish_id": choice["id"]}])
+        if not swapped["ok"]:
+            return swapped["error"]["message"]
         intro = f"Swapped {old['name']} (spice {old['spice_level']}) for {choice['name']} (spice {choice['spice_level']}).\n"
         return intro + await self.preview(explicit=True)
 
     async def clear_cart(self) -> str:
-        cart = await self.view()
-        for item in cart["items"]:
-            await self.tools.call("update_cart_item", dish_id=item["dish_id"], quantity=0)
+        await self.tools.call("clear_cart")
         return "Your cart is empty now."
 
     # -- information --------------------------------------------------------------
@@ -480,13 +495,9 @@ class RulesPlanner:
             key = (order["restaurant_name"], tuple(sorted((i["dish_id"], i["quantity"]) for i in order["items"])))
             counts[key] = counts.get(key, 0) + 1
         (restaurant, items), times = max(counts.items(), key=lambda kv: kv[1])
-        cart = await self.view()
-        for item in cart["items"]:
-            await self.tools.call("update_cart_item", dish_id=item["dish_id"], quantity=0)
-        for dish_id, quantity in items:
-            result = await self.tools.call("add_to_cart", dish_id=dish_id, quantity=quantity)
-            if not result["ok"]:
-                return result["error"]["message"]
+        result = await self.tools.apply(lines_to(await self.view(), list(items)))
+        if not result["ok"]:  # one dish that cannot be had leaves the cart as it was
+            return f"I did not change your cart. {result['error']['message']}"
         return f"Your usual from {restaurant} (ordered {times}×):\n" + await self.preview(explicit=True)
 
     async def _order_id(self) -> str | None:
