@@ -1012,16 +1012,19 @@ def _clauses(message: str) -> list[str]:
 
 
 def asks_to_order(message: str) -> bool:
-    """The message ends in the instruction to order, and no part turns it down."""
+    """Every part is approval or the instruction to order, and it ends in the instruction. Any other part ("wait",
+    "after payday", "he was like") leaves it unread: a list of words that turn it down could never be complete."""
     parts = _clauses(message)
     return not re.search(r"[?\uff1f]", message) and bool(parts and _ORDER_NOW.fullmatch(parts[-1])) \
-        and not any(re.search(r"\b(?:no|not|nahi|nahin|mat|don'?t|never|later|tomorrow|kal|baad|if|maybe|says?|said|told|but)\b", c) for c in parts)
+        and all(_ORDER_NOW.fullmatch(c) or re.fullmatch(rf"(?:{_APPROVAL})(?: {_APPROVAL})*", c) for c in parts)
 
 
 def _says_order_it(message: str, items: list) -> bool:
     """Every part is approval or the instruction, at least one is the instruction, and any number fits the order."""
     said_it = False
     for clause in _clauses(message):
+        if len(items) != 1 and re.search(r"\bthat(?: |'?s the )one\b", clause):
+            return False  # one of several dishes: it does not say to order the rest
         if match := _ORDER_NOW.fullmatch(clause):
             if match["n"]:
                 count = 0 if match["n"] == "both" else int(match["n"]) if match["n"].isdigit() else NUMBER_WORDS[match["n"]]
