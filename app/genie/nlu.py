@@ -113,6 +113,8 @@ class Parsed:
     min_spice: int | None = None
     max_spice: int | None = None
     adverse: list = field(default_factory=list)  # foods the user says upset them: left out for this chat
+    preference: str | None = None  # "i prefer jain food": remembered in the chat, not enforced
+    negated_limit: bool = False  # "not over 900": it can only lower a limit already held
     ceiling: bool = False  # the limit was said of every order: it outlives the order it is first used on
     lift_limit: bool = False  # "no limit now"
     changes_limit: bool = False  # said as a change, so it may raise a standing ceiling
@@ -839,33 +841,102 @@ def food_cleared(text: str, food: str) -> bool:
                           rf"\b{f}\w* (?:theek|thik) hai\b|\bi can (?:eat|have) {f}", text))
 
 
+# --- "is there dairy in it?" asks about a dish; it says nothing about what the speaker avoids ----------
+# a second thought after a comma that is its own sentence: "is it jain, i only eat jain"
+_SENTENCES = re.compile(r"(?<=[.!?;\uff1f\u0964\n])\s*|\s*,\s*(?=(?:i|i'?m|my|mujhe|keep|is|are|does|kya)\b)", re.I)
+_OPENS_A_QUESTION = re.compile(r"^(?:(?:so|and|also|ok|okay|wait|oh|just|but|hey)\b[ ,]*)*(?:is|are|does|do|has|have|will|would|could|can|any)\b")
+_ABOUT_A_DISH = re.compile(r"\b(?:contain\w*|has|have|include\w*|made (?:with|of)|in (?:it|this|that|them|there|the)|there|jain|veg|vegetarian|"
+                           r"vegan|free|hai|he|h|mein|me|isme|ismein|usme)\b|^(?:(?:so|and)\b[ ,]*)?(?:is|are) (?:it|this|that|these|the)\b")
+# said about oneself, or asking for something: then it is not only a question
+_SPEAKS_OR_ASKS_FOR = re.compile(r"\b(?:i|i'?m|i'?ve|my|mujhe|mujhko|mere|meri|mera|we|our|you|show|find|suggest|recommend|add|get|give|"
+                                 r"want|need|chahiye|mangwa\w*|mangao|options?|dishes|something|anything|kuch|allerg\w*|intoleran\w*|avoid|skip|"
+                                 r"without|bina|no|nahi|nahin|mat|don'?t|can'?t|cannot|make|keep|remove)\b|\border (?:me|a|an|one|two|three|\d)")
+
+
+def _asks_about_contents(sentence: str) -> bool:
+    text = normalise(sentence).strip(" .!;,")
+    asked = bool(re.search(r"[?\uff1f]", sentence) or re.search(r"\bkya\b", text) or _OPENS_A_QUESTION.search(text))
+    return asked and bool(_ABOUT_A_DISH.search(text.rstrip("?\uff1f "))) and not _SPEAKS_OR_ASKS_FOR.search(text)
+
+
+def statements_only(message: str) -> str:
+    """The message without its questions about what is in a dish. Restrictions are read from what is left."""
+    parts = [x for x in _SENTENCES.split(message) if x.strip()]
+    kept = [x for x in parts if not _asks_about_contents(x)]
+    if len(kept) == len(parts):
+        return message
+    rest = " ".join(kept)
+    # "does this have peanuts, i'm allergic": the allergy names its food only in the question, so nothing is dropped
+    if re.search(r"allerg|intoler|\bhives\b|\breact", normalise(rest)) and not re.search(rf"\b{_CATEGORY_WORDS}\b", normalise(rest)):
+        return message
+    return rest
+
+
 def is_ingredient_question(message: str) -> bool:
-    """True when the user is merely asking whether a dish contains an ingredient, not declaring an avoidance."""
-    text = normalise(message)
-    asks = bool(re.search(r"[?？]|\b(?:only|just) (?:asking|checking|wondering)\b", message, re.I))
-    about_contents = bool(re.search(
-        r"\b(?:does|is|are|has|have|contains?|have any|there any|me|mein)\b.*\b(?:contain|have|has|in |use |uses )\b"
-        r"|\b(?:only|just) (?:asking|checking|wondering)\b", text))
-    avoids = bool(re.search(
-        r"\b(?:allerg\w*|intoleran\w*|avoid|skip|without|free|no (?:peanut|nut|dairy|milk|gluten|soy|soya|egg|shellfish|sesame|mustard|fish)|"
-        r"don'?t (?:want|eat|add)|can'?t (?:eat|have)|cannot (?:eat|have)|bina|nahi chahiye|mat)\b", text))
-    return asks and about_contents and not avoids
+    """True when the message asks what is in a dish, rather than declaring an avoidance."""
+    return statements_only(message) != message
+
+
+# --- a figure that was refused is not a limit -------------------------------------------------------
+_MONEY_CLAUSES = re.compile(r"((?<=[.;!?\u0964])\s*| , | (?:but|and|aur|lekin|magar|however|instead) )")
+_NEGATOR = re.compile(r"\b(?:no|not|never|don'?t|didn'?t|can'?t|cannot|won'?t|wouldn'?t|couldn'?t|shouldn'?t|mustn'?t|isn'?t|doesn'?t|"
+                      r"unable|refuse|without|nahi|nahin|nhi|mat)\b|n't\b|\u0928\u0939\u0940\u0902|\u092e\u0924(?![\u0900-\u097F])")
+_SPENDING = re.compile(r"\b(?:stretch\w*|go(?:ing)?|up ?to|upto|raise\w*|increas\w*|bump\w*|push\w*|extend\w*|meant|say|said|spend\w*|pay\w*|"
+                       r"afford\w*|budget|limit|kharch\w*|badha\w*|sakt\w*|karunga|karungi)\b|\u092c\u0922\u093c|\u0916\u0930\u094d\u091a|\u0938\u0915")
+# words that make the figure a ceiling, so that the negation belongs to going past it: "not over 900", "900 se upar nahi"
+_PAST_IT = re.compile(r"\b(?:more than|over|above|beyond|past|cross\w*|exceed\w*|upar|zyada|jyada|jada|adhik|ke andar|se kam)\b|"
+                      r"\u090a\u092a\u0930|\u091c\u093c?\u094d?\u092f\u093e\u0926\u093e")
+_NOT_A_REFUSAL = re.compile(r"\b(?:no (?:problem|worries|issues?)|not (?:a )?problem|don'?t worry|why not)\b|^(?:no|nope|nahi|nahin) (?=(?:i|my|it'?s|make)\b)")
+
+
+def _refused_figures(text: str) -> tuple[str, bool]:
+    """(the text with every refused amount struck out, whether a limit was put in the negative). A refusal is read
+    over the whole clause that holds the amount, however many words stand between them."""
+    text = re.sub(r" , (under (?:any|no) circumstances|ever|even|at all|for any reason) , ", r" \1 ", text)
+    text = re.sub(r"(\b(?:not|never|can'?t|cannot|won'?t|don'?t)) , ", r"\1 ", text)
+    parts = _MONEY_CLAUSES.split(text)
+    negative = False
+    for index in range(0, len(parts), 2):
+        clause = _NOT_A_REFUSAL.sub(lambda m: " " * len(m.group(0)), parts[index])
+        for figure in reversed(list(re.finditer(r"(?<!\w)\d{2,6}(?!\w)", clause))):
+            before, after = clause[:figure.start()], clause[figure.end():]
+            if _PAST_IT.search(clause):
+                negative = negative or bool(_NEGATOR.search(clause))
+                continue
+            refused = any(_SPENDING.search(clause) or len(before) - m.end() <= 6 for m in _NEGATOR.finditer(before))
+            refused = refused or bool(re.match(r"\s*(?:rs\.? |rupees? |rupaye )?(?:tak |\u0924\u0915 )?(?:bhi )?(?:(?!(?:hai|hain|he|h|\u0939\u0948|\u0939\u0948\u0902) )[^ ]+ ){0,2}?"
+                                               r"(?:nahi|nahin|mat|\u0928\u0939\u0940\u0902)(?!\w)", after)
+                                      and (_SPENDING.search(clause) or re.match(r"\s*(?:rs\.? |rupees? |rupaye )?(?:tak )?(?:bhi )?(?:nahi|nahin|mat)\b", after)))
+            if refused:
+                parts[index] = parts[index][:figure.start()] + "x" * len(figure.group(0)) + parts[index][figure.end():]
+    return "".join(parts), negative
+
+
+# "i prefer jain food" is a leaning, not a rule; "i follow a jain diet" and "jain only" are rules
+_ONLY_A_PREFERENCE = re.compile(r"\bi (?:(?:generally|usually|mostly|would|'d) )?prefer(?: eating| having)? (jain|veg|vegetarian|eggetarian)(?: food| meals?| options?)?\b|"
+                                r"\bi'd prefer(?: eating| having)? (jain|veg|vegetarian|eggetarian)(?: food| meals?| options?)?\b")
 
 
 def parse(message: str) -> Parsed:
     text = _digits(normalise(message))
     p = Parsed(text=text)
+    said = statements_only(message)
+    told = text if said == message else _digits(normalise(said))  # what restrictions are read from
+    if leaning := _ONLY_A_PREFERENCE.search(told):
+        if not re.search(r"\b(?:only|strictly|must|always|diet|allerg\w*)\b", told):
+            p.preference = leaning.group(1) or leaning.group(2)
+            told = told[:leaning.start()] + " " + told[leaning.end():]
 
-    if re.search(r"\bjain\b", text):
+    if re.search(r"\bjain\b", told):
         p.diet = "jain"
-    elif re.search(r"\b(eggetarian|eggitarian)\b", text):
+    elif re.search(r"\b(eggetarian|eggitarian)\b", told):
         p.diet = "eggetarian"
-    elif re.search(r"(?<!non[- ])(?<!non)\b(vegetarian|i'?m veg|i am veg|pure veg|veg (?:food|meal|dinner|lunch|only|options?|khana)|shakahari)\b", text):
+    elif re.search(r"(?<!non[- ])(?<!non)\b(vegetarian|i'?m veg|i am veg|pure veg|veg (?:food|meal|dinner|lunch|only|options?|khana)|shakahari)\b", told):
         p.diet = "veg"
-    elif re.search(r"\bvegan\b", text):
+    elif re.search(r"\bvegan\b", told):
         p.diet, p.allergens = "veg", ["dairy", "egg"]
-    stated = _allergens(text)
-    seen = mentions(text)
+    stated = _allergens(told)
+    seen = mentions(told)
     avoided = [n for names, stance in seen if stance == "avoid" for n in names]
     unclear = [n for names, stance in seen if stance == "unclear" for n in names]
     accepted = [n for names, stance in seen if stance == "accept" for n in names]
@@ -874,23 +945,24 @@ def parse(message: str) -> Parsed:
     p.unclear = sorted(set(unclear) - set(stated) - set(avoided) - set(accepted))
     # an unclear mention is still avoided, so nothing risky is served while the user is asked
     p.allergens = list(dict.fromkeys(p.allergens + stated + avoided + p.unclear))
-    if _HEALTH_CUE.search(text) and not _ALLERGY_CUE.search(text) and not _NO_ALLERGY.search(text):
-        subject = _other_subject(text)
+    if _HEALTH_CUE.search(told) and not _ALLERGY_CUE.search(told) and not _NO_ALLERGY.search(told):
+        subject = _other_subject(told)
         dishes = {w for n in dish_vocabulary() for w in n.lower().split()}
         if subject and (subject in ("dal", "daal") or subject in dishes) and not p.allergens:
             p.unrecorded_reaction = subject
-    p.adverse = adverse_foods(text)
-    p.unresolved_allergy = _unread_allergy(text, p.allergens, bool(re.search(r"[\u0900-\u097F]", message)))
+    p.adverse = adverse_foods(told)
+    p.unresolved_allergy = _unread_allergy(told, p.allergens, bool(re.search(r"[\u0900-\u097F]", said)))
 
     no_meat = bool(re.search(r"\b(?:no|not|don'?t (?:eat|have|take)|do not (?:eat|have)|never eat|without) (?:any )?meat\b|"
                              r"\bmeat (?:nahi|mat)\b", text))
-    if no_meat and p.diet in (None, "veg"):
+    if no_meat and p.diet in (None, "veg") and not is_ingredient_question(message):
         p.diet = "eggetarian" if "egg" in p.accepted else "veg"
     elif p.diet == "veg" and "egg" in p.accepted:
         p.diet = "eggetarian"  # "vegetarian, but i eat eggs"
 
     # the "400" in "remove the 400 limit" names the limit that goes; it must not be read back as a new one
     money_text = _LIFT_LIMIT.sub(" ", text) if _plain_statement(message, text) else text
+    money_text, p.negated_limit = _refused_figures(money_text)
     money = re.search(_LIMIT_WORDS + r"\s*(?:rs\.? ?|inr ?)?(\d{2,6})(?!\s*(?:min|km|\d))", money_text) \
         or re.search(r"(\d{2,6})\s*(?:rs\b|rupees|rupaye|bucks)?\s*(?:ke andar|se kam|tak\b|or less|budget|max(?:imum)?\b|limit\b)", money_text)
     money = money or re.search(r"\bbudget\b(?:(?! per | har | ek )[^.?!\d]){0,30}?(\d{3,6})\b", money_text)  # "order ka budget 6000 hai"
@@ -902,12 +974,10 @@ def parse(message: str) -> Parsed:
     for raise_match in re.finditer(
         r"\b(?:stretch(?: it)? to|go up to|i meant) (?:rs\.? ?|₹ ?)?(\d{3,6})"
         r"(?= ?(?:rs\b|rupees|rupaye|all in\b|total\b|including\b)|\s*(?:$|[.,!;]))",
-        text,
+        money_text,
     ):
-        before = text[max(0, raise_match.start() - 25):raise_match.start()]
-        if not re.search(r"\b(?:no way|can'?t|cannot|won'?t|don'?t|do not|never|not)\b\s*$", before):
-            money = money or raise_match
-            break
+        money = money or raise_match
+        break
     left = None if re.match(r"(?:is|are|does|how|why|what)\b", text) else money_left(money_text)
     money = money or left
     if money and not not_the_speakers_own(message, text):
@@ -1102,6 +1172,49 @@ def confirms_shown(message: str, items: list) -> bool:
 
 def is_no(message: str) -> bool:
     return _bare(message) in _NO
+
+
+# --- what may place the order --------------------------------------------------------------------------
+# An acknowledgement says the message was heard; it does not say to order, however politely or often it is said.
+_ACK = (r"(?:ok(?:ay)?|k|sure|fine|good|great|nice|perfect|cool|alright|all right|right|correct|hm+|maybe|ha|han|a(?:c)?cha+|chalo|"
+        r"(?:theek|thik|sahi) (?:hai|h)|(?:(?:that|this|it) )?(?:sounds?|looks?) (?:good|great|fine|right|perfect)|that works|"
+        r"(?:that|this)(?:'s| is) (?:fine|good|great|perfect|right)|\u0920\u0940\u0915 (?:\u0939\u0948|hai)|\u0905\u091a\u094d\u091b\u093e|\u0913\u0915\u0947)")
+_FILLER_WORDS = r"(?:now|please|pls|plz|then|so|yaar|ji|na|thanks|thank you|bhai|ab|toh|to|\u0928\u093e|\u091c\u0940)"
+_ACKNOWLEDGES = re.compile(rf"(?:(?:{_ACK}|{_FILLER_WORDS}) )*{_ACK}(?: (?:{_ACK}|{_FILLER_WORDS}))*")
+_QUOTED = re.compile(r"[\"\u201c\u201d\u00ab\u00bb]|(?<![a-z])['\u2018][^'\u2019]*[a-z][^'\u2019]*['\u2019](?![a-z])")
+
+
+def is_acknowledgement(message: str) -> bool:
+    forms = [_bare(message)]
+    if re.search(r"[\u0900-\u097F]", message):
+        forms.append(_bare(romanise(message)))
+    return any(_ACKNOWLEDGES.fullmatch(re.sub(r" +", " ", x)) for x in forms)
+
+
+def never_confirms(message: str) -> bool:
+    """A question, a quotation or a bare acknowledgement places nothing, whoever reads it: code or the classifier."""
+    return bool(re.search(r"[?\uff1f\u061f]", message) or _QUOTED.search(message.lower())) or is_acknowledgement(message)
+
+
+def confirms_order(message: str, items: list) -> bool:
+    """The one deterministic test of the user's yes to the order that is waiting."""
+    return not never_confirms(message) and (is_yes(message) or confirms_shown(message, items))
+
+
+def names_the_order(message: str) -> bool:
+    """It says to order or confirm, so it cannot be an answer to some other question."""
+    return bool(re.search(r"\b(?:place|confirm|order|mangwa\w*)\b|\u0911\u0930\u094d\u0921\u0930|\u0906\u0930\u094d\u0921\u0930|\u0915\u0928\u094d\u092b\u0930\u094d\u092e", message.lower()))
+
+
+_HOLD = re.compile(r"\b(?:yet|now|later|wait|abhi|filhal|baad|hold (?:on|off))\b|\u0905\u092d\u0940|\u092c\u093e\u0926")
+_HOLD_PHRASE = re.compile(r"(?:(?:no|nope|nahi) )?(?:please )?(?:(?:don'?t|do not) (?:order|place)(?: (?:it|this|anything|the order))?|"
+                          r"hold (?:on|off)|(?:i'?ll|i will|i might) (?:order|place)(?: (?:it|this))?)(?: (?:just|yet|right|now|later|for|a|bit|moment))*")
+
+
+def is_postponement(message: str) -> bool:
+    """"not yet", "don't order now": hold the order, without giving it up."""
+    text = _bare(message)
+    return bool(_HOLD.search(text)) and (is_no(message) or bool(_HOLD_PHRASE.fullmatch(text)))
 
 
 _CANCEL = re.compile(
