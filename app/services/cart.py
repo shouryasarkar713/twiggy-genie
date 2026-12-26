@@ -160,40 +160,48 @@ def set_quantity(user: dict, dish_id: str, quantity: int, *, restrictions: rules
         return view_in(conn, user, restrictions)
 
 
-def apply_ops(user: dict, ops: list[dict], *, restrictions: rules.Restrictions | None = None) -> dict:
-    """Apply multiple line quantity updates atomically in one transaction.
+def apply_ops(user: dict, ops: list[dict], *, restrictions: rules.Restrictions | None = None,
+              max_total: int | None = None) -> dict:
+    """Set several lines' quantities as one change: all of them, or none.
 
-    Each op is ``{"dish_id": str, "quantity": int}`` (0 removes the line). If any op fails
-    validation or safety checks, the whole transaction rolls back and cart version is unchanged.
+    Each op is ``{"dish_id": str, "quantity": int}`` (0 removes the line). Every op is checked against the same
+    cart and restrictions inside one transaction, and so is the total that would result.
     """
     if not ops:
         return view(user)
     restrictions = restrictions or restrictions_of(user)
     for op in ops:
         _check_quantity(op["quantity"], 0)
+    if len({op["dish_id"] for op in ops}) != len(ops):
+        raise TwiggyError("CONFLICTING_CHANGES", "The same dish was changed twice, so nothing was changed.", 422)
     with db.write() as conn:
         _ensure(conn, user["id"])
+        before = view_in(conn, user, restrictions)
         for op in ops:
             dish_id, quantity = op["dish_id"], op["quantity"]
             existing = conn.execute("SELECT quantity FROM cart_items WHERE user_id = ? AND dish_id = ?",
                                     (user["id"], dish_id)).fetchone()
             if not existing:
-                raise TwiggyError("NOT_IN_CART", f"Dish {dish_id} is not in your cart.", 404)
+                raise TwiggyError("NOT_IN_CART", "That dish is not in your cart.", 404)
             if quantity == 0:
                 conn.execute("DELETE FROM cart_items WHERE user_id = ? AND dish_id = ?", (user["id"], dish_id))
-            else:
-                if quantity > existing["quantity"]:
-                    reasons = rules.violations(catalog.get_dish(conn, dish_id), restrictions)
-                    if reasons:
-                        raise TwiggyError("UNSAFE_DISH", f"Quantity not changed: this dish {'; '.join(reasons)}.", 409, reasons=reasons)
-                conn.execute("UPDATE cart_items SET quantity = ? WHERE user_id = ? AND dish_id = ?",
-                             (quantity, user["id"], dish_id))
-        remaining = conn.execute("SELECT 1 FROM cart_items WHERE user_id = ? LIMIT 1", (user["id"],)).fetchone()
-        if not remaining:
-            conn.execute("UPDATE carts SET restaurant_id = NULL, version = version + 1 WHERE user_id = ?", (user["id"],))
-        else:
-            conn.execute("UPDATE carts SET version = version + 1 WHERE user_id = ?", (user["id"],))
-        return view_in(conn, user, restrictions)
+                continue
+            if quantity > existing["quantity"]:
+                dish = catalog.get_dish(conn, dish_id)
+                current = conn.execute("SELECT restaurant_id FROM carts WHERE user_id = ?", (user["id"],)).fetchone()[0]
+                if dish["restaurant_id"] != current:
+                    raise TwiggyError("DIFFERENT_RESTAURANT", f"{dish['name']} is from another restaurant.", 409)
+                if reasons := rules.violations(dish, restrictions):
+                    raise TwiggyError("UNSAFE_DISH", f"{dish['name']}: {'; '.join(reasons)}.", 409, reasons=reasons)
+            conn.execute("UPDATE cart_items SET quantity = ? WHERE user_id = ? AND dish_id = ?", (quantity, user["id"], dish_id))
+        if not conn.execute("SELECT 1 FROM cart_items WHERE user_id = ? LIMIT 1", (user["id"],)).fetchone():
+            conn.execute("UPDATE carts SET restaurant_id = NULL WHERE user_id = ?", (user["id"],))
+        conn.execute("UPDATE carts SET version = version + 1 WHERE user_id = ?", (user["id"],))
+        after = view_in(conn, user, restrictions)
+        if max_total is not None and after["total"] > max_total and after["total"] > before["total"]:
+            raise TwiggyError("OVER_BUDGET", f"Those changes would make the total ₹{after['total']}, above your limit of ₹{max_total}.",
+                              409, total=after["total"], limit=max_total)
+        return after
 
 
 def clear_in(conn, user_id: str) -> None:

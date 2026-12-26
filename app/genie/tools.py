@@ -4,7 +4,9 @@ Planners (rules or LLM) use this wrapper. Restrictions stated in chat are added 
 call here, in code, and `place_order` is not available to planners at all."""
 from __future__ import annotations
 
+import asyncio
 import re
+import time
 from contextlib import asynccontextmanager
 
 import httpx
@@ -13,12 +15,14 @@ from mcp.client.streamable_http import streamable_http_client
 
 from .. import db, rules
 from ..config import settings
+from ..errors import TwiggyError
+from ..services import cart as cart_service, users
 from ..services.users import issue_token
 from . import nlu
 
 SEARCHING = {"search_restaurants", "get_menu", "get_suggestions"}
-RESTRICTED = SEARCHING | {"add_to_cart", "update_cart_item", "replace_cart_item", "preview_order"}
-CART_TOOLS = {"add_to_cart", "update_cart_item", "replace_cart_item", "clear_cart", "view_cart"}
+RESTRICTED = SEARCHING | {"add_to_cart", "update_cart_item", "update_cart_items", "replace_cart_item", "preview_order"}
+CART_TOOLS = {"add_to_cart", "update_cart_item", "update_cart_items", "replace_cart_item", "clear_cart", "view_cart"}
 # Genie's code calls these itself after reading the user's instruction; a planner's model is not offered them.
 CODE_ONLY = {"place_order", "replace_cart_item", "clear_cart"}
 
@@ -95,6 +99,11 @@ class Tools:
         foods = self.state.get("avoid_foods") or []
         if not foods:
             return None
+        if name == "update_cart_items":
+            for item in args["items"]:
+                if item["quantity"] and (blocked := await self._avoided("update_cart_item", item)):
+                    return blocked
+            return None
         names = []
         if name == "add_to_cart" or (name == "update_cart_item" and args.get("quantity") != 0) or name == "replace_cart_item":
             wanted = args.get("new_dish_id") if name == "replace_cart_item" else args.get("dish_id")
@@ -155,6 +164,32 @@ class Tools:
             value = None if default and key == "max_total" else args.get(argument)
             if isinstance(value, int) and value > 0:
                 self.turn[key] = min(value, self.turn.get(key, value))
+
+    async def reshow_preview(self) -> bool:
+        """Emit the waiting preview again, without a new confirmation, if the cart is still the one it priced."""
+        pending = self.state.get("pending") or {}
+        preview = pending.get("preview")
+        if not preview or time.time() >= pending.get("expires_at", 0):
+            return False
+        cart = await self.peek_cart()
+        if cart["version"] != pending["cart_version"] or cart["total"] != pending["total"] or any(not i["safe_for_you"] for i in cart["items"]):
+            return False
+        preview = {**preview, "expires_in_seconds": int(pending["expires_at"] - time.time())}
+        self._collect_amounts(preview)
+        self.totals.add(cart["total"])
+        await self.emit({"type": "cart", "cart": preview["cart"]})
+        await self.emit({"type": "preview", "preview": preview})
+        self.preview = preview
+        return True
+
+    def _update_lines(self, args: dict) -> dict:
+        """Several lines of the cart in one transaction. Genie's own operation: the MCP interface is unchanged."""
+        user = users.get_user(self.user_id)
+        restrictions = users.restrictions_of(user).tightened(args.get("require_diet"), args.get("exclude_allergens"))
+        try:
+            return {"ok": True, "cart": cart_service.apply_ops(user, args["items"], restrictions=restrictions, max_total=self.limit("max_total"))}
+        except TwiggyError as error:
+            return {"ok": False, "error": {"code": error.code, "message": error.message, "details": error.details}}
 
     def limit(self, key: str) -> int | None:
         values = [v for v in (self.state["constraints"].get(key), self.turn.get(key)) if v is not None]
@@ -232,12 +267,17 @@ class Tools:
         if blocked := await self._avoided(name, args):
             self.record(name, args, blocked)
             return blocked
+        if name not in SEARCHING and nlu.is_ingredient_question(self.message):
+            args.pop("require_diet", None)  # "is it jain?" asks about a dish; it does not restrict the order
         self._note_turn(name, args)
         args = self._restrict(name, args)
         self.calls += 1
         await self.emit({"type": "tool_call", "name": name, "args": args})
-        response = await self.session.call_tool(name, args)
-        result = response.structuredContent
+        if name == "update_cart_items":
+            response, result = None, await asyncio.to_thread(self._update_lines, args)
+        else:
+            response = await self.session.call_tool(name, args)
+            result = response.structuredContent
         if result is None:  # argument validation failures come back as plain text
             text = " ".join(getattr(c, "text", "") for c in response.content)
             if "quantity" in text:
@@ -274,6 +314,8 @@ class Tools:
                     "restaurant_id": preview["cart"]["restaurant"]["id"],
                     "restaurant_name": preview["cart"]["restaurant"]["name"],
                     "items": [(i["name"], i["quantity"]) for i in preview["cart"]["items"]],
+                    "expires_at": time.time() + preview["expires_in_seconds"],
+                    "preview": preview,  # printed again from here when the user asks for the bill
                 }
                 await self.emit({"type": "cart", "cart": preview["cart"]})
                 await self.emit({"type": "preview", "preview": preview})
@@ -295,4 +337,6 @@ async def connect(user_id: str, state: dict, emit, message: str = ""):
         async with streamable_http_client(settings.internal_mcp_url, http_client=http) as (read, write, _):
             async with ClientSession(read, write) as session:
                 await session.initialize()
-                yield Tools(session, state, emit, message)
+                tools = Tools(session, state, emit, message)
+                tools.user_id = user_id
+                yield tools

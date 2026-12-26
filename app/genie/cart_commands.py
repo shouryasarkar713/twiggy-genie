@@ -359,34 +359,22 @@ async def execute(command: Command, tools, state: dict, user: dict, preview_text
 
 
 async def execute_all(commands: list[Command], tools, state: dict, preview_text) -> str | None:
-    """Several named lines at once. Every one must mean exactly one line before any of them is changed."""
+    """Several named lines at once, as one transaction: every change is made, or none."""
     items = (await tools.peek_cart())["items"]
     matched = [lines_named(items, c.target) for c in commands]
-    if not items or any(len(m) != 1 for m in matched) or len({m[0]["dish_id"] for m in matched}) != len(matched):
+    if not items or any(len(m) > 1 for m in matched) or not any(matched):
         return None
-    cart = await tools.peek_cart()
-    wanted = {m[0]["dish_id"]: 0 if c.kind == "remove" else c.n for c, m in zip(commands, matched)}
-    after = [(i["unit_price"], wanted.get(i["dish_id"], i["quantity"])) for i in items]
-    ceiling = tools.limit("max_total")
-    if ceiling and (total := _total(cart, [(p, q) for p, q in after if q])) > ceiling and total > cart["total"]:
-        return f"Those changes would make the total ₹{total}, above your limit of ₹{ceiling}. Your cart is unchanged."
-    # Pre-validate every quantity change before mutating so a failing second line cannot leave line 1 altered.
-    for command, (line,) in zip(commands, matched):
-        quantity = 0 if command.kind == "remove" else command.n
-        if not isinstance(quantity, int) or not 0 <= quantity <= 20:
-            return f"Invalid quantity for {line['name']}. Your cart is unchanged."
-        if quantity > line["quantity"] and not line.get("safe_for_you", True):
-            reasons = "; ".join(line.get("unsafe_reasons") or ["restricted"])
-            return f"I did not change your cart: {line['name']} {reasons}. Your cart is unchanged."
-    said = []
-    for command, (line,) in zip(commands, matched):
-        quantity = 0 if command.kind == "remove" else command.n
-        if quantity != line["quantity"]:
-            result = await tools.call("update_cart_item", dish_id=line["dish_id"], quantity=quantity)
-            if not result["ok"]:
-                said.append(f"I did not change {line['name']}. {result['error']['message']}")
-                continue
-        said.append(f"{line['name']}: now {quantity} (it was {line['quantity']}).")
+    if missing := [c.target for c, m in zip(commands, matched) if not m]:  # doing the rest would be half of what was asked
+        return f"I did not find {' or '.join(missing)} in your cart, so I changed nothing. Your cart is unchanged."
+    if len({m[0]["dish_id"] for m in matched}) != len(matched):
+        return None
+    wanted = [(line, 0 if c.kind == "remove" else c.n) for c, (line,) in zip(commands, matched)]
+    changes = [{"dish_id": line["dish_id"], "quantity": n} for line, n in wanted if n != line["quantity"]]
+    if changes:
+        result = await tools.call("update_cart_items", items=changes)
+        if not result["ok"]:
+            return f"I did not change your cart. {result['error']['message']} Your cart is unchanged."
+    said = [f"{line['name']}: now {n} (it was {line['quantity']})." for line, n in wanted]
     if not (await tools.peek_cart())["items"]:
         return "\n".join([*said, "Your cart is now empty."])
     return "\n".join([*said, await _show(tools, state, preview_text)])
