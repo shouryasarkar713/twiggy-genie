@@ -748,3 +748,30 @@ def test_after_the_preview_was_withdrawn_asking_to_order_shows_it_again(make_use
     model.script = [says("I could not get the preview.")]
     turn = client.chat("Looks right. Go ahead and order.", chat)
     assert turn["done"]["awaiting_confirmation"] and not turn["order"] and not orders(client)
+
+
+@pytest.mark.parametrize("message", ["Order that one.", "That one. Order it.", "That's the one, order it."])
+def test_naming_one_of_two_dishes_places_nothing(make_user, model, message):
+    one, two = two_at_one_restaurant("Masala Dosa", "Idli Sambar")
+    client = make_user("veg", [], 90000)
+    chat = uuid.uuid4().hex
+    put(client, one)
+    waiting(client, model, two, 1, chat)
+    model.script = [says("Okay.")]
+    assert not client.chat(message, chat)["order"] and not orders(client)
+
+
+@pytest.mark.parametrize("message", [
+    "Wait. Order it.", "Cancel. Confirm.", "Rehne do. Order kar do.", "After payday. Order it.", "Once mom agrees, place it",
+    "Parso, order karo.", "अगर सस्ता हो, ऑर्डर कर दो", "कल, ऑर्डर कर दो", "He was like, order it", "I can't. Order it.",
+])
+def test_an_instruction_hedged_elsewhere_leaves_nothing_to_confirm(make_user, model, message):
+    item = named("Masala Dosa", 300)
+    client = make_user("veg", [], 90000)
+    chat = uuid.uuid4().hex
+    put(client, item, 2)
+    model.script = [says("Okay.")]
+    turn = client.chat(message, chat)
+    assert not turn["order"] and not turn["done"]["awaiting_confirmation"]
+    model.script = [says("Sure.")]
+    assert not client.chat("yes", chat)["order"] and not orders(client)
