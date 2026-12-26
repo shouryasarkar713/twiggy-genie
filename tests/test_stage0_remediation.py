@@ -405,6 +405,40 @@ def test_a_failed_planner_call_keeps_the_preview_it_did_not_touch(make_user, mod
     assert agent.load_state(users.user_from_token(client.token)["id"], chat)["pending"]["confirmation_id"] == confirmation
 
 
+# A change asked for together with the bill: found by the live run (h18-11), where the old ten plates were ordered
+CHANGE_AND_BILL = ["Fine, make it three and show the total.", "make it 3 and show me the bill", "add one more and tell me the total",
+                   "teen kar do aur bill dikhao", "remove it and show the total", "make it three, what is the total?"]
+
+
+@pytest.mark.parametrize("label", ["SHOW_PREVIEW", "QUESTION_OR_UNRELATED", "EXPLICIT_CONFIRM", "AMBIGUOUS", "POSTPONE"])
+@pytest.mark.parametrize("message", CHANGE_AND_BILL)
+def test_a_change_with_the_bill_never_leaves_the_old_preview_confirmable(make_user, model, monkeypatch, message, label):
+    async def classify(*args, **kwargs):
+        return confirm_classifier.ClassifyResult(label, model_actual="stub")
+
+    client, chat, confirmation = _previewed(make_user, budget=5000)
+    monkeypatch.setattr(agent.confirm_classifier, "classify", classify)
+    model.script = [says("Your total is as before.")]  # a model that changes nothing: the worst case
+    client.chat(message, chat)
+    state = agent.load_state(users.user_from_token(client.token)["id"], chat)
+    waiting = state["pending"]
+    cart = client.get("/api/cart")
+    assert not _orders(client)
+    # whatever is left waiting was priced after this message, for the cart as it now is
+    assert not waiting or (waiting["confirmation_id"] != confirmation and waiting["cart_version"] == cart["version"])
+
+
+def test_the_classifier_log_line_has_the_fields_the_evaluation_sums(monkeypatch, tmp_path):
+    log = tmp_path / "calls.jsonl"
+    monkeypatch.setenv("TWIGGY_CLAUDE_LOG", str(log))
+    monkeypatch.setenv("TWIGGY_LOCAL_CLAUDE", "1")
+    monkeypatch.delenv("TWIGGY_CLAUDE_COMMAND", raising=False)
+    monkeypatch.setattr(confirm_classifier.claude_cli.shutil, "which", lambda _: None)
+    _classify(ModelConfig("claude_cli", "claude-haiku-5-5"))
+    assert set(json.loads(log.read_text())["usage"]) == {"input_tokens", "cache_creation_input_tokens",
+                                                          "cache_read_input_tokens", "output_tokens"}
+
+
 # --- H5: cancelling is not emptying the cart --------------------------------------------------------------------
 @pytest.mark.parametrize("message", ["cancel it, I am allergic to peanuts", "Cancel it, I am allergic to dairy"])
 def test_cancel_with_an_allergy_keeps_the_cart(make_user, message):

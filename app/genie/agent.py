@@ -182,6 +182,17 @@ _BILL_WORDS = re.compile(r"\b(?:bill|total|how much|kitn[aei])\b")  # "show me m
 _CHANGE_WORDS = re.compile(r"\b(?:change|swap|replace|remove|add|instead|quantity|but|first|before|if|unless|after|once|lekin|pehle)\b")
 
 
+_EDIT_WORDS = re.compile(r"\b(?:make|change|add|remove|delete|drop|swap|replace|instead|hata\w*|nika+l\w*|badha\w*|kam kar\w*)\b|जोड़|हटा|बदल")
+
+
+def _asks_for_change(pending: dict, parsed: nlu.Parsed) -> bool:
+    """An edit word, or a count that is not what the preview holds: the preview no longer answers this message."""
+    if _EDIT_WORDS.search(parsed.text):
+        return True
+    held = [quantity for _, quantity in pending.get("items") or []]
+    return parsed.quantity is not None and parsed.quantity != sum(held) and parsed.quantity not in held
+
+
 async def _show_pending(tools, state: dict, user: dict) -> str:
     """The waiting preview again, from the server's own figures. A new one is made only if it no longer holds."""
     if await tools.reshow_preview():
@@ -330,12 +341,12 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
                                 reply += f"\nThis is above your default budget of ₹{user['default_budget']}."
                         else:
                             reply = result["error"]["message"].split(" Tell the user")[0] + " Nothing is ordered."
-                    elif (waiting and nlu.asks_for_own_order(parsed.text) and _BILL_WORDS.search(parsed.text)
-                          and not _ORDERING_WORDS.search(parsed.text)):
+                    elif (waiting and nlu.only_asks_to_see_order(parsed.text) and _BILL_WORDS.search(parsed.text)
+                          and not _ORDERING_WORDS.search(parsed.text) and not _asks_for_change(waiting, parsed)):
                         planner, reply, handled_pending = "code", await _show_pending(tools, state, user), True
                     elif waiting and (cart_commands.parse(message) or cart_commands.parts_of(message)):
                         # A direct cart modification invalidates approval of the unmodified preview (even if refused by ceiling).
-                        conditional_pending = True
+                        state["pending"], conditional_pending = None, True
                     elif waiting and planner_name(config) == "llm" and not refusal and within_budget():
                         verdict = await confirm_classifier.classify(config, message, waiting, state.get("history", []))
                         usage["prompt_tokens"] += verdict.prompt_tokens
@@ -346,6 +357,8 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
                         label = verdict.classification
                         if label == "EXPLICIT_CONFIRM" and (nlu.never_confirms(message) or _bare_yes_to_something_else(waiting, message)):
                             label = "AMBIGUOUS"  # the same rule binds the classifier as binds the code
+                        if label != "EXPLICIT_DECLINE" and _asks_for_change(waiting, parsed):
+                            label = "CONDITIONAL_OR_MODIFICATION"  # a change asked for is never answered with the old preview
                         usage["confirm_classification"] = label
                         if label == "EXPLICIT_CONFIRM":
                             planner, reply, handled_pending = "code", await _confirm(tools, state), True
@@ -359,10 +372,10 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
                         elif label == "AMBIGUOUS":
                             planner, reply, handled_pending = "code", _confirm_prompt(waiting), True
                         elif label == "CONDITIONAL_OR_MODIFICATION":
-                            conditional_pending = True
+                            state["pending"], conditional_pending = None, True
                         # QUESTION_OR_UNRELATED: keep state["pending"] intact while answering the question.
                     elif waiting and _CHANGE_WORDS.search(parsed.text):
-                        conditional_pending = True  # no classifier to ask: a change or a condition withdraws the preview
+                        state["pending"], conditional_pending = None, True  # no classifier to ask: a change or a condition withdraws it
                     if not handled_pending:
                         # Do NOT silently clear state["pending"] on read-only/unrelated turns:
                         # tools.py invalidates it when a real cart mutation succeeds or a new preview is issued.

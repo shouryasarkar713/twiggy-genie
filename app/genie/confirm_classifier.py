@@ -277,6 +277,7 @@ async def classify(config: ModelConfig, message: str, pending: dict, history: li
         claude_cli._log({"role": "confirm_classifier", "model_requested": config.model, "effort": "low",
                          "model_actual": result.model_actual, "outcome": result.error or "ok",
                          "label": result.classification, "latency_ms": result.latency_ms,
-                         "usage": {"input_tokens": result.prompt_tokens, "output_tokens": result.completion_tokens}})
+                         "usage": {"input_tokens": result.prompt_tokens, "cache_creation_input_tokens": 0,
+                                   "cache_read_input_tokens": 0, "output_tokens": result.completion_tokens}})
         return result
     return await _classify_api(config, prompt)

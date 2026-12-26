@@ -315,6 +315,12 @@ _BILL_REQUEST = re.compile(r"(?:\bshow(?: me)? (?:the |my )?(?:bill|total)|\blet
                            r"\bbill dikha do|\btotal dikha\w*|(?:\band|,) show(?: me)? my order)$")
 
 
+def only_asks_to_see_order(text: str) -> bool:
+    """Nothing but that request: "show the total" is one, "make it three and show the total" is not."""
+    text = _NOT_YET_ORDERING.sub(" ", text).strip(" ,.")
+    return bool(_ABOUT_ORDER.fullmatch(_LEAD_IN_WORDS.sub("", text).strip(" ?.!,")))
+
+
 def asks_for_own_order(text: str) -> bool:
     """The whole message is about seeing, timing or placing the user's own order. Used on normalised text."""
     text = _NOT_YET_ORDERING.sub(" ", text).strip(" ,.")  # "total kitna hua? order abhi nahi karna"
