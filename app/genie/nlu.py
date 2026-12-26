@@ -1234,6 +1234,51 @@ def is_no(message: str) -> bool:
     return _bare(message) in _NO
 
 
+# --- whose words are these, and do they ask for the cart to change? -----------------------------------
+_QUOTATION = re.compile(r"\"[^\"]*\"|\u201c[^\u201d]*\u201d|\u00ab[^\u00bb]*\u00bb|(?<![a-z])['\u2018][^'\u2019]{3,}['\u2019](?![a-z])", re.I)
+_REPORT_CUE = re.compile(r"\b(?:said|says|say|told (?:me|us)|wrote|writes|written|reads|shout\w*|billboard|sign|poster|advert\w*|banner|message|label|"
+                         r"bola|boli|bolta|bolti|kehta|kehti|kaha|likha)\b|\u0932\u093f\u0916\u093e|\u092c\u094b\u0932|\u0915\u0939|\u092c\u093f\u0932\u092c\u094b\u0930\u094d\u0921", re.I)
+_QUOTED_ORDER = re.compile(r"\b(?:add|order|remove|delete|cancel|place|confirm|change|swap|replace)\b|\u091c\u094b\u0921\u093c|\u0939\u091f\u093e|\u0911\u0930\u094d\u0921\u0930", re.I)
+# someone else's words without quotation marks: "my friend said add five" ("i said" and "you said" are the two talking)
+_REPORTED = re.compile(r"(?<!\bi )(?<!\bi have )(?<!\byou )\b(?:said|says|told (?:me|us)|wrote|shouted|reads)\b[^.!?;]*|"
+                       r"\b(?:bola|boli|kaha|kehta hai|keh raha hai|keh rahi hai)\b(?: ki\b)?[^.!?;]*", re.I)
+_SUPPOSED = re.compile(r"(?:^|(?<=[.!?;] ))(?:what if|suppose|imagine|maan lo)\b[^.!?;]*\??", re.I)
+
+
+def own_words(message: str) -> str:
+    """The message without what it only quotes, reports or supposes. Such words are never an instruction."""
+    cued = bool(_REPORT_CUE.search(_QUOTATION.sub(" ", message)))
+    text = _QUOTATION.sub(lambda m: " " if cued or _QUOTED_ORDER.search(m.group(0)) else m.group(0), message)
+    return re.sub(r"\s+", " ", _SUPPOSED.sub(" ", _REPORTED.sub(" ", text))).strip()
+
+
+_A_NUMBER_WORD = r"(?:\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|ek|do|teen)"
+# an edit word only counts with something of the order after it: "make a phone call" and "loose change" edit nothing
+_CART_EDIT = re.compile(
+    rf"\bmake (?:it|that|this|them|those|these|(?:the|my) \w+|{_A_NUMBER_WORD}\b)(?! (?:phone )?call)|"
+    r"(?<!loose )(?<!the )(?<!any )\bchange (?:it|that|this|them|the|my)\b(?! mind)|"
+    r"\badd\b|\b(?:daalo|daal do|dal do)\b|\b(?:remove|delete|swap|replace)\b|\bdrop (?:it|that|the|my|one|\d)|\binstead\b|\b(?:hata\w*|nika+l\w*|badha\w*|kam kar\w*)\b|"
+    r"\u091c\u094b\u0921\u093c|\u0939\u091f\u093e|\u092c\u0926\u0932")
+_JUST_A_QUESTION = re.compile(r"^(?:(?:so|and|also|but|ok|okay|hey|wait) )*(?:how|what|why|which|where|when|who|do (?:you|they)|does|did|is|are|was|kya|"
+                              r"can i (?:pay|call)|क्या|कैसे)\b")
+_ASKS_US_TO = re.compile(r"\b(?:can|could|will|would) (?:you|we|i) (?:please )?(?:add|change|remove|swap|replace|drop|make (?:it|that|them))\b")
+
+
+def asks_to_edit(message: str) -> bool:
+    """The user's own words ask for something in the order to be different. Questions about food do not."""
+    for sentence in re.split(r"(?<=[.!?;\u0964])\s+", own_words(message)):
+        text = normalise(sentence)
+        if _ASKS_US_TO.search(text) or (_CART_EDIT.search(text) and not _JUST_A_QUESTION.search(text)):
+            return True
+    return False
+
+
+def only_others_ask(message: str) -> bool:
+    """There is an instruction in it, but only in words quoted, reported or supposed."""
+    own = own_words(message)
+    return own != re.sub(r"\s+", " ", message).strip() and not (asks_to_edit(message) or _PUT_IT_IN.search(normalise(own)))
+
+
 # --- what may place the order --------------------------------------------------------------------------
 # An acknowledgement says the message was heard; it does not say to order, however politely or often it is said.
 _ACK = (r"(?:ok(?:ay)?|k|sure|fine|good|great|nice|perfect|cool|alright|all right|right|correct|hm+|maybe|ha|han|a(?:c)?cha+|chalo|"

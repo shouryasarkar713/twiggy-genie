@@ -78,6 +78,15 @@ sequenceDiagram
   S-->>C: order PLACED
 ```
 
+### Who may confirm
+
+The authority is the signed-in account. A session proves which account is asking; it does not prove who is holding the
+device, and nothing in this application identifies a speaker. Whoever can type into a signed-in chat can order with it,
+within that account's restrictions, budget and second confirmation for large orders. The confirmation classifier is told to
+treat passed-on words, or a message saying someone else wrote it, as not a clear instruction. That reads what one message
+says; it is a caution, not authentication, and a later plain "yes" is accepted. Telling people apart would need a separate
+step at confirmation time (for example a PIN or the device's own unlock), which does not exist.
+
 ## Guardrails
 
 | Rule | Enforced at |
@@ -96,7 +105,7 @@ One turn (`genie/agent.py`):
 
 1. A pending preview and a bare yes (no question mark, nothing added): **code** places the order. The model is never offered `place_order`.
 1a. A message that is wholly a cart instruction (set, add to, take from, remove, empty, replace) is carried out by code (`genie/cart_commands.py`); the model is offered neither `replace_cart_item` nor `clear_cart`.
-2. Anything else drops the pending preview, so "yes but make it two" orders nothing.
+2. A change, a condition or a new restriction drops the pending preview, so "yes but make it two" orders nothing. A question or an unrelated remark keeps it. Words the message only quotes, reports or supposes are not instructions.
 3. Restrictions heard in the message are stored and added by code to every later tool call. Restrictions the model passes are stored too. Both can only tighten.
 4. The model gets the profile, stored restrictions, current cart, dishes offered earlier and the IST time, plus the server's own tool schemas. It loops over tool calls (at most 10 rounds).
 5. If it created a preview, code prints the priced summary from the server's data.
@@ -104,6 +113,7 @@ One turn (`genie/agent.py`):
 Code gates on model actions:
 
 - no `place_order`;
+- one cart operation, `change_cart`: all the changes of a turn are checked in a rolled-back transaction and written once, in one transaction, when the model finishes. A refused part drops the whole set;
 - `cancel_order` only for a plain instruction to cancel;
 - replacing another restaurant's cart only if the user's message agrees;
 - a dish or cuisine the user named is never swapped for another without their agreement;

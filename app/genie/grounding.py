@@ -111,6 +111,8 @@ _SEARCH_CLAIM = re.compile(r"\bi (?:also |have |just )?(?:searched|checked the m
 _UNFILTERED_CLAIM = re.compile(r"\bwithout (?:the |your |any |a )?(?:[a-z-]+ ){0,3}(?:filter|restriction)\b|"
                                r"\b(?:filter|restriction) (?:was )?(?:removed|turned off|lifted)\b|\beven with (?:your |the )?[a-z -]{0,30}filter removed\b|"
                                r"\bfilter hata ?(?:ke|kar)\b")
+_WAIT_CLAIM = re.compile(r"\b(?:app|system)\b[^.?!]{0,40}\b(?:needs?|take|taking) (?:a )?(?:moment|minute|while|some time)\b|"
+                         r"\b(?:app|system)\b[^.?!]{0,60}\btry again (?:in a (?:moment|bit|while)|shortly|later)\b")
 # the model writing its own working-out into the reply
 _WORKING = re.compile(r"^(?:the user (?:said|says|wants|asked|is)\b|i (?:won't|will not|don't need to) call\b)|\bplace_order\b")
 _CHANGES = ("add_to_cart", "update_cart_item", "replace_cart_item", "clear_cart", "cancel_order")
@@ -184,6 +186,9 @@ class Guard:
         if _DONE_CLAIM.search(low) and not any(e["ok"] for e in changes):
             return True
         if _UNFILTERED_CLAIM.search(low) and not any(not e["args"].get("exclude_allergens") and e["ok"] for e in searches):
+            return True
+        # "the app needs a moment": no tool ever asked for a wait, so it is said only of a real failure
+        if _WAIT_CLAIM.search(low) and not any(e.get("code") == "INTERNAL_ERROR" for e in failed):
             return True
         return bool(_SEARCH_CLAIM.search(low)) and not searches
 

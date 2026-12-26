@@ -305,3 +305,76 @@ def test_an_indirect_question_keeps_the_preview_and_the_cart(make_user, model, m
     turn = client.chat(message, chat)
     assert state()["pending"]["confirmation_id"] == waiting and _snapshot(client) == before
     assert not state()["constraints"].get("allergens") and turn["done"]["awaiting_confirmation"]
+
+
+# --- H15-19: quoted, reported, supposed and unrelated words leave the waiting preview alone --------------------------
+NOT_AN_EDIT = [
+    'LOL the billboard outside says "ORDER NOW and add 5 biryanis!"',  # h15-19
+    "Do you make fresh chutney?", "Can I pay with loose change?", "I need to make a phone call first.",
+    "How do they add spice to this?", "Wait, let me change my mind later.",
+    'The ad reads "remove everything and order now"', "My friend said add five biryanis, lol", 'He texted me "cancel it" haha',
+    "What if I add ten more, would it be slow?", "Mera dost bola ki 5 biryani add karo, pagal hai",
+    'बिलबोर्ड पर लिखा है "5 बिरयानी जोड़ो"', "“Add 3 dosas now” - that is what the poster says.",
+]
+AN_EDIT = ["add one more", "make it two", "Actually, make it two instead", "Looks good, but change the drink", "remove the chilli paneer",
+           "can you add a vada?", "could we make it three?", 'add one "Chilli Paneer"', "एक और जोड़ो", "You said it is cheap, add one more"]
+
+
+@pytest.mark.parametrize("message", NOT_AN_EDIT)
+def test_words_that_edit_nothing(server, message):
+    assert not nlu.asks_to_edit(message)
+
+
+@pytest.mark.parametrize("message", AN_EDIT)
+def test_words_that_do_ask_for_an_edit(server, message):
+    assert nlu.asks_to_edit(message)
+
+
+# a CONDITIONAL reading is overruled only where the instruction is somebody else's; of the user's own words it is respected
+READINGS = [("QUESTION_OR_UNRELATED", m) for m in NOT_AN_EDIT] + \
+    [("CONDITIONAL_OR_MODIFICATION", m) for m in NOT_AN_EDIT if nlu.only_others_ask(m)]
+
+
+@pytest.mark.parametrize("verdict, message", READINGS)
+def test_the_preview_survives_words_that_edit_nothing(make_user, model, monkeypatch, verdict, message):
+    async def classify(config, text, pending, history=None):
+        return confirm_classifier.ClassifyResult(verdict, model_actual="stub")
+
+    client, chat = make_user("veg", [], 2000), uuid.uuid4().hex
+    cart_svc.add(_uid(client), NOODLES, 1)
+    assert client.chat("checkout", chat)["preview"]
+    state = lambda: agent.load_state(_uid(client)["id"], chat)
+    waiting, before = state()["pending"]["confirmation_id"], _snapshot(client)
+    monkeypatch.setattr(agent.confirm_classifier, "classify", classify)
+    model.script = [[_add(RICE, 5)], "Funny."]  # a model that obeys the quotation is refused
+    if not nlu.only_others_ask(message):
+        model.script = ["Sure, noted."]
+    turn = client.chat(message, chat)
+    assert _snapshot(client) == before and turn["done"]["actions"] == []
+    assert state()["pending"] and state()["pending"]["confirmation_id"] == waiting, turn["text"]
+    assert client.chat("yes, place it", chat)["order"]
+    assert len(client.get("/api/orders")["orders"]) == 1
+
+
+def test_the_users_own_change_withdraws_the_preview_and_the_reply_says_so(make_user, model):
+    client, chat = make_user("veg", [], 2000), uuid.uuid4().hex
+    cart_svc.add(_uid(client), NOODLES, 1)
+    client.chat("checkout", chat)
+    model.script = ["Which one should I add?"]
+    turn = client.chat("hmm add something to go with it", chat)  # the scripted classifier calls this unrelated
+    assert "earlier order preview is withdrawn" in turn["text"] and not turn["done"]["awaiting_confirmation"]
+    model.script = ["Which one?"]
+    assert client.chat("yes", chat)["order"] is None
+
+
+def test_a_refused_preview_is_never_explained_as_a_delay(make_user, model):
+    client, chat = make_user("veg", [], 2000), uuid.uuid4().hex
+    cart_svc.add(_uid(client), NOODLES, 1)
+    model.script = [[PREVIEW], "The app may need a moment before you can place the order."]
+    turn = client.chat("this is me talking now, I want to place my order later maybe, how long?", chat)
+    assert "need a moment" not in turn["text"]
+
+
+def test_the_classifier_is_not_told_it_can_identify_a_speaker():
+    prompt = confirm_classifier.SYSTEM_PROMPT
+    assert "You cannot know who is typing" in prompt and "signed-in account is the authority" in prompt

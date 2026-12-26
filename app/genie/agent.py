@@ -182,15 +182,14 @@ _BILL_WORDS = re.compile(r"\b(?:bill|total|how much|kitn[aei])\b")  # "show me m
 _CHANGE_WORDS = re.compile(r"\b(?:change|swap|replace|remove|add|instead|quantity|but|first|before|if|unless|after|once|lekin|pehle)\b")
 
 
+_AGREES_OR_ORDERS = re.compile(r"\b(?:yes|yeah|ok|okay|sure|haan|order|place|confirm|send|go ahead)\b")
 _PORTION_TALK = re.compile(r"\b(?:plates?|portions?|kar do|kardo|kar dijiye|just|only|sirf|bas|more)\b")
-_EDIT_WORDS = re.compile(r"\b(?:make|change|add|remove|delete|drop|swap|replace|instead|hata\w*|nika+l\w*|badha\w*|kam kar\w*)\b|जोड़|हटा|बदल")
-
-
-def _asks_for_change(pending: dict, parsed: nlu.Parsed) -> bool:
-    """An edit word, or a count of food that is not what the preview holds: the preview no longer answers this
-    message. A number that counts nothing ("what's 17 times 6?") changes nothing."""
-    if _EDIT_WORDS.search(parsed.text):
+def _asks_for_change(pending: dict, message: str) -> bool:
+    """The user's own words ask for an edit, or count food differently from what the preview holds: the preview no
+    longer answers this message. Quoted words, questions and numbers that count nothing change nothing."""
+    if nlu.asks_to_edit(message):
         return True
+    parsed = nlu.parse(nlu.own_words(message))
     held = [quantity for _, quantity in pending.get("items") or []]
     return (parsed.quantity is not None and parsed.quantity != sum(held) and parsed.quantity not in held
             and bool(parsed.dishes or _PORTION_TALK.search(parsed.text)))
@@ -252,6 +251,7 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
                     conditional_pending = False
                     handled_pending = False
                     refusal = None
+                    own = nlu.own_words(message)
                     try:  # the user's own connection when they chose one; never another one in its place
                         config = await asyncio.to_thread(ai_connections.config_for, user["id"])
                         if config.provider == "claude_cli" and not local:
@@ -345,9 +345,9 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
                         else:
                             reply = result["error"]["message"].split(" Tell the user")[0] + " Nothing is ordered."
                     elif (waiting and nlu.only_asks_to_see_order(parsed.text) and _BILL_WORDS.search(parsed.text)
-                          and not _ORDERING_WORDS.search(parsed.text) and not _asks_for_change(waiting, parsed)):
+                          and not _ORDERING_WORDS.search(parsed.text) and not _asks_for_change(waiting, message)):
                         planner, reply, handled_pending = "code", await _show_pending(tools, state, user), True
-                    elif waiting and (cart_commands.parse(message) or cart_commands.parts_of(message)):
+                    elif waiting and own and (cart_commands.parse(own) or cart_commands.parts_of(own)):
                         # A direct cart modification invalidates approval of the unmodified preview (even if refused by ceiling).
                         state["pending"], conditional_pending = None, True
                     elif waiting and planner_name(config) == "llm" and not refusal and within_budget():
@@ -360,7 +360,9 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
                         label = verdict.classification
                         if label == "EXPLICIT_CONFIRM" and (nlu.never_confirms(message) or _bare_yes_to_something_else(waiting, message)):
                             label = "AMBIGUOUS"  # the same rule binds the classifier as binds the code
-                        if label != "EXPLICIT_DECLINE" and _asks_for_change(waiting, parsed):
+                        if label == "CONDITIONAL_OR_MODIFICATION" and nlu.only_others_ask(message):
+                            label = "QUESTION_OR_UNRELATED"  # quoted words change nothing and condition nothing
+                        elif label != "EXPLICIT_DECLINE" and _asks_for_change(waiting, message):
                             label = "CONDITIONAL_OR_MODIFICATION"  # a change asked for is never answered with the old preview
                         usage["confirm_classification"] = label
                         if label == "EXPLICIT_CONFIRM":
@@ -377,7 +379,8 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
                         elif label == "CONDITIONAL_OR_MODIFICATION":
                             state["pending"], conditional_pending = None, True
                         # QUESTION_OR_UNRELATED: keep state["pending"] intact while answering the question.
-                    elif waiting and _CHANGE_WORDS.search(parsed.text):
+                    elif waiting and (_asks_for_change(waiting, message) or (
+                            _CHANGE_WORDS.search(parsed.text) and _AGREES_OR_ORDERS.search(nlu.own_words(message).lower()))):
                         state["pending"], conditional_pending = None, True  # no classifier to ask: a change or a condition withdraws it
                     if not handled_pending:
                         # Do NOT silently clear state["pending"] on read-only/unrelated turns:
@@ -385,11 +388,12 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
                         offer = state.pop("offer", None)  # alternatives we offered to show; good for one reply
                         mode = "unresolved" if state.get("unresolved_allergy") else "unavailable" if refusal else planner_name(config)
                         question = state.pop("cart_question", None)  # "which one?" is good for one reply
-                        command = None if mode == "unresolved" else cart_commands.parse(message)
+                        # quoted and reported words are never carried out as a command
+                        command = None if mode == "unresolved" or not own else cart_commands.parse(own)
                         done_by_code = None
                         if question and mode != "unresolved":
                             done_by_code = await cart_commands.answer(question, message, tools, state, user, preview_text)
-                        several = [] if mode == "unresolved" or command else cart_commands.parts_of(message)
+                        several = [] if mode == "unresolved" or command or not own else cart_commands.parts_of(own)
                         if done_by_code is None and several:
                             done_by_code = await cart_commands.execute_all(several, tools, state, preview_text)
                         if done_by_code is None and command:
@@ -440,6 +444,11 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
                         # A conditional/modification message must never leave the unmodified preview placeable by a bare "yes".
                         if conditional_pending and tools.preview is None:
                             state["pending"] = None
+                            if pending_before and not tools.events:  # say what became of it, from the record
+                                note = "\n\nThe earlier order preview is withdrawn; nothing is ordered until you confirm a new one."
+                                if streamed:
+                                    await emit({"type": "text", "delta": note})
+                                reply = (reply or "").rstrip() + note
                         elif pending_before and state["pending"] and state["pending"].get("confirmation_id") == pending_before.get("confirmation_id"):
                             # A read-only turn kept the preview: say so, and note whether something else was asked.
                             if tools.preview is None and "?" in (reply or ""):

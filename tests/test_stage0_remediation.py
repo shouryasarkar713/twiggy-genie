@@ -454,7 +454,7 @@ def test_a_number_that_counts_no_food_keeps_the_preview(make_user, model, messag
 
 
 def test_the_classifier_is_told_only_the_account_holder_can_confirm():
-    assert "Only the account holder can confirm" in confirm_classifier.SYSTEM_PROMPT
+    assert "the signed-in account is the authority" in confirm_classifier.SYSTEM_PROMPT
 
 
 def test_the_classifier_log_line_has_the_fields_the_evaluation_sums(monkeypatch, tmp_path):
