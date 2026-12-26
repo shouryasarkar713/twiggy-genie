@@ -16,7 +16,7 @@ from typing import Literal
 
 import httpx
 
-from . import claude_cli
+from . import claude_cli, llm
 from .model_config import ModelConfig
 
 log = logging.getLogger("twiggy.genie")
@@ -24,6 +24,8 @@ log = logging.getLogger("twiggy.genie")
 Classification = Literal[
     "EXPLICIT_CONFIRM",
     "EXPLICIT_DECLINE",
+    "POSTPONE",
+    "SHOW_PREVIEW",
     "CONDITIONAL_OR_MODIFICATION",
     "QUESTION_OR_UNRELATED",
     "AMBIGUOUS",
@@ -32,6 +34,8 @@ Classification = Literal[
 ALLOWED: tuple[Classification, ...] = (
     "EXPLICIT_CONFIRM",
     "EXPLICIT_DECLINE",
+    "POSTPONE",
+    "SHOW_PREVIEW",
     "CONDITIONAL_OR_MODIFICATION",
     "QUESTION_OR_UNRELATED",
     "AMBIGUOUS",
@@ -55,13 +59,18 @@ The user is currently looking at a pending order preview. Classify ONLY the user
 - EXPLICIT_CONFIRM: Clear, unambiguous, unconditional instruction to place the currently shown pending order NOW
   (English, Hinglish, or Hindi/Devanagari, e.g. "Yes, place it", "Go ahead and order", "All good, please place it",
   "Haan ji, mangwa lo", "हाँ जी, ऑर्डर कर दीजिए", "Done, ab order kar do").
-- EXPLICIT_DECLINE: Clear refusal to place the pending order right now (e.g. "No, don't place it", "No, not yet",
-  "Abhi mat mangwana", "नहीं, अभी मत मंगाइए", "Cancel this preview").
+- EXPLICIT_DECLINE: Cancels or refuses the pending order itself (e.g. "No, don't place it", "Cancel this preview",
+  "I don't want this order", "रहने दो, ऑर्डर नहीं चाहिए").
+- POSTPONE: Only holds it back for now, without cancelling and without asking to see anything (e.g. "Don't order yet",
+  "No, not yet", "Wait", "I might order it later", "Abhi mat mangwana", "नहीं, अभी मत मंगाइए").
+- SHOW_PREVIEW: Asks to see the bill, total or pending order again, with or without also saying not to order yet
+  (e.g. "Good. Bill please, no ordering yet.", "Show me the bill, don't order yet.", "What is the total?",
+  "Show me the updated total", "बिल दिखाइए, अभी ऑर्डर मत कीजिए").
 - CONDITIONAL_OR_MODIFICATION: Conditional approval OR any request to change, add, remove, swap, or adjust the cart
   (e.g. "Yes, but remove the fries first", "Actually, make it two instead", "Looks good, but change the drink").
 - QUESTION_OR_UNRELATED: A read-only question about the pending order, menu, fees, delivery, restaurant, or an unrelated
-  off-topic remark that does NOT confirm, decline, or request a cart change (e.g. "How much is the total?",
-  "Does delivery charge include tax?", "Which restaurant is this from?", "What is 17 times 6?").
+  off-topic remark that does NOT confirm, decline, or request a cart change (e.g. "Does delivery charge include tax?",
+  "Which restaurant is this from?", "Is there dairy in it?", "What is 17 times 6?").
 - AMBIGUOUS: Weak, hedged, bare acknowledgment, or unclear utterance that does NOT clearly authorize placing an order
   (e.g. "Okay.", "Sure.", "Sounds good.", "Hmm.", "Maybe", "Fine", "Theek hai", "K").
 
@@ -80,6 +89,8 @@ class ClassifyResult:
     model_actual: str | None = None
     latency_ms: int = 0
     error: str | None = None
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
 
 
 def parse_structured(payload: object) -> Classification | None:
@@ -114,7 +125,7 @@ def _cli_args(system_file: str, model: str) -> list[str]:
         "-p",
         "--model", model,
         "--effort", "low",
-        "--output-format", "json",
+        "--output-format", "stream-json", "--verbose",
         "--json-schema", json.dumps(JSON_SCHEMA),
         "--system-prompt-file", system_file,
         "--tools", "",
@@ -133,23 +144,24 @@ async def _classify_cli(config: ModelConfig, prompt: str) -> ClassifyResult:
     try:
         system_path = Path(work.name) / "system.txt"
         system_path.write_text(SYSTEM_PROMPT, encoding="utf-8")
-        process = await asyncio.create_subprocess_exec(
-            *claude_cli.command(),
-            *_cli_args(str(system_path), config.model),
-            cwd=work.name,
-            env=claude_cli.clean_env(),
-            stdin=asyncio.subprocess.PIPE,
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.PIPE,
-            limit=2 ** 20,
-        )
-        stdout, stderr = await asyncio.wait_for(process.communicate(prompt.encode("utf-8")), TIMEOUT_SECONDS)
+        async with claude_cli._slot():  # the same limit on CLI processes as the planner's
+            process = await asyncio.create_subprocess_exec(
+                *claude_cli.command(),
+                *_cli_args(str(system_path), config.model),
+                cwd=work.name,
+                env=claude_cli.clean_env(),
+                stdin=asyncio.subprocess.PIPE,
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.PIPE,
+                limit=2 ** 20,
+            )
+            stdout, stderr = await asyncio.wait_for(process.communicate(prompt.encode("utf-8")), TIMEOUT_SECONDS)
     except asyncio.TimeoutError:
         if process and process.returncode is None:
             process.kill()
             await process.wait()
         return ClassifyResult("AMBIGUOUS", latency_ms=round((time.perf_counter() - started) * 1000), error="timeout")
-    except OSError as exc:
+    except (OSError, claude_cli.CLIError) as exc:  # CLIError: the claude command is not installed
         return ClassifyResult("AMBIGUOUS", latency_ms=round((time.perf_counter() - started) * 1000), error=type(exc).__name__)
     finally:
         try:
@@ -160,27 +172,40 @@ async def _classify_cli(config: ModelConfig, prompt: str) -> ClassifyResult:
     if process.returncode != 0:
         return ClassifyResult("AMBIGUOUS", latency_ms=latency_ms, error=f"exit_{process.returncode}")
     try:
-        envelope = json.loads(stdout.decode("utf-8"))
+        events = _events(stdout.decode("utf-8"))
     except (UnicodeDecodeError, ValueError):
         return ClassifyResult("AMBIGUOUS", latency_ms=latency_ms, error="invalid_json_envelope")
-    if not isinstance(envelope, dict) or envelope.get("is_error") or envelope.get("subtype") != "success":
+    init = next((e for e in events if e.get("type") == "system" and e.get("subtype") == "init"), None)
+    if init and init.get("apiKeySource") != "none":
+        return ClassifyResult("AMBIGUOUS", latency_ms=latency_ms, error="api_key_in_use")
+    envelope = next((e for e in reversed(events) if e.get("type") in (None, "result")), None)
+    if envelope is None or envelope.get("is_error") or envelope.get("subtype") != "success":
         return ClassifyResult("AMBIGUOUS", latency_ms=latency_ms, error="cli_error_result")
     models_used = sorted(envelope.get("modelUsage") or {})
     if any(not m.startswith(config.model) for m in models_used):
         return ClassifyResult("AMBIGUOUS", latency_ms=latency_ms, error=f"model_mismatch:{models_used}")
     model_actual = models_used[0] if models_used else None
-    structured = envelope.get("structured_output")
-    label = parse_structured(structured)
+    used = envelope.get("usage") or {}
+    tokens = {"prompt_tokens": sum(used.get(k) or 0 for k in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")),
+              "completion_tokens": used.get("output_tokens") or 0}
+    label = parse_structured(envelope.get("structured_output"))
+    if label is None and isinstance(envelope.get("result"), str):
+        try:
+            label = parse_structured(json.loads(envelope["result"]))
+        except ValueError:
+            label = None
     if label is None:
-        raw_result = envelope.get("result")
-        if isinstance(raw_result, str):
-            try:
-                label = parse_structured(json.loads(raw_result))
-            except ValueError:
-                label = None
-    if label is None:
-        return ClassifyResult("AMBIGUOUS", model_actual=model_actual, latency_ms=latency_ms, error="schema_validation_failed")
-    return ClassifyResult(label, model_actual=model_actual, latency_ms=latency_ms)
+        return ClassifyResult("AMBIGUOUS", model_actual=model_actual, latency_ms=latency_ms, error="schema_validation_failed", **tokens)
+    return ClassifyResult(label, model_actual=model_actual, latency_ms=latency_ms, **tokens)
+
+
+def _events(output: str) -> list[dict]:
+    """The CLI's lines. A single JSON object, pretty-printed or not, is read as the result itself."""
+    try:
+        whole = json.loads(output)
+    except ValueError:
+        whole = [json.loads(line) for line in output.splitlines() if line.strip()]
+    return [e for e in (whole if isinstance(whole, list) else [whole]) if isinstance(e, dict)]
 
 
 async def _classify_api(config: ModelConfig, prompt: str) -> ClassifyResult:
@@ -190,7 +215,7 @@ async def _classify_api(config: ModelConfig, prompt: str) -> ClassifyResult:
         async with httpx.AsyncClient(timeout=TIMEOUT_SECONDS) as client:
             if config.provider == "anthropic":
                 response = await client.post(
-                    "https://api.anthropic.com/v1/messages",
+                    f"{llm.base_url(config)}/v1/messages",
                     headers={"x-api-key": config.api_key, "anthropic-version": "2023-06-01"},
                     json={
                         "model": config.model,
@@ -203,12 +228,13 @@ async def _classify_api(config: ModelConfig, prompt: str) -> ClassifyResult:
                 response.raise_for_status()
                 body = response.json()
                 text = "".join(b.get("text", "") for b in body.get("content", []) if b.get("type") == "text")
+                used = body.get("usage") or {}
+                counts = (used.get("input_tokens") or 0, used.get("output_tokens") or 0)
                 label = parse_structured(json.loads(text))
                 model_actual = body.get("model")
             else:
-                base = (config.base_url or "https://api.openai.com/v1").rstrip("/")
                 response = await client.post(
-                    f"{base}/chat/completions",
+                    f"{llm.base_url(config)}/chat/completions",
                     headers={"Authorization": f"Bearer {config.api_key}"},
                     json={
                         "model": config.model,
@@ -227,6 +253,8 @@ async def _classify_api(config: ModelConfig, prompt: str) -> ClassifyResult:
                 response.raise_for_status()
                 body = response.json()
                 text = (body["choices"][0]["message"].get("content") or "").strip()
+                used = body.get("usage") or {}
+                counts = (used.get("prompt_tokens") or 0, used.get("completion_tokens") or 0)
                 label = parse_structured(json.loads(text))
                 model_actual = body.get("model")
     except Exception as exc:
@@ -235,7 +263,8 @@ async def _classify_api(config: ModelConfig, prompt: str) -> ClassifyResult:
     latency_ms = round((time.perf_counter() - started) * 1000)
     if label is None:
         return ClassifyResult("AMBIGUOUS", model_actual=model_actual, latency_ms=latency_ms, error="schema_validation_failed")
-    return ClassifyResult(label, model_actual=model_actual, latency_ms=latency_ms)
+    return ClassifyResult(label, model_actual=model_actual, latency_ms=latency_ms,
+                          prompt_tokens=counts[0], completion_tokens=counts[1])
 
 
 async def classify(config: ModelConfig, message: str, pending: dict, history: list[dict] | None = None) -> ClassifyResult:
@@ -244,5 +273,10 @@ async def classify(config: ModelConfig, message: str, pending: dict, history: li
         return ClassifyResult("AMBIGUOUS", error="unavailable")
     prompt = _render_prompt(message, pending, history or [])
     if config.provider == "claude_cli":
-        return await _classify_cli(config, prompt)
+        result = await _classify_cli(config, prompt)
+        claude_cli._log({"role": "confirm_classifier", "model_requested": config.model, "effort": "low",
+                         "model_actual": result.model_actual, "outcome": result.error or "ok",
+                         "label": result.classification, "latency_ms": result.latency_ms,
+                         "usage": {"input_tokens": result.prompt_tokens, "output_tokens": result.completion_tokens}})
+        return result
     return await _classify_api(config, prompt)

@@ -7,6 +7,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import os
 from dataclasses import dataclass
 
 import anthropic
@@ -42,12 +43,28 @@ def _clean(schema):
     return [_clean(v) for v in schema] if isinstance(schema, list) else schema
 
 
+ANTHROPIC_URL = "https://api.anthropic.com"
+
+
+def base_url(config: ModelConfig) -> str:
+    """Where this connection's requests, and therefore its key, go. The planner and the confirmation classifier both
+    ask here, so a key can never reach another provider's address. A user's own connection carries no URL and gets
+    its provider's; only the operator's own key follows the operator's proxy setting."""
+    if config.base_url:
+        return config.base_url.rstrip("/")
+    if config.provider == "anthropic":
+        return (os.environ.get("ANTHROPIC_BASE_URL", "").strip() if config.source == "server" else "").rstrip("/") or ANTHROPIC_URL
+    if config.provider not in OPENAI_COMPATIBLE:
+        raise LLMError(f"no address is known for provider '{config.provider}'")
+    return OPENAI_COMPATIBLE[config.provider]
+
+
 class AnthropicConversation:
     def __init__(self, config: ModelConfig, system: str, history: list[dict], user: str, tools: list[dict], usage: dict):
         self.config, self.system, self.usage = config, system, usage
         self.messages = [*history, {"role": "user", "content": user}]
         self.tools = [{"name": t["name"], "description": t["description"], "input_schema": _clean(t["schema"])} for t in tools]
-        self.client = anthropic.AsyncAnthropic(api_key=config.api_key, base_url=config.base_url or None, timeout=60)
+        self.client = anthropic.AsyncAnthropic(api_key=config.api_key, base_url=base_url(config), timeout=60)
 
     async def step(self, on_text) -> tuple[str, list[Call]]:
         model = self.config.model
@@ -114,7 +131,7 @@ class OpenAIConversation:
             payload["reasoning_effort"] = config.effort
         if ours:
             payload.update(settings.llm_extra_body)
-        url = f"{config.base_url or OPENAI_COMPATIBLE[config.provider]}/chat/completions"
+        url = f"{base_url(config)}/chat/completions"
         headers = {"Authorization": f"Bearer {config.api_key}"}
         shown = False  # once the user has seen words, a retry would repeat them
 
