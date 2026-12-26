@@ -712,3 +712,39 @@ def test_changing_two_lines_at_once_respects_the_stated_limit(make_user, model):
     ceiling = client.get("/api/cart")["total"] + 10
     turn = client.chat(f"masala dosa do kar do aur idli sambar do kar do, {ceiling} ke andar", chat)
     assert cart(client) == {"Masala Dosa": 1, "Idli Sambar": 1} and "limit" in turn["text"]
+
+
+# ---- "looks right, go ahead and order" ------------------------------------------------------------------------
+@pytest.mark.parametrize("message", ["Looks right. Go ahead and order.", "Yes, order those two.", "Yes, that one. Order it.",
+                                     "Ab sahi hai, order kar do.", "Theek hai, ab confirm, order kar do."])
+def test_these_place_the_order_on_screen(make_user, model, message):
+    item = named("Masala Dosa", 300)
+    client = make_user("veg", [], 90000)
+    chat = uuid.uuid4().hex
+    waiting(client, model, item, 2, chat)
+    assert client.chat(message, chat)["order"] and len(orders(client)) == 1 and orders(client)[0]["items"][0]["quantity"] == 2
+
+
+@pytest.mark.parametrize("message", [
+    "Looks right.", "Looks right, but don't order.", "Yes, order those three.", "order it tomorrow", "Go ahead and order a coke.",
+    "Ab sahi hai, order mat karo.", "theek hai, order kar do kya", "Yes, that one. Order it?", "ok confirm my address",
+    "looks right, he said order it", "Yes. If it is under 200, order it.", "perfect, maybe confirm", "No. Order it.",
+    "sahi hai, order kar do baad mein", "great, order it and add a coke",
+])
+def test_these_place_nothing(make_user, model, message):
+    item = named("Masala Dosa", 300)
+    client = make_user("veg", [], 90000)
+    chat = uuid.uuid4().hex
+    waiting(client, model, item, 2, chat)
+    model.script = [says("Okay.")]
+    assert not client.chat(message, chat)["order"] and not orders(client)
+
+
+def test_after_the_preview_was_withdrawn_asking_to_order_shows_it_again(make_user, model):
+    item = named("Masala Dosa", 300)
+    client = make_user("veg", [], 90000)
+    chat = uuid.uuid4().hex
+    put(client, item, 2)
+    model.script = [says("I could not get the preview.")]
+    turn = client.chat("Looks right. Go ahead and order.", chat)
+    assert turn["done"]["awaiting_confirmation"] and not turn["order"] and not orders(client)
