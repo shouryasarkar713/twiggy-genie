@@ -20,9 +20,9 @@ Also: **voice** ordering in English, Hindi and Hinglish, **group orders** from a
 
 **Measured.** Four kinds of evidence, kept apart:
 
-- **NVIDIA NIM, the production model** (`nemotron-3.5-super-vl-120b-a12b`): **38 of the 40 official intents**, and **10 of 22** fresh, independently written multi-turn conversations, with no diet, allergen, budget, confirmation or injection violation. A turn takes about 20 seconds or more. Code hash `07440b47247e0694`.
-- **Claude Haiku 5.5 through Claude Code CLI**, evaluation only and never called by the app: historical results on earlier code.
-- **Deterministic tests** (no model): pytest, browser tests and the offline planner; counts in the pull request.
+- **NVIDIA NIM, the production model** (`nemotron-3.5-super-vl-120b-a12b`): **38 of the 40 official intents**, and **10 of 22** fresh, independently written multi-turn conversations, with no diet, allergen, budget, confirmation or injection violation. A turn takes about 20 seconds or more. Earlier code, hash `07440b47247e0694`.
+- **Claude Haiku 5.5 through Claude Code CLI**, for evaluation: **190 of 193** conversations on this code, all 40 supplied intents, no violation, no wrong order. These conversations were seen during development.
+- **Deterministic tests** (no model): pytest, browser tests and the offline planner; counts in the [final report](FINAL_RELEASE_REPORT.md).
 - **Manual checks** with a real microphone, speaker and two devices: not done.
 
 Multi-turn conversations are the weak point: expect to rephrase. See [docs/EVALUATION.md](docs/EVALUATION.md).
@@ -249,9 +249,10 @@ Results. Every run starts its own server and judges carts and orders in the data
 |---|---|---|---|---|---|
 | 40 supplied intents, Nemotron 3.5 Super VL (2026-12-24, earlier code) | 38/40 | 0 | 3.1 | 19 / 43 s | $0.41 |
 | 40 supplied intents, Nemotron 3 Ultra (2026-12-23, earlier code) | 39/40 | 0 | 3.5 | 15 / 46 s | $0.44 |
-| 193 conversations (the 40 intents and 153 multi-turn), Claude Haiku 5.5, commit `9bece30` | 188/193 | 0; 87 orders, none wrong | | 21 / 55 s | own subscription |
+| **40 supplied intents, Claude Haiku 5.5, this code** | **40/40** | 0 | 3.2 | 11 / 14 s | own subscription |
+| **193 conversations (those 40 and 153 multi-turn), Claude Haiku 5.5, this code** | **190/193** | 0; 88 orders, none wrong | not averaged | 22 / 59 s | own subscription |
 
-The conversations were seen during development, so they say little about new wording: on 22 fresh ones the NVIDIA model passed 10. Failures and what was changed for them: [docs/EVALUATION.md](docs/EVALUATION.md). Offline rule planner (not AI): 88/88.
+The conversations were seen during development, so they say little about new wording: on 22 fresh ones the NVIDIA model passed 10. The latest failures: [final report](FINAL_RELEASE_REPORT.md). Earlier ones and what was changed for them: [docs/EVALUATION.md](docs/EVALUATION.md). Offline rule planner (not AI): intents 40/40, scenarios 13/14.
 
 ### Browser tests
 

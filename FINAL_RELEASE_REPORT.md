@@ -66,7 +66,7 @@ python -u -m pytest tests/ -q -p no:cacheprovider -rfEs --tb=short
 |---|---|
 | Whole suite, one process, in order, on `ffa456f`, Windows, Python 3.11.0 | **3,551 passed, 13 failed**, 58 min 52 s |
 | The same on GitHub (Linux), commit `4b7ba9b` | **3,563 passed, 1 failed**, 17 min 48 s; browser tests and Docker checks passed |
-| The same on GitHub, `ee14116` and `5354472`, after the two fixes | **15 passed in 32.10s**; **3564 passed, 1 warning in 1330.57s (0:22:10)** |
+| The same on GitHub after the two fixes, `ee14116` and `5354472` | **3,564 passed** in 22 min 10 s; **3,565 passed** in 18 min 16 s; none failed |
 
 Both failures were in the tests, not the application, and are fixed in `ee14116`:
 
