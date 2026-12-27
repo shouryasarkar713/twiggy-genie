@@ -286,3 +286,63 @@ def test_telemetry_redaction_preserves_normal_words_and_redacts_extra_keys():
         assert clean[k] == "[REDACTED]"
     assert clean["error_category"] == "task-management-error"
     assert clean["note"] == "risk_assessment_ok"
+
+
+# --- Remediation tests: P1-12 unknown outcomes, P2-10 dry-run/staged --------
+
+def test_p1_12_unknown_order_outcomes_never_claim_placed_or_not_placed():
+    # G1: handler returned None
+    r_none = replies.from_tool_result("place_order", None)
+    assert r_none.kind == "unknown_outcome"
+    assert r_none.action_succeeded is None
+    assert "order history" in r_none.text.lower()
+    assert "no order was placed" not in r_none.text.lower()
+    assert "order placed" not in r_none.text.lower()
+
+    # G2: timeout
+    r_to = replies.from_tool_result(
+        "place_order", {"ok": False, "error": {"code": "TIMEOUT", "message": "No reply from the server."}}
+    )
+    assert r_to.kind == "unknown_outcome"
+    assert r_to.action_succeeded is None
+    assert "order history" in r_to.text.lower()
+    assert "did not place" not in r_to.text.lower()
+
+    # Missing ok field
+    r_missing = replies.order_placed({"order": SAMPLE_ORDER})
+    assert r_missing.kind == "unknown_outcome" and r_missing.action_succeeded is None
+
+    # Cancel timeout
+    r_canc = replies.from_tool_result("cancel_order", {"ok": False, "error": {"code": "TIMEOUT", "message": "lost"}})
+    assert r_canc.kind == "unknown_outcome" and r_canc.action_succeeded is None
+
+
+def test_p2_10_distinguishes_dry_run_staged_applied_failed_and_unknown_cart():
+    # G3: apply_cart_changes dry run
+    r_dry = replies.from_tool_result("apply_cart_changes", {"ok": True, "cart": SAMPLE_CART, "applied": False})
+    assert r_dry.kind == "cart_dry_run"
+    assert r_dry.action_succeeded is None
+    assert "cart updated" not in r_dry.text.lower()
+    assert "completed" not in r_dry.text.lower()
+
+    # G4: staged unsaved change_cart / apply_cart_changes without applied=True
+    r_staged = replies.from_tool_result("change_cart", {"ok": True, "cart": SAMPLE_CART})
+    assert r_staged.kind == "cart_staged"
+    assert r_staged.action_succeeded is None
+    assert "cart updated" not in r_staged.text.lower()
+
+    # Applied batch with applied=True
+    r_app = replies.from_tool_result("apply_cart_changes", {"ok": True, "cart": SAMPLE_CART, "applied": True})
+    assert r_app.kind == "cart_updated" and r_app.action_succeeded is True
+
+    # Failed batch
+    r_fail = replies.from_tool_result(
+        "apply_cart_changes", {"ok": False, "error": {"code": "CART_CHANGED", "message": "version mismatch"}}
+    )
+    assert r_fail.kind == "cart_change_refused" and r_fail.action_succeeded is False
+
+    # Uncertain cart outcome
+    r_unk = replies.from_tool_result(
+        "apply_cart_changes", {"ok": False, "error": {"code": "TIMEOUT", "message": "lost reply"}}
+    )
+    assert r_unk.kind == "unknown_outcome" and r_unk.action_succeeded is None

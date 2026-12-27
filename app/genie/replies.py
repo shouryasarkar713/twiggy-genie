@@ -31,6 +31,47 @@ def _error_parts(result: dict) -> tuple[str, str, dict]:
     return code, message, details
 
 
+_UNKNOWN_OUTCOME_CODES = frozenset({
+    "TIMEOUT",
+    "CONNECTION_ERROR",
+    "TRANSPORT_ERROR",
+    "INTERNAL_ERROR",
+    "UNKNOWN_OUTCOME",
+    "EFFECT_EXCEPTION",
+    "INVALID_EFFECT_RESULT",
+    "MISSING_OK_FIELD",
+})
+
+
+def _is_missing_or_invalid_ok(result: object) -> bool:
+    return not isinstance(result, dict) or "ok" not in result or not isinstance(result.get("ok"), bool)
+
+
+def unknown_outcome(action: str = "order", *, reason: str | None = None) -> ReplyResult:
+    """Explicit uncertain-outcome response (P1-12).
+
+    Never claims success or definite failure when the backend outcome could not be verified.
+    """
+    safe = redact_secrets(reason) if reason else ""
+    detail = f" ({safe})" if safe else ""
+    if action == "order":
+        text = (
+            f"I could not confirm whether your order was placed{detail}. "
+            "Please check your order history before retrying so you do not place a duplicate."
+        )
+    elif action == "cancel":
+        text = (
+            f"I could not confirm whether your order was cancelled{detail}. "
+            "Please check your order status before trying again."
+        )
+    else:
+        text = (
+            f"I could not confirm whether your cart was updated{detail}. "
+            "Please view your cart before trying again."
+        )
+    return ReplyResult(kind="unknown_outcome", text=text, grounded=True, action_succeeded=None)
+
+
 def action_success(summary: str, *, details: str | None = None) -> ReplyResult:
     text = f"{summary.strip()} {details.strip()}" if details else summary.strip()
     return ReplyResult(kind="action_success", text=text, grounded=True, action_succeeded=True)
@@ -101,9 +142,18 @@ def cart_summary(cart_result: dict) -> ReplyResult:
     return ReplyResult(kind="cart_summary", text="\n".join(lines), grounded=True, action_succeeded=True)
 
 
-def cart_change_result(cart_result: dict, *, change_description: str = "") -> ReplyResult:
-    if not cart_result.get("ok"):
+def cart_change_result(
+    cart_result: dict,
+    *,
+    change_description: str = "",
+    require_applied_flag: bool = False,
+) -> ReplyResult:
+    if _is_missing_or_invalid_ok(cart_result):
+        return unknown_outcome("cart", reason="missing status from backend")
+    if cart_result["ok"] is False:
         code, message, details = _error_parts(cart_result)
+        if code in _UNKNOWN_OUTCOME_CODES:
+            return unknown_outcome("cart", reason=message)
         if code in ("UNSAFE_DISH", "AVOIDED_FOOD"):
             return restriction_refusal({"code": code, "message": message, "details": details})
         if code in ("OVER_BUDGET", "OVER_DEFAULT_BUDGET"):
@@ -117,6 +167,21 @@ def cart_change_result(cart_result: dict, *, change_description: str = "") -> Re
     summary = cart_summary(cart_result)
     if not summary.grounded or not summary.action_succeeded:
         return summary
+    applied = cart_result.get("applied")
+    if applied is False:
+        return ReplyResult(
+            kind="cart_dry_run",
+            text="Dry run only — no changes were saved to your cart.\n" + summary.text,
+            grounded=True,
+            action_succeeded=None,
+        )
+    if cart_result.get("staged") is True or (require_applied_flag and applied is not True):
+        return ReplyResult(
+            kind="cart_staged",
+            text="These cart changes are staged and have NOT been saved yet.\n" + summary.text,
+            grounded=True,
+            action_succeeded=None,
+        )
     prefix = f"{change_description.strip()}\n" if change_description.strip() else "Cart updated.\n"
     return ReplyResult(kind="cart_updated", text=prefix + summary.text, grounded=True, action_succeeded=True)
 
@@ -213,8 +278,12 @@ def confirmation_request(pending: dict | None) -> ReplyResult:
 
 
 def order_placed(order_result: dict) -> ReplyResult:
-    if not order_result.get("ok"):
+    if _is_missing_or_invalid_ok(order_result):
+        return unknown_outcome("order", reason="missing status from backend")
+    if order_result["ok"] is False:
         code, message, details = _error_parts(order_result)
+        if code in _UNKNOWN_OUTCOME_CODES:
+            return unknown_outcome("order", reason=message)
         if code == "RECONFIRMATION_REQUIRED":
             reasons = " and ".join(str(r) for r in (details.get("reasons") or ["additional confirmation is required"]))
             total = money(int(details["total"])) if isinstance(details.get("total"), int) and not isinstance(details.get("total"), bool) else "this"
@@ -259,8 +328,12 @@ def order_placed(order_result: dict) -> ReplyResult:
 
 
 def order_cancelled(order_result: dict) -> ReplyResult:
-    if not order_result.get("ok"):
-        _, message, _ = _error_parts(order_result)
+    if _is_missing_or_invalid_ok(order_result):
+        return unknown_outcome("cancel", reason="missing status from backend")
+    if order_result["ok"] is False:
+        code, message, _ = _error_parts(order_result)
+        if code in _UNKNOWN_OUTCOME_CODES:
+            return unknown_outcome("cancel", reason=message)
         return ReplyResult(
             kind="cancel_refused",
             text=f"I could not cancel the order. {message}",
@@ -371,11 +444,19 @@ def recoverable_failure(message: str | None = None) -> ReplyResult:
 
 def from_tool_result(tool_name: str, result: dict) -> ReplyResult:
     """Ground a deterministic reply strictly in an authoritative tool handler result."""
-    if not isinstance(result, dict):
+    if _is_missing_or_invalid_ok(result):
+        if tool_name == "place_order":
+            return unknown_outcome("order", reason="missing or unexpected response")
+        if tool_name == "cancel_order":
+            return unknown_outcome("cancel", reason="missing or unexpected response")
+        if tool_name in ("apply_cart_changes", "change_cart", "add_to_cart", "update_cart_item", "replace_cart_item", "clear_cart"):
+            return unknown_outcome("cart", reason="missing or unexpected response")
         return recoverable_failure("Unexpected tool response.")
     if tool_name == "view_cart":
         return cart_summary(result)
-    if tool_name in ("add_to_cart", "update_cart_item", "replace_cart_item", "clear_cart", "change_cart"):
+    if tool_name in ("apply_cart_changes", "change_cart"):
+        return cart_change_result(result, require_applied_flag=True)
+    if tool_name in ("add_to_cart", "update_cart_item", "replace_cart_item", "clear_cart"):
         return cart_change_result(result)
     if tool_name == "preview_order":
         return preview_summary(result)
@@ -385,11 +466,20 @@ def from_tool_result(tool_name: str, result: dict) -> ReplyResult:
         return order_cancelled(result)
     if tool_name == "track_order":
         return order_tracking(result)
-    if not result.get("ok"):
+    if result["ok"] is False:
         code, message, details = _error_parts(result)
+        if code in _UNKNOWN_OUTCOME_CODES:
+            return unknown_outcome("cart", reason=message)
         if code in ("UNSAFE_DISH", "AVOIDED_FOOD"):
             return restriction_refusal({"code": code, "message": message, "details": details})
         if code in ("OVER_BUDGET", "OVER_DEFAULT_BUDGET"):
             return budget_refusal({"code": code, "message": message, "details": details})
         return recoverable_failure(f"{code}: {message}")
+    if result.get("applied") is False:
+        return ReplyResult(
+            kind="dry_run",
+            text=f"{tool_name} ran as a dry run; no changes were saved.",
+            grounded=True,
+            action_succeeded=None,
+        )
     return action_success(f"{tool_name} completed.")
