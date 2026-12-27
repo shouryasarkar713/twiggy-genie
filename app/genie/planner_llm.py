@@ -191,7 +191,7 @@ _NOT_AN_INSTRUCTION = re.compile(r"\b(?:says?|said|told|shouted|asked|wrote|mayb
 _ONE_AS_A_WORD = re.compile(r"(?<=\bkar )do\b|(?<=\bde )do\b|(?<=\bbata )do\b|(?<=\bdikha )do\b|(?<=\bdaal )do\b|(?<=\bbhej )do\b|(?<=\bhata )do\b|"
                             r"(?<=\bplease )do\b|(?<=\byes )do\b|(?<=\band )do\b|(?<=\bconfirm )do\b|\bdo(?= (?:you|minute|min)\b)|"
                             r"\b(?:that|this|the|which|first|second|third|last|another|no|any|every|each|some) one\b|"
-                            r"\b(?:one|ek) (?:sec\w*|min\w*|moment|thing|question|day|of)\b|\b(?:in|at|after|table|flat|room) (?:one|two|\d+)\b")
+                            r"\b(?:one|ek) (?:sec\w*|min\w*|moment|thing|question|day|of(?! each))\b|\b(?:in|at|after|table|flat|room) (?:one|two|\d+)\b")
 
 
 # the parts of an instruction to have fewer of something
@@ -696,7 +696,9 @@ class LLMPlanner:
             return refused("NOT_REQUESTED", "The user has not clearly asked to cancel. To cancel, they need to say \"cancel my order\".")
         if call.name == "replace_cart_item" and call.id == "":  # change_cart's replace: only on the user's own words
             if not cart_commands.is_swap_instruction(self.swap_words):
-                return refused("REPLACE_OR_ADD", "It is not clear that the user wants one dish put in place of another.")
+                return refused("REPLACE_OR_ADD", "It is not clear that the user wants one dish put in place of another. If they "
+                                                 "did ask for that, send a remove and an add together; if they want the new dish "
+                                                 "as well, send only the add.")
             new = str(call.args.get("new_dish_id"))
             return await self._add_instead({"dish_id": new, **{k: v for k, v in call.args.items() if k in ("require_diet", "exclude_allergens")}},
                                            message, old=str(call.args.get("old_dish_id")))
@@ -808,6 +810,8 @@ class LLMPlanner:
             self.closed = True
             result, _ = failed("INCOMPLETE_CHANGE", "That is not the whole of what was asked. No further change is made for "
                                                     "this message: tell the user and ask what they want.")
+            for name, args in ops or []:
+                self.tools.record(name, args, result)
             return result, None
         several = len(self.plan) + size > 1 or self._asks_for_several()
 
@@ -919,6 +923,15 @@ class LLMPlanner:
             return old.code in ("NOT_REQUESTED", "HOW_MANY") or new.quantity in quantities[(old.action, old.dish)]
 
         replanned = {(part.action, part.dish): part for part in replan}
+        swapped_out = {part.dish for part in replan if part.action == "replace"}
+        swapped_in = {part.new for part in replan if part.action == "replace"}
+
+        def resent(part: Part) -> bool:
+            if (new := replanned.get((part.action, part.dish))) and covers(new, part):
+                return True
+            if part.action == "replace":  # both halves of the swap, or it is not the swap
+                return ("remove", part.dish) in replanned and ("add", part.new) in replanned
+            return part.action == "remove" and part.dish in swapped_out or part.action == "add" and part.dish in swapped_in
         passed = {part.dish for part in self.awaiting or [] if part.code is None}
         for part in self.awaiting or []:
             if part.action == "unreadable":
@@ -928,7 +941,7 @@ class LLMPlanner:
             if part.code in (*_UNREQUESTED, "NOT_TRIED") and not self._asked_for(part):
                 continue  # the user never asked for it: it may be left out
             required.setdefault((part.action, part.dish), part)
-        missing = [part for key, part in required.items() if key not in replanned or not covers(replanned[key], part)]
+        missing = [part for part in required.values() if not resent(part)]
         spare = [part for part in replan if (part.action, part.dish) not in required]
         for part in list(missing):  # a wrong id is corrected, not dropped: the same action on another line stands for it
             if part.code in (*_SLIPS, "NOT_IN_CART"):
@@ -1272,7 +1285,6 @@ class LLMPlanner:
         if not self.changed_cart and await self.tools.reshow_preview():  # no second confirmation for the same cart
             return {"ok": True, "preview": self.tools.preview}
         result = await self.tools.call("preview_order", **args)
-        if not result["ok"] and result["error"]["code"] == "OVER_DEFAULT_BUDGET" \
-                and (self.may_preview_over_budget or (not self.changed_cart and self._asks_for_the_figures())):
+        if not result["ok"] and result["error"]["code"] == "OVER_DEFAULT_BUDGET" and self.may_preview_over_budget:
             result = await self.tools.call("preview_order", **{**args, "accept_over_budget": True})
         return result

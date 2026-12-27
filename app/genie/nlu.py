@@ -759,6 +759,8 @@ _PRICE_ASKED = re.compile(r"\b(?:tell|batao|bata|bataiye|check\w*|know|how much|
 def is_price_question(text: str) -> bool:
     if asks_for_a_bill_of(text) or orders_and_asks_total(text):  # "do plate medu vada, total batao" is the order
         return False
+    if _SETS_A_NUMBER.search(text) and not re.search(r"[?？]|\b(?:how much|kitn\w*|if|agar)\b", text):
+        return False
     return bool(_PRICE_WORD.search(text) and _PRICE_ASKED.search(text)) \
         and not _PUT_IT_IN.search(_WANTS_WORDS_ONLY.sub(" ", re.sub(r"\b(?:tell|give|send) me\b|\b(?:want|need) to know\b", " ", text))) \
         and not re.search(r"\b(?:my|mera|meri) (?:cart|order)\b", text)
@@ -1020,6 +1022,12 @@ _ABOUT_A_PRICE_ONLY = re.compile(r"\bhow much\b|\bprice of\b|\bkitn\w*|\bbefore 
 _A_TOTAL = re.compile(r"\b(?:total|bill|comes to)\b")
 
 
+# "dosa do kar do", "make it two": the number is being changed, whatever is asked for afterwards
+_SETS_A_NUMBER = re.compile(rf"\b{_A_COUNT} (?:(?:plates?|portions?|bowls?) )?(?:kar do|kardo|kar dijiye)\b|"
+                            r"^(?:(?:ok|okay|and|please) )*(?:make|change) (?:it|that|them|the [a-z]+(?: [a-z]+)?) (?:to )?"
+                            r"(?:\d|one|two|three|four|five)\b")
+
+
 def orders_a_count(text: str) -> bool:
     """A clause that is itself an order: a number of a menu dish, standing alone ("two gulab jamun", "a pani puri then",
     "add three vada pav", "hyderabadi chicken, a single plate")."""
@@ -1029,7 +1037,8 @@ def orders_a_count(text: str) -> bool:
     verb = r"(?:(?:add|line up|get me|give me|send me|make it|put in|i'?ll (?:have|take)) )?"
     count = rf"(?:a|an|{_A_COUNT})(?: (?:single )?(?:plates?|portions?)(?: of)?)?"
     tail = r"(?: (?:plates?|portions?|then|instead|too|as well|please|also))*"
-    order = re.compile(rf"{lead}{verb}{count} (?:{dish} ){{0,3}}{dish}{tail}")
+    place = rf"(?: from (?:{'|'.join(map(re.escape, restaurant_names()))}))?"
+    order = re.compile(rf"{lead}{verb}{count} (?:{dish} ){{0,3}}{dish}{place}{tail}")
     plates = re.compile(rf"{lead}(?:a |an |{_A_COUNT} )(?:single )?(?:plates?|portions?){tail}")
     clauses = [c.strip() for c in re.split(r"[.!?;,]| and | aur ", text) if c.strip()]
     if _ADD_COUNT.search(text) or any(order.fullmatch(c) for c in clauses):
@@ -1508,6 +1517,8 @@ def only_looking(message: str) -> bool:
     if _DONT_ADD.search(text) or _FORBIDS_ADDING.search(text):
         return True
     if orders_and_asks_total(text):
+        return False
+    if _SETS_A_NUMBER.search(text) and not re.search(r"[?？]|\b(?:how much|kitn\w*|if|agar|later|kal)\b", text):
         return False
     # "do plate kar do, phir se total dikhao" changes the number; the total is what to show afterwards
     if re.search(r"\b(?:\d|one|two|three|four|five|ek|do|teen|char|chaar|paanch) (?:plates?|portions?) (?:kar do|kardo|kar dijiye)\b", text) \

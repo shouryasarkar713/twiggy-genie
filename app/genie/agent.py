@@ -177,6 +177,9 @@ def _cancels_and_says_why(message: str, parsed: nlu.Parsed) -> bool:
     return any(nlu.wants_cancel(c) for c in re.split(r"[.,;!\u0964]+", message) if c.strip())
 
 
+# said outright, even beside "never mind": the cart is emptied, not only the order declined
+_CLEAR_THE_CART = re.compile(r"(?<!don't )(?<!do not )(?<!not )(?<!never )\b(?:clear|empty) (?:out )?(?:the |my |this )?(?:whole |entire )?"
+                             r"(?:cart|basket)\b")
 _ORDERING_WORDS = re.compile(r"\b(?:place|confirm|send|book|go ahead|kar do|mangwa\w*|cancel)\b")
 _BILL_WORDS = re.compile(r"\b(?:bill|total|how much|kitn[aei])\b")  # "show me my cart" is answered with the cart
 _CHANGE_WORDS = re.compile(r"\b(?:change|swap|replace|remove|add|instead|quantity|but|first|before|if|unless|after|once|lekin|pehle)\b")
@@ -314,6 +317,12 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
                         planner, reply, handled_pending = "code", _DECLINED + (
                             f" {', '.join(unsafe)} does not fit what you just told me; say \"remove it\" if you want it taken out."
                             if unsafe else ""), True
+                    elif (waiting and _CLEAR_THE_CART.search(own.lower()) and "?" not in message
+                          and not re.search(r"\b(?:if|should|before|unless|later)\b", own.lower())):
+                        state["pending"] = None
+                        result = await tools.call("clear_cart")
+                        planner, reply, handled_pending = "code", ("Your cart is now empty. Nothing is ordered." if result["ok"]
+                                                                   else result["error"]["message"]), True
                     elif waiting and _tightens_pending(waiting, parsed):
                         # A new or tighter allergy, diet or budget invalidates the old preview deterministically,
                         # regardless of classifier availability or outcome.
