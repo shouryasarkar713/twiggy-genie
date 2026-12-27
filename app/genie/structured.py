@@ -23,14 +23,13 @@ from ..config import settings
 from . import claude_cli, llm
 from .intent_frame import IntentFrame, IntentFrameWire
 from .model_config import ModelConfig
-from .providers import StructuredOutputMode, capability_for
+from .providers import StructuredOutputMode, capability_for, chat_options, output_limit
 
 log = logging.getLogger("twiggy.genie.structured")
 
 T = TypeVar("T", bound=BaseModel)
 
 DEFAULT_TIMEOUT_SECONDS = 20.0
-DEFAULT_MAX_TOKENS = 1024
 MAX_ALLOWED_REPAIRS = 1
 _FENCE_RE = re.compile(r"```(?:json)?\s*(\{.*?\})\s*```", re.DOTALL | re.IGNORECASE)
 _SECRET_RE = re.compile(
@@ -256,7 +255,7 @@ async def _call_openai_compat(
 ) -> tuple[str | None, str | None, str | None, int, int, str | None]:
     payload: dict = {
         "model": config.model,
-        "max_tokens": settings.nvidia_max_tokens if config.provider == "nvidia" and max_tokens == DEFAULT_MAX_TOKENS else max_tokens,
+        **chat_options(config, max_tokens),
         "messages": [
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_prompt},
@@ -403,7 +402,7 @@ async def structured_call(
     mode_override: StructuredOutputMode | None = None,
     max_repairs: int = 1,
     timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS,
-    max_tokens: int = DEFAULT_MAX_TOKENS,
+    max_tokens: int | None = None,
     transport: httpx.AsyncBaseTransport | None = None,
 ) -> StructuredResult[T]:
     """Execute one schema-validated structured LLM call with at most one bounded repair attempt.
@@ -432,6 +431,7 @@ async def structured_call(
             model_requested=config.model,
         )
 
+    max_tokens = max_tokens or output_limit(config)
     mode: StructuredOutputMode = mode_override or capability.structured_mode
     use_wire_model: type[BaseModel] = (
         IntentFrameWire

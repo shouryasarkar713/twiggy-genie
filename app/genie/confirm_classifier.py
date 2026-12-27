@@ -15,7 +15,7 @@ from typing import Literal
 
 import httpx
 
-from . import claude_cli, llm
+from . import claude_cli, llm, providers
 from .model_config import ModelConfig
 
 log = logging.getLogger("twiggy.genie")
@@ -83,8 +83,6 @@ Strict rules:
 - Output strictly JSON matching the schema."""
 
 TIMEOUT_SECONDS = 30.0
-# one label, but a model that thinks first spends tokens before writing it, and a cap too small leaves nothing to read
-MAX_TOKENS = 1024
 
 
 @dataclass(frozen=True)
@@ -220,7 +218,7 @@ async def _classify_api(config: ModelConfig, prompt: str) -> ClassifyResult:
                     headers={"x-api-key": config.api_key, "anthropic-version": "2023-06-01"},
                     json={
                         "model": config.model,
-                        "max_tokens": MAX_TOKENS,
+                        "max_tokens": providers.output_limit(config),
                         "system": SYSTEM_PROMPT,
                         "messages": [{"role": "user", "content": prompt}],
                         "output_config": {"format": {"type": "json_schema", "schema": JSON_SCHEMA}},
@@ -235,21 +233,18 @@ async def _classify_api(config: ModelConfig, prompt: str) -> ClassifyResult:
                 label = parse_structured(json.loads(text)) if body.get("stop_reason") in (None, "end_turn") else None
                 model_actual = body.get("model")
             else:
+                answer_format, in_words = providers.response_format(config, "confirmation_classification", JSON_SCHEMA)
                 response = await client.post(
                     f"{llm.base_url(config)}/chat/completions",
                     headers={"Authorization": f"Bearer {config.api_key}"},
                     json={
                         "model": config.model,
-                        "max_tokens": MAX_TOKENS,
-                        "temperature": 0,
+                        **providers.chat_options(config, temperature=0),
                         "messages": [
-                            {"role": "system", "content": SYSTEM_PROMPT},
+                            {"role": "system", "content": SYSTEM_PROMPT + in_words},
                             {"role": "user", "content": prompt},
                         ],
-                        "response_format": {
-                            "type": "json_schema",
-                            "json_schema": {"name": "confirmation_classification", "strict": True, "schema": JSON_SCHEMA},
-                        },
+                        "response_format": answer_format,
                     },
                 )
                 response.raise_for_status()

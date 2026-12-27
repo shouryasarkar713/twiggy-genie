@@ -6,8 +6,11 @@ against the live API (currently False for every provider until live contract tes
 """
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from typing import Literal
+
+from ..config import settings
 
 TransportKind = Literal["anthropic", "openai_compatible", "claude_cli"]
 StructuredOutputMode = Literal["json_schema_strict", "json_object", "prompt_json", "cli_json_schema"]
@@ -121,3 +124,24 @@ def capability_for(provider: str) -> ProviderCapability | None:
     Never substitutes another provider.
     """
     return PROVIDER_CAPABILITIES.get((provider or "").strip().lower())
+
+
+def output_limit(config) -> int:
+    """Output tokens allowed for one structured answer. A model that thinks first spends them before it writes."""
+    return settings.nvidia_max_tokens if config.provider == "nvidia" else settings.structured_max_tokens
+
+
+def chat_options(config, max_tokens: int | None = None, temperature: float | None = None) -> dict:
+    """The limit in the words of this provider. OpenAI's reasoning models refuse `max_tokens` and any set temperature."""
+    limit = max_tokens or output_limit(config)
+    if config.provider == "openai":
+        return {"max_completion_tokens": limit}
+    return {"max_tokens": limit} | ({} if temperature is None else {"temperature": temperature})
+
+
+def response_format(config, name: str, schema: dict) -> tuple[dict, str]:
+    """(request field, text to add to the system prompt) for a JSON answer, in the mode this provider supports."""
+    capability = capability_for(config.provider)
+    if capability and capability.structured_mode == "json_schema_strict":
+        return {"type": "json_schema", "json_schema": {"name": name, "strict": True, "schema": schema}}, ""
+    return {"type": "json_object"}, f"\n\nReturn only one JSON object that follows this JSON Schema:\n{json.dumps(schema)}"
