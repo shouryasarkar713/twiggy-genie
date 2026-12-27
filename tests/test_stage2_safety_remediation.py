@@ -254,3 +254,39 @@ def test_p2_11_get_order_history_maps_to_read_only_tool_effect(make_user):
     assert ev.kind == "ORDER_HISTORY_REQUESTED"
     assert res.accepted
     assert [e.tool_name for e in res.effects if e.kind == "CALL_TOOL"] == ["get_order_history"]
+
+
+@pytest.mark.parametrize(
+    "label,frame,msg,state",
+    [
+        ("hi_neg_cancel", {"intent": "cancel_order", "confidence": 0.95}, "मेरा ऑर्डर कैंसल मत करो", fsm.ConversationState(phase="ORDER_COMPLETED", last_order_id="ord_9")),
+        ("hi_na_karein_cancel", {"intent": "cancel_order", "confidence": 0.95}, "कृपया मेरा ऑर्डर कैंसल न करें", fsm.ConversationState(phase="ORDER_COMPLETED", last_order_id="ord_9")),
+        ("hi_hyp_cancel", {"intent": "cancel_order", "confidence": 0.95}, "अगर मैं ऑर्डर कैंसल कर दूँ तो क्या होगा?", fsm.ConversationState(phase="ORDER_COMPLETED", last_order_id="ord_9")),
+        ("hi_quoted_cancel", {"intent": "cancel_order", "confidence": 0.95}, 'मेरे दोस्त ने कहा "ऑर्डर कैंसल कर दो"', fsm.ConversationState(phase="ORDER_COMPLETED", last_order_id="ord_9")),
+        ("hi_neg_lift", {"intent": "set_constraint", "budget": {"kind": "lift_limit"}, "confidence": 0.95}, "मेरी 300 की लिमिट मत हटाओ", replace(PENDING, active_max_total=300)),
+        ("hi_neg_clear", {"intent": "cart_edit", "cart_operations": [{"action": "clear"}], "confidence": 0.95}, "कार्ट खाली मत करो", PENDING),
+        ("hing_neg_cancel", {"intent": "cancel_order", "confidence": 0.95}, "mera order cancel mat karo", fsm.ConversationState(phase="ORDER_COMPLETED", last_order_id="ord_9")),
+        ("en_neg_postpone", {"intent": "postpone_order", "confidence": 0.95}, "don't wait, place it now", PENDING),
+        ("en_quoted_decline", {"intent": "decline_order", "confidence": 0.95}, 'my friend said "don\'t place it"', PENDING),
+        ("en_quoted_no_decline", {"intent": "decline_order", "confidence": 0.95}, 'my friend said "no"', PENDING),
+        ("en_did_not_say_no", {"intent": "decline_order", "confidence": 0.95}, "I did not say no", PENDING),
+        ("en_question_decline", {"intent": "decline_order", "confidence": 0.95}, "should I decline?", PENDING),
+    ],
+)
+def test_p0_1_devanagari_postpone_decline_and_quotes_fail_closed(make_user, label, frame, msg, state):
+    ev, _, res = _run(frame, msg, state=state)
+    assert ev.kind == "CLARIFICATION_NEEDED", f"{label}: got {ev.kind} ({ev.get('reason')})"
+    assert not [e for e in res.effects if e.kind == "CALL_TOOL"], label
+    assert res.state.active_max_total == state.active_max_total, label
+
+
+def test_p0_2_unrelated_or_uncertain_text_cannot_clear_unresolved_allergy(make_user):
+    st = fsm.ConversationState(phase="EDITING_CART", has_unresolved_allergy=True)
+    for msg in ("add naan, that's all", "I am not sure, maybe no allergy?", 'my friend said "no allergy"'):
+        ev, _, res = _run(
+            {"intent": "set_constraint", "dietary_statements": [{"kind": "clear_provisional", "value": "x"}], "confidence": 0.95},
+            msg,
+            state=st,
+        )
+        assert ev.kind != "CONSTRAINT_UPDATED", msg
+        assert res.state.has_unresolved_allergy is True, msg

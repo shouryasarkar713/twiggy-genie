@@ -685,8 +685,20 @@ def transition(
         if not state.pending_effect or state.pending_effect.effect_type not in ("change_cart", "apply_cart_changes"):
             return _reject(state, "INVALID_TRANSITION", "No pending cart edit to complete.")
         settled_eff = replace(state.pending_effect, status="completed", result_summary="cart_updated")
+        next_phase: ConversationPhase = (
+            ("EDITING_CART" if context.has_cart_items else "IDLE")
+            if phase == "ERROR_RECOVERY"
+            else phase
+        )
+        next_err = None if phase == "ERROR_RECOVERY" else state.last_error_code
         return _accept(
-            replace(state, in_flight_event_id=None, pending_effect=settled_eff),
+            replace(
+                state,
+                phase=next_phase,
+                last_error_code=next_err,
+                in_flight_event_id=None,
+                pending_effect=settled_eff,
+            ),
             event.event_id,
             (),
         )
@@ -820,7 +832,12 @@ _HYPOTHETICAL_START = re.compile(
 _HYPOTHETICAL_ANY = re.compile(r"\b(?:what if|what happens? if|suppose|imagine|maan lo)\b")
 _CLEAR_CART_WORDS = re.compile(r"\b(?:clear|empty|khali)\b")
 _CANCEL_WORDS = re.compile(r"\b(?:cancel|raddh?)\b")
-_CLEAR_ALLERGY_WORDS = re.compile(r"\b(?:no allergy|no allergies|allerg(?:y|ies) nahi|koi allergy nahi|that'?s all|that is all|nothing else)\b")
+_CLEAR_ALLERGY_WORDS = re.compile(r"\b(?:no allergy|no allergies|not allergic|allerg(?:y|ies) nahi|koi allergy nahi)\b")
+_UNCERTAINTY_WORDS = re.compile(r"\b(?:maybe|might|not sure|unsure|probably|perhaps|possibly|i think|shayad|pakka nahi|pata nahi)\b")
+_NEGATED_POSTPONE = re.compile(
+    r"\b(?:do not|don'?t|dont|not|mat|nahi)\s+(?:wait|hold|postpone|delay|ruk\w*)\b|"
+    r"\b(?:place|order|confirm)\s+(?:it\s+)?now\b"
+)
 _STATE_CHANGING_INTENTS = frozenset({
     "confirm_order",
     "decline_order",
@@ -966,11 +983,16 @@ def event_from_intent_frame(
     )
 
     clears_allergy = bool(
-        (parsed_own and nlu.clears_unread_allergy(parsed_own))
-        or (
-            any(s.kind == "clear_provisional" and not s.is_negated for s in frame.dietary_statements)
-            and bool(_CLEAR_ALLERGY_WORDS.search(norm_own))
-            and not has_unresolved_allergy
+        not quoted
+        and not is_question
+        and not _UNCERTAINTY_WORDS.search(norm_own)
+        and (
+            (parsed_own and nlu.clears_unread_allergy(parsed_own))
+            or (
+                any(s.kind == "clear_provisional" and not s.is_negated for s in frame.dietary_statements)
+                and bool(_CLEAR_ALLERGY_WORDS.search(norm_own))
+                and not has_unresolved_allergy
+            )
         )
     )
 
@@ -1136,18 +1158,21 @@ def event_from_intent_frame(
     if intent == "decline_order":
         if frame.is_negated:
             return make_event(event_id, "CLARIFICATION_NEEDED", reason="negated_decline_order"), flags
-        if quoted or _ACTION_NEGATION.search(norm_own):
-            if not nlu.is_no(raw_message):
-                return make_event(event_id, "CLARIFICATION_NEEDED", reason="negated_or_quoted_decline_order"), flags
-        if not nlu.is_no(raw_message) and not re.search(r"\b(?:decline|don'?t place|do not place|cancel preview|nahi chahiye)\b", norm_own):
+        if quoted or is_question:
+            return make_event(event_id, "CLARIFICATION_NEEDED", reason="negated_or_quoted_decline_order"), flags
+        own_is_no = bool(own.strip() and nlu.is_no(own))
+        if _ACTION_NEGATION.search(norm_own) and not own_is_no:
+            return make_event(event_id, "CLARIFICATION_NEEDED", reason="negated_or_quoted_decline_order"), flags
+        if not own_is_no and not re.search(r"\b(?:decline|don'?t place|do not place|cancel preview|nahi chahiye)\b", norm_own):
             return make_event(event_id, "CLARIFICATION_NEEDED", reason="uncorroborated_decline_order"), flags
         return make_event(event_id, "USER_DECLINED"), flags
     if intent == "postpone_order":
         if frame.is_negated:
             return make_event(event_id, "CLARIFICATION_NEEDED", reason="negated_postpone_order"), flags
-        if quoted:
+        if quoted or is_question or _NEGATED_POSTPONE.search(norm_own):
             return make_event(event_id, "CLARIFICATION_NEEDED", reason="negated_or_quoted_postpone_order"), flags
-        if not nlu.is_postponement(raw_message) and not re.search(r"\b(?:later|wait|hold on|abhi nahi|baad mein)\b", norm_own):
+        own_is_postpone = bool(own.strip() and nlu.is_postponement(own))
+        if not own_is_postpone and not re.search(r"\b(?:later|wait|hold on|abhi nahi|baad mein)\b", norm_own):
             return make_event(event_id, "CLARIFICATION_NEEDED", reason="uncorroborated_postpone_order"), flags
         return make_event(event_id, "USER_POSTPONED"), flags
     if intent == "preview_order":
@@ -1214,6 +1239,8 @@ def event_from_intent_frame(
             return make_event(event_id, "QUESTION_ASKED"), flags
         if is_pure_ingredient_q:
             return make_event(event_id, "QUESTION_ASKED"), flags
+        if any(s.kind == "clear_provisional" for s in frame.dietary_statements) and not clears_allergy:
+            return make_event(event_id, "CLARIFICATION_NEEDED", reason="uncorroborated_clear_allergy"), flags
         return make_event(event_id, "CONSTRAINT_UPDATED", **payload), flags
     if intent == "question":
         return make_event(event_id, "QUESTION_ASKED"), flags
