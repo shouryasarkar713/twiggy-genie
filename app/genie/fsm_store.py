@@ -61,6 +61,7 @@ def deserialize_state(raw: dict | None) -> ConversationState:
         processed_event_ids=tuple(str(x) for x in (raw.get("processed_event_ids") or ())[-32:]),
         has_unresolved_allergy=bool(raw.get("has_unresolved_allergy", False)),
         active_max_total=raw.get("active_max_total"),
+        standing_max_total=raw.get("standing_max_total"),
         in_flight_event_id=raw.get("in_flight_event_id"),
     )
 

@@ -6,6 +6,7 @@ existing commerce backend remain authoritative for validation, safety, confirmat
 """
 from __future__ import annotations
 
+import math
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -65,7 +66,11 @@ ReferenceKind = Literal[
 
 
 class _StrictModel(BaseModel):
-    model_config = ConfigDict(extra="forbid", frozen=True)
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+
+def _has_text(value: str | None) -> bool:
+    return isinstance(value, str) and bool(value.strip())
 
 
 class CartOperation(_StrictModel):
@@ -87,15 +92,31 @@ class CartOperation(_StrictModel):
 
     @model_validator(mode="after")
     def _check_action_semantics(self) -> "CartOperation":
-        if self.action == "add" and self.quantity == 0:
-            raise ValueError("add operation cannot have quantity 0")
-        if self.action == "add" and self.quantity is None and self.relative_delta is None and not self.quantity_missing:
-            # Missing quantity is allowed only when explicitly flagged or unambiguous later
-            object.__setattr__(self, "quantity_missing", True)
-        if self.action == "replace" and not (
-            self.replacement_item_name or self.replacement_dish_id or self.is_ambiguous
-        ):
-            raise ValueError("replace operation requires a replacement item or is_ambiguous=True")
+        has_target = _has_text(self.item_name) or _has_text(self.dish_id) or _has_text(self.reference)
+        has_replacement = _has_text(self.replacement_item_name) or _has_text(self.replacement_dish_id)
+
+        if self.action == "add":
+            if not has_target and not self.is_ambiguous:
+                raise ValueError("add operation requires a target (item_name, dish_id, or reference) or is_ambiguous=True")
+            if self.quantity == 0:
+                raise ValueError("add operation cannot have quantity 0")
+            if self.relative_delta == 0 and self.quantity is None:
+                raise ValueError("add operation cannot have relative_delta 0 without quantity")
+            if self.quantity is None and self.relative_delta is None and not self.quantity_missing:
+                object.__setattr__(self, "quantity_missing", True)
+        elif self.action == "set":
+            if not has_target and not self.is_ambiguous:
+                raise ValueError("set operation requires a target (item_name, dish_id, or reference) or is_ambiguous=True")
+            if self.quantity is None and not self.is_ambiguous:
+                raise ValueError("set operation requires total quantity or is_ambiguous=True")
+        elif self.action == "remove":
+            if not has_target and not self.is_ambiguous:
+                raise ValueError("remove operation requires a target (item_name, dish_id, or reference) or is_ambiguous=True")
+        elif self.action == "replace":
+            if not has_target and not self.is_ambiguous:
+                raise ValueError("replace operation requires an old target (item_name, dish_id, or reference) or is_ambiguous=True")
+            if not has_replacement and not self.is_ambiguous:
+                raise ValueError("replace operation requires a replacement item or is_ambiguous=True")
         return self
 
 
@@ -166,6 +187,15 @@ class IntentFrame(_StrictModel):
     confidence: float = Field(default=0.0, ge=0.0, le=1.0)
     raw_summary: str = Field(default="", max_length=300)
     extraction_errors: list[ExtractionError] = Field(default_factory=list, max_length=8)
+
+    @field_validator("confidence", mode="before")
+    @classmethod
+    def _check_confidence_strict(cls, value: object) -> object:
+        if isinstance(value, bool):
+            raise ValueError("confidence must be a number, not bool")
+        if isinstance(value, (int, float)) and not math.isfinite(value):
+            raise ValueError("confidence must be finite")
+        return value
 
     @field_validator("schema_version")
     @classmethod

@@ -14,7 +14,7 @@ from ..config import settings
 from ..errors import TwiggyError
 from ..limits import limit_attempts
 from ..services import ai_connections
-from . import cart_commands, cart_intent, confirm_classifier, conflicts, nlu, tools as mcp_tools
+from . import cart_commands, cart_intent, confirm_classifier, confirm_gate, conflicts, nlu, tools as mcp_tools
 from .model_config import ModelConfig, server_default
 from .llm import LLMError
 from .planner_llm import LLMPlanner
@@ -170,7 +170,7 @@ def _preview_reminder(pending: dict, reply: str) -> str:
 
 def _bare_yes_to_something_else(pending: dict, message: str) -> bool:
     """A question was asked after the preview, so a yes that does not name the order may be answering that."""
-    return bool(pending.get("asked_elsewhere")) and not nlu.names_the_order(message)
+    return confirm_gate.bare_yes_to_something_else(pending, message)
 
 
 def _cancels_and_says_why(message: str, parsed: nlu.Parsed) -> bool:

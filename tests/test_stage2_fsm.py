@@ -70,7 +70,7 @@ def test_happy_path_full_lifecycle():
     assert r.state.pending_confirmation_id == "cnf_1"
     r = transition(
         r.state,
-        make_event("e5", "USER_CONFIRMED_EXPLICIT"),
+        make_event("e5", "USER_CONFIRMED_EXPLICIT", confirmation_id="cnf_1"),
         _ctx(has_cart_items=True, cart_version=1, explicit_confirmation_verified=True),
     )
     assert r.accepted
@@ -93,7 +93,7 @@ def test_reconfirmation_flow():
     assert r.state.pending_reconfirmation_id == "rcf_777"
     r2 = transition(
         r.state,
-        make_event("e2", "USER_CONFIRMED_EXPLICIT"),
+        make_event("e2", "USER_CONFIRMED_EXPLICIT", confirmation_id="cnf_test123", reconfirmation_id="rcf_777"),
         _ctx(has_cart_items=True, cart_version=4, explicit_confirmation_verified=True),
     )
     assert r2.accepted
@@ -138,7 +138,7 @@ def test_duplicate_event_is_rejected():
 def test_confirmation_security_gates(ctx_kwargs, expected_code):
     s = _preview_state()
     params = {"has_cart_items": True, "cart_version": 4, **ctx_kwargs}
-    res = transition(s, make_event("ev_conf", "USER_CONFIRMED_EXPLICIT"), _ctx(**params))
+    res = transition(s, make_event("ev_conf", "USER_CONFIRMED_EXPLICIT", confirmation_id="cnf_test123"), _ctx(**params))
     assert not res.accepted
     assert res.rejection_code == expected_code
     assert not any(eff.tool_name == "place_order" for eff in res.effects)
@@ -148,7 +148,7 @@ def test_expired_confirmation_rejected_and_cleared():
     s = _preview_state(pending_expires_at=NOW - 1)
     res = transition(
         s,
-        make_event("ev_exp", "USER_CONFIRMED_EXPLICIT"),
+        make_event("ev_exp", "USER_CONFIRMED_EXPLICIT", confirmation_id="cnf_test123"),
         _ctx(has_cart_items=True, cart_version=4, explicit_confirmation_verified=True),
     )
     assert not res.accepted and res.rejection_code == "CONFIRMATION_EXPIRED"
@@ -222,7 +222,8 @@ def test_adapter_quoted_confirmation_never_verifies():
 def test_adapter_explicit_confirm_verified_only_when_nlu_agrees():
     frame = IntentFrame(intent="confirm_order", confidence=0.98)
     ev, flags = fsm.event_from_intent_frame(
-        frame, event_id="a3", raw_message="yes, place it", current_phase="PREVIEW_PENDING"
+        frame, event_id="a3", raw_message="yes, place it", current_phase="PREVIEW_PENDING",
+        pending_confirmation_id="cnf_test123",
     )
     assert flags["explicit_confirmation_verified"] is True
     res = transition(_preview_state(), ev, _ctx(has_cart_items=True, cart_version=4, **flags))

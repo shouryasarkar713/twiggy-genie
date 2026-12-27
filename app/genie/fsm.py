@@ -14,10 +14,13 @@ Guarantees:
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
+import re
 from typing import Any, Literal
 
-from . import nlu
+from . import confirm_gate, nlu
 from .intent_frame import IntentFrame
+
+MIN_STATE_CHANGING_CONFIDENCE = 0.6
 
 ConversationPhase = Literal[
     "IDLE",
@@ -49,6 +52,7 @@ EventKind = Literal[
     "CLARIFICATION_NEEDED",
     "ORDER_PLACED",
     "ORDER_TRACK_REQUESTED",
+    "ORDER_HISTORY_REQUESTED",
     "ORDER_CANCEL_REQUESTED",
     "ORDER_CANCELLED",
     "CONFIRMATION_INVALIDATED",
@@ -85,6 +89,7 @@ class ConversationState:
     processed_event_ids: tuple[str, ...] = ()
     has_unresolved_allergy: bool = False
     active_max_total: int | None = None
+    standing_max_total: int | None = None
     in_flight_event_id: str | None = None
 
 
@@ -119,6 +124,7 @@ class TransitionContext:
     confirmation_id_reused: bool = False
     contains_quoted_text: bool = False
     is_weak_acknowledgement: bool = False
+    asked_elsewhere: bool = False
     has_tighter_constraint: bool = False
     confirmation_ttl_seconds: int = 600
 
@@ -243,20 +249,38 @@ def transition(
         tighter = bool(event.get("tightens_constraints", False)) or context.has_tighter_constraint
         lift_limit = bool(event.get("lift_limit", False))
         changes_limit = bool(event.get("changes_limit", False))
+        is_standing = bool(event.get("is_standing_ceiling", False))
+        this_order_only = bool(event.get("this_order_only", False))
         new_max = event.get("max_total")
         unresolved = event.get("has_unresolved_allergy")
         next_max = state.active_max_total
+        next_standing = state.standing_max_total
         if lift_limit:
             next_max = None
+            next_standing = None
         elif isinstance(new_max, int) and not isinstance(new_max, bool) and new_max >= 0:
-            if next_max is None or changes_limit:
-                next_max = new_max
+            if this_order_only:
+                # Apply to the current order only; standing ceiling survives ORDER_PLACED.
+                if next_standing is not None and not changes_limit:
+                    next_max = min(next_standing, new_max)
+                else:
+                    next_max = new_max
+            elif is_standing:
+                if next_standing is None or changes_limit:
+                    next_standing = new_max
+                else:
+                    next_standing = min(next_standing, new_max)
+                next_max = next_standing if (next_max is None or changes_limit) else min(next_max, next_standing)
             else:
-                next_max = min(next_max, new_max)
+                if next_max is None or changes_limit:
+                    next_max = new_max
+                else:
+                    next_max = min(next_max, new_max)
         updated = replace(
             state,
             has_unresolved_allergy=state.has_unresolved_allergy if unresolved is None else bool(unresolved),
             active_max_total=next_max,
+            standing_max_total=next_standing,
         )
         effects: list[Effect] = []
         if phase in ("PREVIEW_PENDING", "AWAITING_RECONFIRMATION") and tighter:
@@ -318,6 +342,13 @@ def transition(
                 "Weak acknowledgement cannot confirm an order.",
                 (_reply_effect("confirmation_request", reason="weak_ack"),),
             )
+        if context.asked_elsewhere:
+            return _reject(
+                state,
+                "UNVERIFIED_CONFIRMATION",
+                "Bare confirmation after an unrelated question cannot place an order.",
+                (_reply_effect("confirmation_request", reason="bare_yes_to_something_else"),),
+            )
         if not context.explicit_confirmation_verified:
             return _reject(
                 state,
@@ -325,6 +356,23 @@ def transition(
                 "Model intent alone is not sufficient authorization to place an order.",
                 (_reply_effect("confirmation_request", reason="unverified"),),
             )
+        ev_conf_id = event.get("confirmation_id")
+        if not ev_conf_id or str(ev_conf_id) != state.pending_confirmation_id:
+            return _reject(
+                state,
+                "CONFIRMATION_ID_MISMATCH",
+                "Confirmation event must be bound to the exact pending confirmation_id shown to the user.",
+                (_reply_effect("confirmation_request", reason="confirmation_id_mismatch"),),
+            )
+        if phase == "AWAITING_RECONFIRMATION":
+            ev_reconf_id = event.get("reconfirmation_id")
+            if ev_reconf_id is not None and str(ev_reconf_id) != state.pending_reconfirmation_id:
+                return _reject(
+                    state,
+                    "CONFIRMATION_ID_MISMATCH",
+                    "Reconfirmation event does not match pending reconfirmation_id.",
+                    (_reply_effect("confirmation_request", reason="reconfirmation_id_mismatch"),),
+                )
         if context.confirmation_id_reused:
             invalidated = replace(_clear_pending(state), phase="IDLE")
             return TransitionResult(
@@ -399,7 +447,7 @@ def transition(
                 _clear_pending(state),
                 phase="ORDER_COMPLETED",
                 last_order_id=str(order_id),
-                active_max_total=None,
+                active_max_total=state.standing_max_total,
                 clarification_reason=None,
                 clarification_kind=None,
                 in_flight_event_id=None,
@@ -578,6 +626,13 @@ def transition(
             )
         return _accept(state, event.event_id, (_tool_effect("track_order", order_id=str(order_id)),))
 
+    if kind == "ORDER_HISTORY_REQUESTED":
+        limit = event.get("limit")
+        args_hist: dict[str, Any] = {}
+        if isinstance(limit, int) and not isinstance(limit, bool) and 1 <= limit <= 20:
+            args_hist["limit"] = limit
+        return _accept(state, event.event_id, (_tool_effect("get_order_history", **args_hist),))
+
     if kind == "ORDER_CANCEL_REQUESTED":
         # If a preview is waiting and no placed order id is specified, decline the preview instead.
         if phase in ("PREVIEW_PENDING", "AWAITING_RECONFIRMATION") and not event.get("order_id"):
@@ -612,6 +667,105 @@ def transition(
     return _reject(state, "UNSUPPORTED_EVENT", f"Unsupported event kind '{kind}'.")
 
 
+_ACTION_NEGATION = re.compile(
+    r"\b(?:do not|don't|dont|not|never|no way|nope|refuse|won't|wouldn't|can't|cannot|"
+    r"mat|nahi|nahin|nhi|na karein|na karo|bilkul nahi)\b"
+)
+_HYPOTHETICAL_START = re.compile(
+    r"^(?:what if|what happens? if|suppose|imagine|if i|if we|agar|maan lo|kya hoga)\b"
+)
+_HYPOTHETICAL_ANY = re.compile(r"\b(?:what if|what happens? if|suppose|imagine|maan lo)\b")
+_CLEAR_CART_WORDS = re.compile(r"\b(?:clear|empty|khali)\b")
+_CANCEL_WORDS = re.compile(r"\b(?:cancel|raddh?)\b")
+_CLEAR_ALLERGY_WORDS = re.compile(r"\b(?:no allergy|no allergies|allerg(?:y|ies) nahi|koi allergy nahi|that'?s all|that is all|nothing else)\b")
+_STATE_CHANGING_INTENTS = frozenset({
+    "confirm_order",
+    "decline_order",
+    "postpone_order",
+    "cart_edit",
+    "cancel_order",
+})
+
+
+def _safe_nlu_parse(text: str) -> nlu.Parsed | None:
+    """Parse with authoritative NLU utilities when menu tables are available."""
+    try:
+        return nlu.parse(text)
+    except Exception:
+        return None
+
+
+def _is_hypothetical_or_question(raw_message: str) -> bool:
+    if re.search(r"[?\uff1f\u061f]", raw_message):
+        return True
+    norm = nlu.normalise(raw_message)
+    return bool(_HYPOTHETICAL_START.search(norm) or _HYPOTHETICAL_ANY.search(norm))
+
+
+def _has_quote_or_report(raw_message: str) -> bool:
+    return bool(
+        nlu._QUOTED.search(raw_message.lower())
+        or nlu._QUOTATION.search(raw_message)
+        or nlu._REPORT_CUE.search(raw_message)
+        or nlu.only_others_ask(raw_message)
+    )
+
+
+def _amount_in_text(amount: int | None, text: str) -> bool:
+    if amount is None or isinstance(amount, bool):
+        return False
+    norm = nlu._digits(nlu.normalise(text))
+    return bool(re.search(rf"(?<!\d){amount}(?!\d)", norm))
+
+
+def _corroborates_cancel(raw_message: str, own: str) -> bool:
+    if _is_hypothetical_or_question(raw_message) and not re.match(r"^\s*can you cancel\b", raw_message, re.I):
+        return False
+    if _has_quote_or_report(raw_message) or not own.strip():
+        return False
+    norm_own = nlu.normalise(own)
+    if _ACTION_NEGATION.search(norm_own):
+        return False
+    if nlu.wants_cancel(own):
+        return True
+    return bool(_CANCEL_WORDS.search(norm_own) and re.search(r"\b(?:order|kar do|karo|kardo|kar dijiye)\b", norm_own))
+
+
+def _corroborates_cart_edit(raw_message: str, own: str, operations: list) -> bool:
+    if _has_quote_or_report(raw_message) or not own.strip():
+        return False
+    norm_own = nlu.normalise(own)
+    if _HYPOTHETICAL_START.search(norm_own) or _HYPOTHETICAL_ANY.search(norm_own):
+        return False
+    if re.search(r"[?\uff1f\u061f]", raw_message) and not nlu.asks_to_edit(raw_message):
+        return False
+    if nlu.forbids_adding(raw_message):
+        return False
+    if _ACTION_NEGATION.search(norm_own) and not re.search(r"\b(?:without|bina)\b", norm_own):
+        return False
+    if any(op.action == "clear" for op in operations):
+        if _ACTION_NEGATION.search(norm_own):
+            return False
+        if not _CLEAR_CART_WORDS.search(norm_own):
+            return False
+        return True
+    if _ACTION_NEGATION.search(norm_own):
+        return False
+    return bool(nlu.asks_to_edit(raw_message) or re.search(r"\b(?:add|remove|delete|swap|replace|change|set|make|daalo|daal do|hata\w*|nika+l\w*|badal)\b", norm_own))
+
+
+def _corroborates_lift_limit(raw_message: str, own: str) -> bool:
+    if _has_quote_or_report(raw_message) or _is_hypothetical_or_question(raw_message) or not own.strip():
+        return False
+    norm_own = nlu.normalise(own)
+    if _ACTION_NEGATION.search(norm_own):
+        return False
+    if nlu._LIFT_LIMIT.search(norm_own) and nlu._plain_statement(own, norm_own):
+        return True
+    parsed = _safe_nlu_parse(own)
+    return bool(parsed and parsed.lift_limit)
+
+
 def event_from_intent_frame(
     frame: IntentFrame,
     *,
@@ -619,89 +773,239 @@ def event_from_intent_frame(
     raw_message: str,
     current_phase: ConversationPhase,
     pending_items: list[tuple[str, int]] | None = None,
+    pending_confirmation_id: str | None = None,
+    asked_elsewhere: bool = False,
+    classifier_label: str | None = None,
 ) -> tuple[Event, dict[str, Any]]:
     """Explicit adapter from a validated IntentFrame (Stage 1) to an FSM Event + context flags.
 
     Security contract:
-    - Never marks `explicit_confirmation_verified=True` solely because `frame.intent == "confirm_order"`.
-    - Delegates confirmation eligibility to existing deterministic guards in `app.genie.nlu`.
-    - Always prioritizes new/tighter dietary, allergy, or budget statements over confirmation.
+    - Never trusts model labels (`intent`, `is_negated`, `contains_quoted_text`) alone for any
+      state-changing action; requires deterministic corroboration from `app.genie.nlu`.
+    - Always prioritizes new/tighter dietary, allergy, or budget restrictions BEFORE clarification
+      or confirmation branches.
+    - Delegates confirmation eligibility to the shared `app.genie.confirm_gate` helper and binds
+      confirmation events to `pending_confirmation_id`.
     """
+    own = nlu.own_words(raw_message)
+    norm_own = nlu.normalise(own) if own else ""
+    statements = nlu.statements_only(raw_message)
+    is_pure_ingredient_q = not statements.strip() and nlu.is_ingredient_question(raw_message)
+    parsed_own = _safe_nlu_parse(own) if own.strip() else None
+
     is_weak_ack = nlu.is_acknowledgement(raw_message)
-    is_question = "?" in raw_message or "\uff1f" in raw_message or "\u061f" in raw_message
-    quoted = frame.contains_quoted_text or bool(nlu._QUOTED.search(raw_message.lower()))
-    has_tighter_diet = any(
-        s.kind in ("allergy", "diet_restriction", "adverse_reaction") and not s.is_negated
-        for s in frame.dietary_statements
+    is_question = _is_hypothetical_or_question(raw_message)
+    quoted = bool(frame.contains_quoted_text or _has_quote_or_report(raw_message))
+
+    # --- Safety & dietary restrictions (NEVER dropped by needs_clarification) ---
+    model_tight_diet = []
+    if not is_pure_ingredient_q:
+        for s in frame.dietary_statements:
+            if s.kind in ("allergy", "diet_restriction", "adverse_reaction") and not s.is_negated:
+                # An ingredient question phrased about a dish must not become an allergy declaration.
+                if nlu.is_ingredient_question(raw_message) and not (
+                    parsed_own and (parsed_own.allergies or parsed_own.allergens or parsed_own.diet or parsed_own.adverse)
+                ):
+                    continue
+                model_tight_diet.append(s)
+
+    nlu_has_diet = bool(
+        parsed_own and (parsed_own.allergies or parsed_own.allergens or parsed_own.diet or parsed_own.adverse)
     )
-    has_unresolved_allergy = any(
-        s.kind in ("allergy", "adverse_reaction") and not s.is_negated and s.is_uncertain
-        for s in frame.dietary_statements
+    has_tighter_diet = bool(model_tight_diet) or nlu_has_diet
+
+    has_unresolved_allergy = bool(
+        (parsed_own and parsed_own.unresolved_allergy)
+        or (
+            not is_pure_ingredient_q
+            and any(s.kind in ("allergy", "adverse_reaction") and not s.is_negated and s.is_uncertain for s in model_tight_diet)
+        )
     )
-    has_tighter_budget = bool(
-        frame.budget
-        and frame.budget.kind in ("set_limit", "set_ceiling", "change_limit")
-        and not frame.budget.is_negated
-        and not (frame.budget.kind == "change_limit" and frame.is_negated)
+
+    clears_allergy = bool(
+        (parsed_own and nlu.clears_unread_allergy(parsed_own))
+        or (
+            any(s.kind == "clear_provisional" and not s.is_negated for s in frame.dietary_statements)
+            and bool(_CLEAR_ALLERGY_WORDS.search(norm_own))
+            and not has_unresolved_allergy
+        )
     )
+
+    # --- Budget constraints (deterministic corroboration + negation safety) ---
+    budget_payload: dict[str, Any] = {}
+    has_tighter_budget = False
+    budget_clarification: str | None = None
+
+    b = frame.budget
+    # First trust deterministic parser for limits in the user's own words (handles "don't go above 200" even if model sets is_negated=True!).
+    if parsed_own and parsed_own.max_total is not None:
+        nlu_amt = parsed_own.max_total
+        if b and b.kind == "change_limit":
+            # Raising a limit requires explicit, non-negated, non-quoted corroboration.
+            if (
+                not quoted
+                and not is_question
+                and not frame.is_negated
+                and not b.is_negated
+                and not parsed_own.negated_limit
+                and parsed_own.changes_limit
+                and b.amount == nlu_amt
+            ):
+                budget_payload = {
+                    "max_total": nlu_amt,
+                    "budget_kind": "change_limit",
+                    "changes_limit": True,
+                    "is_standing_ceiling": bool(b.is_standing or parsed_own.ceiling),
+                }
+                has_tighter_budget = True
+            else:
+                budget_clarification = "uncorroborated_or_negated_change_limit"
+        else:
+            is_one_off = bool(parsed_own.this_order_only or (b and b.kind == "this_order_only"))
+            is_standing = bool((parsed_own.ceiling or (b and (b.is_standing or b.kind == "set_ceiling"))) and not is_one_off)
+            budget_payload = {
+                "max_total": nlu_amt,
+                "budget_kind": "this_order_only" if is_one_off else ("set_ceiling" if is_standing else "set_limit"),
+            }
+            if is_one_off:
+                budget_payload["this_order_only"] = True
+            if is_standing:
+                budget_payload["is_standing_ceiling"] = True
+            has_tighter_budget = True
+    elif b and b.kind in ("set_limit", "set_ceiling", "this_order_only", "change_limit"):
+        amt = b.amount
+        amt_present = _amount_in_text(amt, own)
+        if b.kind == "change_limit":
+            # Never raise or change a limit from a negated, quoted, hypothetical, or hallucinated amount.
+            if (
+                not amt_present
+                or quoted
+                or is_question
+                or frame.is_negated
+                or b.is_negated
+                or _ACTION_NEGATION.search(norm_own)
+                or not nlu._RAISE.search(norm_own)
+            ):
+                budget_clarification = "uncorroborated_or_negated_change_limit"
+            else:
+                budget_payload = {
+                    "max_total": amt,
+                    "budget_kind": "change_limit",
+                    "changes_limit": True,
+                    "is_standing_ceiling": bool(b.is_standing),
+                }
+                has_tighter_budget = True
+        elif b.kind in ("set_limit", "set_ceiling", "this_order_only"):
+            if amt_present and not quoted and not is_question:
+                # Never treat a refusal like "no way am I spending 5000" as a limit.
+                refused = _ACTION_NEGATION.search(norm_own) and not re.search(
+                    r"\b(?:under|below|within|at most|max|maximum|not over|not above|no more than|don'?t go above|don'?t exceed|se kam|ke andar|upar nahi|zyada nahi)\b",
+                    norm_own,
+                )
+                if refused:
+                    budget_clarification = "refused_amount_not_limit"
+                else:
+                    is_one_off = b.kind == "this_order_only"
+                    is_standing = bool((b.is_standing or b.kind == "set_ceiling") and not is_one_off)
+                    budget_payload = {"max_total": amt, "budget_kind": b.kind}
+                    if is_one_off:
+                        budget_payload["this_order_only"] = True
+                    if is_standing:
+                        budget_payload["is_standing_ceiling"] = True
+                    has_tighter_budget = True
+            elif not amt_present:
+                budget_clarification = "budget_amount_not_in_user_words"
+
     has_tighter_constraint = has_tighter_diet or has_tighter_budget
 
-    explicit_verified = False
-    if frame.intent == "confirm_order" and current_phase in ("PREVIEW_PENDING", "AWAITING_RECONFIRMATION"):
-        explicit_verified = (
-            not is_weak_ack
-            and not is_question
-            and not quoted
-            and not has_tighter_constraint
-            and not frame.is_negated
-            and not frame.needs_clarification
-            and nlu.confirms_order(raw_message, pending_items or [])
-        )
+    # --- Shared confirmation eligibility gate (P0-3) ---
+    confirm_check = confirm_gate.verify_confirmation_eligibility(
+        raw_message,
+        pending_items,
+        expected_confirmation_id=pending_confirmation_id,
+        provided_confirmation_id=pending_confirmation_id,
+        asked_elsewhere=asked_elsewhere,
+        quoted_override=quoted,
+        classifier_label=classifier_label,
+        has_tighter_constraint=has_tighter_constraint,
+        is_negated=frame.is_negated,
+        needs_clarification=frame.needs_clarification or bool(frame.extraction_errors),
+    )
+    explicit_verified = (
+        frame.intent == "confirm_order"
+        and current_phase in ("PREVIEW_PENDING", "AWAITING_RECONFIRMATION")
+        and frame.confidence >= MIN_STATE_CHANGING_CONFIDENCE
+        and bool(pending_confirmation_id)
+        and confirm_check.eligible
+    )
 
     flags: dict[str, Any] = {
         "explicit_confirmation_verified": explicit_verified,
         "is_weak_acknowledgement": is_weak_ack,
         "contains_quoted_text": quoted,
+        "asked_elsewhere": confirm_check.asked_elsewhere_blocked,
         "has_tighter_constraint": has_tighter_constraint,
     }
 
-    # Priority 1: extraction errors or unresolved ambiguity -> clarification
+    # Priority 1: tighter safety/diet/budget constraint MUST run before needs_clarification or confirmation!
+    if has_tighter_constraint:
+        payload: dict[str, Any] = {"tightens_constraints": True}
+        diet_items = [tuple(sorted(s.model_dump(exclude_none=True).items())) for s in model_tight_diet]
+        if parsed_own:
+            for a in parsed_own.allergens:
+                diet_items.append((("kind", "allergy"), ("value", a)))
+            if parsed_own.diet:
+                diet_items.append((("kind", "diet_restriction"), ("value", parsed_own.diet)))
+        if diet_items:
+            payload["dietary_statements"] = tuple(dict.fromkeys(diet_items))
+        if has_unresolved_allergy:
+            payload["has_unresolved_allergy"] = True
+        payload.update(budget_payload)
+        return make_event(event_id, "CONSTRAINT_UPDATED", **payload), flags
+
+    # Priority 2: explicit clearing of provisional / unresolved allergy
+    if clears_allergy:
+        return make_event(event_id, "CONSTRAINT_UPDATED", tightens_constraints=False, has_unresolved_allergy=False), flags
+
+    # Priority 3: extraction errors, unresolved ambiguity, or budget clarification
+    if budget_clarification and frame.intent != "confirm_order":
+        if budget_clarification == "uncorroborated_or_negated_change_limit" and (frame.is_negated or (b and b.is_negated)):
+            budget_clarification = "negated_change_limit"
+        return make_event(event_id, "CLARIFICATION_NEEDED", reason=budget_clarification), flags
     if frame.extraction_errors or frame.needs_clarification or frame.intent == "clarification":
         reason = frame.clarification_reason or (
             frame.extraction_errors[0].code if frame.extraction_errors else "ambiguous"
         )
         return make_event(event_id, "CLARIFICATION_NEEDED", reason=reason), flags
 
-    # Priority 2: tighter safety/budget constraint must NEVER disappear during a pending preview
-    if has_tighter_constraint:
-        payload: dict[str, Any] = {"tightens_constraints": True}
-        if has_tighter_diet:
-            payload["dietary_statements"] = tuple(
-                tuple(sorted(s.model_dump(exclude_none=True).items()))
-                for s in frame.dietary_statements
-                if s.kind in ("allergy", "diet_restriction", "adverse_reaction") and not s.is_negated
-            )
-        if has_unresolved_allergy:
-            payload["has_unresolved_allergy"] = True
-        if has_tighter_budget and frame.budget is not None and frame.budget.amount is not None:
-            payload["max_total"] = frame.budget.amount
-            payload["budget_kind"] = frame.budget.kind
-            if frame.budget.kind == "change_limit":
-                payload["changes_limit"] = True
-            if frame.budget.is_standing or frame.budget.kind == "set_ceiling":
-                payload["is_standing_ceiling"] = True
-        return make_event(event_id, "CONSTRAINT_UPDATED", **payload), flags
-
     intent = frame.intent
+    # Priority 4: low confidence must never silently authorize a state-changing intent
+    if intent in _STATE_CHANGING_INTENTS and frame.confidence < MIN_STATE_CHANGING_CONFIDENCE:
+        return make_event(event_id, "CLARIFICATION_NEEDED", reason="low_confidence"), flags
+    if intent == "set_constraint" and b and b.kind in ("lift_limit", "change_limit") and frame.confidence < MIN_STATE_CHANGING_CONFIDENCE:
+        return make_event(event_id, "CLARIFICATION_NEEDED", reason="low_confidence"), flags
+
     if intent == "confirm_order":
-        return make_event(event_id, "USER_CONFIRMED_EXPLICIT"), flags
+        ev_args: dict[str, Any] = {}
+        if pending_confirmation_id:
+            ev_args["confirmation_id"] = pending_confirmation_id
+        return make_event(event_id, "USER_CONFIRMED_EXPLICIT", **ev_args), flags
     if intent == "decline_order":
         if frame.is_negated:
             return make_event(event_id, "CLARIFICATION_NEEDED", reason="negated_decline_order"), flags
+        if quoted or _ACTION_NEGATION.search(norm_own):
+            if not nlu.is_no(raw_message):
+                return make_event(event_id, "CLARIFICATION_NEEDED", reason="negated_or_quoted_decline_order"), flags
+        if not nlu.is_no(raw_message) and not re.search(r"\b(?:decline|don'?t place|do not place|cancel preview|nahi chahiye)\b", norm_own):
+            return make_event(event_id, "CLARIFICATION_NEEDED", reason="uncorroborated_decline_order"), flags
         return make_event(event_id, "USER_DECLINED"), flags
     if intent == "postpone_order":
         if frame.is_negated:
             return make_event(event_id, "CLARIFICATION_NEEDED", reason="negated_postpone_order"), flags
+        if quoted:
+            return make_event(event_id, "CLARIFICATION_NEEDED", reason="negated_or_quoted_postpone_order"), flags
+        if not nlu.is_postponement(raw_message) and not re.search(r"\b(?:later|wait|hold on|abhi nahi|baad mein)\b", norm_own):
+            return make_event(event_id, "CLARIFICATION_NEEDED", reason="uncorroborated_postpone_order"), flags
         return make_event(event_id, "USER_POSTPONED"), flags
     if intent == "preview_order":
         kind: EventKind = (
@@ -723,11 +1027,17 @@ def event_from_intent_frame(
         return make_event(event_id, "MENU_REQUESTED", restaurant_id=frame.restaurant_id or ""), flags
     if intent == "get_suggestions":
         return make_event(event_id, "SUGGESTIONS_REQUESTED"), flags
+    if intent == "get_order_history":
+        return make_event(event_id, "ORDER_HISTORY_REQUESTED"), flags
     if intent == "cart_edit":
         if frame.is_negated:
             return make_event(event_id, "CLARIFICATION_NEEDED", reason="negated_cart_edit"), flags
         if not frame.cart_operations:
             return make_event(event_id, "CLARIFICATION_NEEDED", reason="empty_cart_operations"), flags
+        if any(op.quantity_missing for op in frame.cart_operations):
+            return make_event(event_id, "CLARIFICATION_NEEDED", reason="missing_quantity"), flags
+        if not _corroborates_cart_edit(raw_message, own, frame.cart_operations):
+            return make_event(event_id, "CLARIFICATION_NEEDED", reason="uncorroborated_or_quoted_cart_edit"), flags
         ops = tuple(tuple(sorted(op.model_dump(exclude_none=True).items())) for op in frame.cart_operations)
         return make_event(event_id, "CART_EDIT_REQUESTED", operations=ops), flags
     if intent == "track_order":
@@ -735,6 +1045,8 @@ def event_from_intent_frame(
     if intent == "cancel_order":
         if frame.is_negated:
             return make_event(event_id, "CLARIFICATION_NEEDED", reason="negated_cancel_order"), flags
+        if not _corroborates_cancel(raw_message, own):
+            return make_event(event_id, "CLARIFICATION_NEEDED", reason="negated_quoted_or_uncorroborated_cancel"), flags
         return make_event(
             event_id,
             "ORDER_CANCEL_REQUESTED",
@@ -743,14 +1055,21 @@ def event_from_intent_frame(
         ), flags
     if intent == "set_constraint":
         payload = {"tightens_constraints": False}
-        if frame.budget and frame.budget.kind == "change_limit" and (frame.budget.is_negated or frame.is_negated):
-            return make_event(event_id, "CLARIFICATION_NEEDED", reason="negated_change_limit"), flags
-        if frame.budget and frame.budget.kind == "lift_limit":
-            if frame.budget.is_negated or frame.is_negated:
+        if b and b.kind == "change_limit":
+            if b.is_negated or frame.is_negated:
+                return make_event(event_id, "CLARIFICATION_NEEDED", reason="negated_change_limit"), flags
+            return make_event(event_id, "CLARIFICATION_NEEDED", reason="uncorroborated_or_negated_change_limit"), flags
+        if b and b.kind == "lift_limit":
+            if b.is_negated or frame.is_negated:
                 return make_event(event_id, "CLARIFICATION_NEEDED", reason="negated_lift_limit"), flags
+            if not _corroborates_lift_limit(raw_message, own):
+                return make_event(event_id, "CLARIFICATION_NEEDED", reason="negated_quoted_or_uncorroborated_lift_limit"), flags
             payload["lift_limit"] = True
-        elif frame.budget and frame.budget.kind == "refuse_amount":
+            return make_event(event_id, "CONSTRAINT_UPDATED", **payload), flags
+        if b and b.kind == "refuse_amount":
             # A refused amount is never stored as a budget limit (Stage 0 C4).
+            return make_event(event_id, "QUESTION_ASKED"), flags
+        if is_pure_ingredient_q:
             return make_event(event_id, "QUESTION_ASKED"), flags
         return make_event(event_id, "CONSTRAINT_UPDATED", **payload), flags
     if intent == "question":
