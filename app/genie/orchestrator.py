@@ -156,15 +156,59 @@ async def _dishes(tools, state: dict, machine: fsm.ConversationState, cart: dict
     return pool + [{"dish_id": d["dish_id"], "name": d["name"]} for d in state.get("seen", []) if d["dish_id"] not in have]
 
 
-async def _as_operations(tools, state: dict, machine: fsm.ConversationState, cart: dict, event: fsm.Event) -> tuple[fsm.Event, str | None]:
+async def _look_for(tools, names: list[str], message: str) -> tuple[list[dict], str | None]:
+    """Dishes to put into an empty cart, by name: those of the one restaurant that has them all, or a question."""
+    places: dict[str, list[dict]] = {}
+    for name in dict.fromkeys(names):
+        found = await tools.call("search_restaurants", dish_query=name, limit=20)
+        for r in found.get("restaurants") or []:
+            places.setdefault(r["name"], []).append((name, r["matching_dishes"]))
+    whole = {place: [d for _, dishes in hits for d in dishes] for place, hits in places.items() if len(hits) == len(set(names))}
+    said = nlu.normalise(message)
+    named = [place for place in whole if nlu.normalise(place) in said]
+    if len(named) == 1 or len(whole) == 1:
+        place = named[0] if len(named) == 1 else next(iter(whole))
+        return [{"dish_id": d["id"], "name": d["name"]} for d in whole[place]], None
+    if not whole:
+        return [], None
+    rows = "\n".join(f"• {place}: " + ", ".join(f"{d['name']} (₹{d['price']})" for d in dishes[:3]) for place, dishes in list(whole.items())[:5])
+    return [], f"More than one restaurant has that:\n{rows}\nWhich one? Please repeat the request with the restaurant's name."
+
+
+async def _as_operations(tools, state: dict, machine: fsm.ConversationState, cart: dict, event: fsm.Event,
+                         message: str) -> tuple[fsm.Event, str | None]:
     """The requested edit as one apply_cart_changes call, or why it cannot be made. Settled before anything is claimed."""
-    done = cart_adapter.translate_cart_operations(event.get("operations"), cart_view=cart,
-                                                  menu_dishes=await _dishes(tools, state, machine, cart))
+    operations = event.get("operations")
+    translate = lambda dishes: cart_adapter.translate_cart_operations(operations, cart_view=cart, menu_dishes=dishes)  # noqa: E731
+    done = translate(await _dishes(tools, state, machine, cart))
+    wanted = [dict(op) for op in operations]
+    if done.error_code in ("ITEM_NOT_FOUND", "AMBIGUOUS_ITEM") and not cart["items"] and all(op["action"] == "add" and op.get("item_name") for op in wanted):
+        dishes, question = await _look_for(tools, [op["item_name"] for op in wanted], message)
+        if question:
+            kind = "CONFIRMATION_INVALIDATED" if machine.phase in _SHOWING else "CLARIFICATION_NEEDED"
+            return fsm.make_event(event.event_id, kind, reason="which_restaurant"), question
+        if dishes:
+            done = translate(dishes)
     if done.ok:
         return fsm.make_event(event.event_id, "CART_EDIT_REQUESTED", operations=done.arguments["operations"],
                               expected_version=done.arguments["expected_version"]), None
     kind = "CONFIRMATION_INVALIDATED" if machine.phase in _SHOWING else "CLARIFICATION_NEEDED"
     return fsm.make_event(event.event_id, kind, reason=done.error_code), done.error_message
+
+
+async def _search(tools, args: dict, parsed: nlu.Parsed) -> dict:
+    """The model's words name a dish or a place; the menu says which. Taste comes from the user's own words."""
+    taste = {"min_spice_level": parsed.min_spice, "max_spice_level": parsed.max_spice}
+    args |= {k: v for k, v in taste.items() if v is not None}
+    words = args.pop("query", "")
+    result = {}
+    for how in (({"dish_query": words}, {"query": words}) if words else ({},)):
+        result = await tools.call("search_restaurants", **args, **how)
+        if not result.get("ok") or result["restaurants"]:
+            return result
+    if words and any(v for v in taste.values()):  # "something spicy" is a taste, not a name
+        result = await tools.call("search_restaurants", **args)
+    return result
 
 
 def _absorb(state: dict, message: str) -> None:
@@ -210,7 +254,9 @@ def _reply_for(effect: fsm.Effect, state: dict, machine: fsm.ConversationState, 
     return {
         "order_declined": "Okay, I will not place it. Your cart is still there.",
         "order_postponed": "Okay, I will not order yet. Your order preview is still waiting.",
-        "confirmation_invalidated": f"The earlier order preview is withdrawn and nothing is ordered.\n{unchanged}",
+        "confirmation_invalidated": "The earlier order preview is withdrawn and nothing is ordered." + (
+            " I have not made the change you asked for. Please ask for it by itself, with the dish and the number."
+            if reason == "change_requested" else "") + f"\n{unchanged}",
         "confirmation_expired": "That order preview has expired, so nothing is ordered. Ask me to show the order again.",
         "cart_changed": "Your cart changed after that preview, so nothing is ordered. Ask me to show the order again.",
         "confirmation_reused": "That confirmation was already used. Please check your orders; I did not place another.",
@@ -267,7 +313,7 @@ async def handle(tools, user: dict, conversation_id: str, event_id: str, message
         asked_elsewhere=bool(state.get("asked_elsewhere")))
     problem = None
     if event.kind == "CART_EDIT_REQUESTED" and not machine.has_unresolved_allergy:
-        event, problem = await _as_operations(tools, state, machine, cart, event)
+        event, problem = await _as_operations(tools, state, machine, cart, event, message)
     context = fsm.TransitionContext(now=time.time(), has_cart_items=bool(cart["items"]), cart_version=cart["version"], **flags)
     moved = fsm.transition(machine, event, context)
     now = moved.state
@@ -295,6 +341,8 @@ async def handle(tools, user: dict, conversation_id: str, event_id: str, message
             args |= {"dry_run": False} | ({"max_total": tools.limit("max_total")} if tools.limit("max_total") is not None else {})
         if effect.tool_name == "place_order":
             args["_confirmed_by_user"] = True
+        if effect.tool_name == "search_restaurants":
+            return await _search(tools, {k: v for k, v in args.items() if v}, nlu.parse(message))
         return await tools.call(effect.tool_name, **args)
 
     summary = await fsm_store.execute_effects(moved.effects, carry_out)

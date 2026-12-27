@@ -94,6 +94,34 @@ def test_removing_one_of_four_leaves_three(chat, two):
     assert _effects(chat.id) == [("apply_cart_changes", "completed")]
 
 
+def test_a_change_beside_a_yes_that_was_not_made_is_owned_up_to(chat, two):
+    _fill(chat, two[0], 3)
+    chat.say("show my order", intent="preview_order")
+    turn = chat.say("Yes, but make it two", intent="confirm_order")
+    assert "have not made the change" in turn.reply and "3 × " in turn.reply and _held(chat.user) == {two[0]["id"]: 3}
+
+
+def test_a_dish_is_found_by_name_before_any_restaurant_is_chosen(chat, two):
+    """Found by a live run: with an empty cart every "add X" ended in "could not find X"."""
+    found = chat.say("Find Chole Bhature", intent="search_restaurants", search_query="Chole Bhature")
+    assert "Chole Bhature" in found.reply and _held(chat.user) == {}
+    add = _edit({"action": "add", "item_name": "Chole Bhature", "quantity": 4})
+    asked = chat.say("Add four Chole Bhature", **add)
+    assert "Which one?" in asked.reply and "Chaat House 49" in asked.reply and _held(chat.user) == {}
+    done = chat.say("Add four Chole Bhature from Chaat House 49", **add)
+    assert _held(chat.user) == {two[0]["id"]: 4}, done.reply
+
+
+def test_a_dish_nobody_sells_is_said_to_be_missing(chat):
+    turn = chat.say("Add two moon cheese", **_edit({"action": "add", "item_name": "moon cheese", "quantity": 2}))
+    assert "could not find" in turn.reply and _held(chat.user) == {}
+
+
+def test_a_search_for_a_taste_is_not_a_search_for_a_name(chat):
+    turn = chat.say("Find something spicy", intent="search_restaurants", search_query="something spicy")
+    assert "₹" in turn.reply
+
+
 def test_several_changes_are_one_write(chat, two):
     a, b = two
     _fill(chat, a, 2)

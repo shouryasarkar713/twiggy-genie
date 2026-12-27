@@ -77,7 +77,7 @@ def _resolve_dish(
         did = str(dish_id).strip()
         row = by_id.get(did)
         if row is None:
-            return None, _fail("UNKNOWN_DISH_ID", f"{label} dish_id '{did}' was not found in authoritative menu/cart data.")
+            return None, _fail("UNKNOWN_DISH_ID", f"I do not know a dish with the id '{did}'.")
         if item_name and str(item_name).strip():
             actual_name = str(row.get("name") or "")
             needle = _norm_text(item_name)
@@ -104,7 +104,7 @@ def _resolve_dish(
             return str(word_matches[0].get("dish_id") or word_matches[0].get("id")), None
         if len(word_matches) > 1:
             return None, _fail("AMBIGUOUS_ITEM", f"Multiple dishes match '{item_name}'; please clarify which one.")
-    return None, _fail("ITEM_NOT_FOUND", f"Could not find '{item_name}' in authoritative menu/cart data.")
+    return None, _fail("ITEM_NOT_FOUND", f"I could not find '{item_name}' in your cart or on this restaurant's menu.")
 
 
 def translate_cart_operations(
