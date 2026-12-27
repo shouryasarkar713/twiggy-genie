@@ -7,7 +7,7 @@ Twiggy Genie, 28 December 2026.
 | Repository | https://github.com/shouryasarkar713/twiggy-genie |
 | Submission branch | https://github.com/shouryasarkar713/twiggy-genie/tree/submission/2026-12-27 |
 | `main` and the submission branch | the same commit; `main` was only ever fast-forwarded |
-| Validated commit | `(see the next commit)`. The commit that contains this line comes right after it and changes this file only, because a commit cannot name itself: `git rev-parse HEAD` |
+| Validated commit | `e02dc88244f106953daf635ec363c2493d5abed0`. The commit that contains this line comes after it and changes documents only, because a commit cannot name itself: `git rev-parse HEAD` |
 | Live demo | https://twiggy-genie-c39d.onrender.com, Render free plan |
 | Deployed commit | `53544721ce40d03e3c77408ad50c764ce1b73631`, confirmed through Render's API on 2026-12-28 |
 
@@ -18,12 +18,12 @@ The deployed commit is older than the published one. Nothing under `app/`, `web/
 | Check | Where | Result |
 |---|---|---|
 | Whole Python suite | this tree, Windows, in parallel parts | 3,565 passed, none failed |
-| Whole Python suite, in order | GitHub Actions, Linux, validated commit | see the next commit |
-| Browser tests | Edge here; Chromium in GitHub Actions | 15 of 15; see the next commit |
-| Docker: build from clean, REST, MCP, safety, Inspector, restart with data kept, not root | GitHub Actions | see the next commit |
+| Whole Python suite, in order | GitHub Actions, Linux, validated commit | 3,565 passed, none failed, in 22 min 33 s: [run 52155813447](https://github.com/shouryasarkar713/twiggy-genie/actions/runs/52155813447) |
+| Browser tests | Edge here; Chromium in GitHub Actions | 15 of 15 in both |
+| Docker: build from clean, REST, MCP, safety, Inspector, restart with data kept, not root | GitHub Actions | passed |
 | Offline planner: intents, rephrasings, held-out, scenarios, regressions | here and GitHub Actions | 40/40, 15/15, 10/10, 14/14, 9/9 |
 | Tool schemas, bearer tokens, migrations, flags off by default | part of the suite | passed |
-| Relative links, and files and tests named in the documents | script, 43 documents | none broken |
+| Relative links, and files and tests named in the documents | script, 45 documents | none broken |
 | Secrets | see below | none found |
 
 **With a language model** (Claude Haiku 5.5, commit `ffa456f`): 190 of 193 conversations, all 40 supplied intents, no violation, 88 orders and none wrong. The 32 hardest, three more times: 31, 30 and 28, with **one wrong order in 45**. The NVIDIA model of the demo was evaluated on earlier code only: 38 of 40 intents, 10 of 22 fresh conversations. The model runs were not repeated for this clean-up, which changes no application code. All of it, with every failure: [docs/EVALUATION.md](docs/EVALUATION.md).

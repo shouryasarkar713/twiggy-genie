@@ -7,7 +7,7 @@ Set in the environment or in `.env`. Everything is optional on your own computer
 | `PORT`, `HOST` | 8000, 127.0.0.1 | where `python -m app` listens |
 | `DATABASE_PATH` | `var/twiggy.db` | SQLite file |
 | `JWT_SECRET` | generated next to the database | at least 32 characters; production does not start without it |
-| `TWIGGY_SECRETS_KEY` | generated locally | encrypts API keys that users add; must be set in production |
+| `TWIGGY_SECRETS_KEY` | generated locally | encrypts API keys that users add; without it a production server starts, but stores no keys |
 | `GENIE_PLANNER`, `NVIDIA_API_KEY`, `LLM_*` | `llm` | `rules` is the offline planner without a model; `LLM_EFFORT`, `LLM_TEMPERATURE`, `LLM_EXTRA_BODY`, `LLM_BASE_URL` optional; `NVIDIA_MAX_TOKENS` (default 16384) is the output budget per NVIDIA call, reasoning included. With `nvidia`, `LLM_BASE_URL` is used only if it is NIM's own address; set `NVIDIA_BASE_URL` for a self-hosted NIM, which then receives the key |
 | `STT_PROVIDER`, `STT_BASE_URL`, `STT_API_KEY`, `STT_MODEL` | `auto` | server transcription; see [VOICE.md](VOICE.md) |
 | `WEATHER_ENABLED` | 1 | Open-Meteo suggestions |
