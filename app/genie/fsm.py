@@ -648,7 +648,7 @@ def transition(
         pending_eff = PendingEffect(
             effect_id=f"eff_{event.event_id}",
             event_id=event.event_id,
-            effect_type="change_cart",
+            effect_type="apply_cart_changes",
             arguments=tuple(sorted(cart_args.items())),
             expected_cart_version=expected_cv,
             status="pending",
@@ -664,7 +664,7 @@ def transition(
         effects_list: list[Effect] = []
         if had_preview:
             effects_list.append(Effect(kind="INVALIDATE_PREVIEW", reason="cart_edit_requested"))
-        effects_list.append(_tool_effect("change_cart", **cart_args))
+        effects_list.append(_tool_effect("apply_cart_changes", **cart_args))
         return _accept(next_state, event.event_id, tuple(effects_list))
 
     if kind == "PREVIEW_REQUESTED":
