@@ -133,3 +133,27 @@ def test_unexpected_tool_arguments_rejected_and_secrets_not_leaked(make_user):
     })
     assert "secret-jwt" not in str(clean)
     assert "nvapi-secret" not in str(clean)
+
+
+def test_p2_9_mcp_rejects_extra_arguments_and_sets_additional_properties_false(make_user):
+    client = make_user("veg", [], 500)
+    item = dish(veg_type="veg", price=lambda p: p < 200)
+
+    async def list_schemas(session):
+        return (await session.list_tools()).tools
+
+    tools = mcp(client, list_schemas)
+    assert tools
+    for tool in tools:
+        assert tool.inputSchema.get("additionalProperties") is False, f"{tool.name} missing additionalProperties=false"
+
+    # Extra arguments (user_id, price, bogus) must be rejected over real MCP
+    async def call_with_extras(session):
+        return await session.call_tool(
+            "add_to_cart",
+            {"dish_id": item["id"], "user_id": "u_someone_else", "price": 1, "bogus": True},
+        )
+
+    result = mcp(client, call_with_extras)
+    assert result.isError is True
+    assert client.get("/api/cart")["items"] == []

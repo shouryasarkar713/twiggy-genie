@@ -9,7 +9,6 @@ Runs strictly read-only beside the authoritative legacy turn path:
 from __future__ import annotations
 
 import asyncio
-import hashlib
 import json
 import logging
 import time
@@ -20,7 +19,7 @@ import httpx
 
 from .. import db
 from ..config import settings
-from . import nlu, structured
+from . import nlu, structured, telemetry
 from .intent_frame import INTENT_FRAME_SCHEMA_VERSION, IntentFrame
 from .model_config import ModelConfig
 
@@ -61,7 +60,7 @@ class ShadowExtraction:
 
 
 def _hash_user(user_id: str) -> str:
-    return "uh_" + hashlib.sha256(user_id.encode("utf-8")).hexdigest()[:16]
+    return telemetry.hash_user_id(user_id)
 
 
 def _render_user_prompt(

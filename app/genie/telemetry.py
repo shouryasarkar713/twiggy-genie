@@ -4,13 +4,16 @@ Design guarantees:
 - Uses only Python stdlib + existing `app.db` SQLite connection helpers.
 - Disabled by default (`GENIE_TELEMETRY_ENABLED=0`).
 - Telemetry failure NEVER alters or blocks a cart mutation or order placement.
-- Never stores API keys, bearer tokens, passwords, authorization headers, raw secrets,
-  full raw prompts, or model completions by default.
-- Stores a privacy-preserving SHA-256 hash prefix (`uh_...`) instead of raw user IDs/PII.
+- Uses an allow-list for persisted trace fields and IDs, plus recursive secret/PII redaction.
+  NOTE: Regex/key-list redaction reduces leakage risk but CANNOT guarantee removal of all PII.
+- Uses keyed HMAC-SHA256 (`uh_...`) for `user_ref` pseudonymization (NOT anonymization).
+  The secret (`TELEMETRY_HMAC_SECRET` or `.telemetry_secret`) is kept outside the SQLite DB.
+  Rotating that secret intentionally breaks historical `user_ref` correlation across rotations.
 """
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 import logging
 import re
@@ -24,27 +27,79 @@ from ..config import settings
 
 log = logging.getLogger("twiggy.genie.telemetry")
 
+_SAFE_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+_SAFE_EVAL_ID_RE = re.compile(r"^[A-Za-z0-9_.:-]{1,64}$")
+
 _SENSITIVE_KEYS = frozenset({
     "api_key", "apikey", "x-api-key", "authorization", "proxy-authorization", "auth",
     "bearer", "password", "passwd", "secret", "secrets", "client_secret", "token",
-    "access_token", "refresh_token", "id_token", "cookie", "set-cookie", "credential",
-    "credentials", "prompt", "raw_prompt", "completion", "raw_completion", "messages",
-    "raw_message", "email", "address", "delivery_address", "phone", "mobile", "lat", "lng",
+    "access_token", "refresh_token", "id_token", "session_token", "confirmation_id",
+    "reconfirmation_id", "cookie", "set-cookie", "credential", "credentials",
+    "prompt", "raw_prompt", "completion", "raw_completion", "messages", "raw_message",
+    "email", "address", "delivery_address", "phone", "mobile", "lat", "lng",
 })
+_SENSITIVE_KEY_SUFFIXES = (
+    "_api_key", "_apikey", "_secret", "_token", "_password", "_passwd",
+    "_confirmation_id", "_authorization", "_credential", "_credentials",
+)
+
 _SECRET_VALUE_RE = re.compile(
-    r"(?:Bearer\s+[A-Za-z0-9._\-+/=]+|"
+    r"(?:"
+    r"Bearer\s+[A-Za-z0-9._\-+/=]+|"
+    r"Basic\s+[A-Za-z0-9+/=]{6,}|"
     r"(?<![A-Za-z0-9])(?:sk[-_][A-Za-z0-9._\-]{8,}|"
     r"nvapi[-_][A-Za-z0-9._\-]{8,}|"
     r"AIza[A-Za-z0-9._\-]{8,}|"
     r"gsk_[A-Za-z0-9._\-]{8,}|"
     r"xai[-_][A-Za-z0-9._\-]{8,}|"
-    r"eyJ[A-Za-z0-9._\-]{10,}))"
+    r"gh[pousr]_[A-Za-z0-9_]{10,}|"
+    r"github_pat_[A-Za-z0-9_]{10,}|"
+    r"eyJ[A-Za-z0-9._\-]{10,}|"
+    r"(?:cnf|rcf)_[A-Za-z0-9_\-]{8,})|"
+    r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}"
+    r")"
+)
+_URL_USERINFO_RE = re.compile(r"([a-zA-Z][a-zA-Z0-9+.\-]*://)([^/\s:@]+):([^/\s@]+)@")
+_URL_QUERY_SECRET_RE = re.compile(
+    r"([?&](?:api_key|apikey|token|access_token|refresh_token|id_token|secret|password|passwd|auth|key)=)[^&\s#]+",
+    re.IGNORECASE,
+)
+_INLINE_KV_SECRET_RE = re.compile(
+    r"\b(password|passwd|secret|api_key|apikey|token|session_token)\s*=\s*[^\s,;\"']+",
+    re.IGNORECASE,
 )
 
 
+def _is_sensitive_key(key: Any) -> bool:
+    low = str(key).strip().lower()
+    return low in _SENSITIVE_KEYS or low.endswith(_SENSITIVE_KEY_SUFFIXES)
+
+
+def _redact_string(text: str) -> str:
+    cleaned = _URL_USERINFO_RE.sub(r"\1[REDACTED]:[REDACTED]@", text)
+    cleaned = _URL_QUERY_SECRET_RE.sub(r"\1[REDACTED]", cleaned)
+    cleaned = _INLINE_KV_SECRET_RE.sub(r"\1=[REDACTED]", cleaned)
+    cleaned = _SECRET_VALUE_RE.sub("[REDACTED]", cleaned)
+    return cleaned
+
+
+def _sanitize_id(value: str | None, *, allow_eval_chars: bool = False) -> str | None:
+    if value is None:
+        return None
+    raw = str(value).strip()
+    if not raw:
+        return None
+    pattern = _SAFE_EVAL_ID_RE if allow_eval_chars else _SAFE_ID_RE
+    if not pattern.fullmatch(raw) or _SECRET_VALUE_RE.search(raw):
+        return "[REDACTED_ID]"
+    return raw
+
+
 def hash_user_id(user_id: str) -> str:
-    """Privacy-preserving deterministic reference for telemetry correlation."""
-    return "uh_" + hashlib.sha256(str(user_id).encode("utf-8")).hexdigest()[:16]
+    """Keyed HMAC-SHA256 pseudonymization for trace correlation (NOT anonymization)."""
+    secret = settings.telemetry_hmac_secret.encode("utf-8")
+    digest = hmac.new(secret, str(user_id).encode("utf-8"), hashlib.sha256).hexdigest()[:16]
+    return "uh_" + digest
 
 
 def new_trace_id() -> str:
@@ -56,20 +111,24 @@ def new_turn_id() -> str:
 
 
 def redact_value(value: Any) -> Any:
-    """Recursively redact sensitive keys and credential-like strings."""
+    """Recursively redact sensitive keys, credential-like strings, URLs, and exception objects."""
+    if isinstance(value, BaseException):
+        return f"{type(value).__name__}: {_redact_string(str(value))}"
     if isinstance(value, str):
-        return _SECRET_VALUE_RE.sub("[REDACTED]", value)
+        return _redact_string(value)
     if isinstance(value, dict):
         return redact_dict(value)
     if isinstance(value, list):
         return [redact_value(item) for item in value]
+    if isinstance(value, tuple):
+        return tuple(redact_value(item) for item in value)
     return value
 
 
 def redact_dict(data: dict[str, Any]) -> dict[str, Any]:
     out: dict[str, Any] = {}
     for key, value in data.items():
-        if str(key).strip().lower() in _SENSITIVE_KEYS:
+        if _is_sensitive_key(key):
             out[key] = "[REDACTED]"
         else:
             out[key] = redact_value(value)
@@ -77,7 +136,7 @@ def redact_dict(data: dict[str, Any]) -> dict[str, Any]:
 
 
 def summarize_tool_ledger(ledger: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], str]:
-    """Strip raw arguments and summarize tool execution status safely."""
+    """Allow-list only `{name, ok, code}` from tool ledger entries; strip all arguments."""
     invoked: list[dict[str, Any]] = []
     ok_count = 0
     err_count = 0
@@ -90,9 +149,9 @@ def summarize_tool_ledger(ledger: list[dict[str, Any]]) -> tuple[list[dict[str, 
         else:
             err_count += 1
         invoked.append({
-            "name": str(entry.get("name") or "unknown")[:64],
+            "name": str(redact_value(entry.get("name") or "unknown"))[:64],
             "ok": ok,
-            "code": str(entry["code"])[:64] if entry.get("code") else None,
+            "code": str(redact_value(entry["code"]))[:64] if entry.get("code") else None,
         })
     if not invoked:
         return invoked, "none"
@@ -150,10 +209,12 @@ def build_trace(
     safe_error = str(redact_value(error_category))[:64] if error_category else None
     safe_provider = str(redact_value(provider))[:40] if provider else None
     safe_model = str(redact_value(model))[:80] if model else None
+    safe_convo = _sanitize_id(conversation_id) or "[REDACTED_ID]"
+    safe_eval = _sanitize_id(eval_case_id, allow_eval_chars=True)
     return TraceRecord(
-        trace_id=trace_id or new_trace_id(),
-        turn_id=turn_id or new_turn_id(),
-        conversation_id=str(conversation_id)[:64],
+        trace_id=_sanitize_id(trace_id) or new_trace_id(),
+        turn_id=_sanitize_id(turn_id) or new_turn_id(),
+        conversation_id=safe_convo,
         user_ref=hash_user_id(user_id),
         created_at=time.time(),
         intent_schema_version=intent_schema_version[:16] if intent_schema_version else None,
@@ -166,9 +227,9 @@ def build_trace(
         provider=safe_provider,
         model=safe_model,
         planner=planner[:24] if planner else None,
-        latency_ms=int(latency_ms) if isinstance(latency_ms, (int, float)) and latency_ms >= 0 else None,
+        latency_ms=int(latency_ms) if isinstance(latency_ms, (int, float)) and not isinstance(latency_ms, bool) and latency_ms >= 0 else None,
         error_category=safe_error,
-        eval_case_id=eval_case_id[:64] if eval_case_id else None,
+        eval_case_id=safe_eval,
         awaiting_confirmation=bool(awaiting_confirmation),
     )
 
@@ -178,7 +239,13 @@ def record_trace(record: TraceRecord, *, force: bool = False) -> bool:
     if not force and not settings.telemetry_enabled:
         return False
     try:
-        sanitized_tools = [redact_dict(t) for t in record.tools_invoked]
+        sanitized_tools = [
+            {"name": str(redact_value(t.get("name", "unknown")))[:64], "ok": bool(t.get("ok")), "code": str(redact_value(t["code"]))[:64] if t.get("code") else None}
+            for t in record.tools_invoked
+            if isinstance(t, dict)
+        ]
+        safe_convo = _sanitize_id(record.conversation_id) or "[REDACTED_ID]"
+        safe_eval = _sanitize_id(record.eval_case_id, allow_eval_chars=True)
         with db.write() as conn:
             conn.execute(
                 """INSERT INTO turn_traces (
@@ -190,7 +257,7 @@ def record_trace(record: TraceRecord, *, force: bool = False) -> bool:
                 (
                     record.trace_id,
                     record.turn_id,
-                    record.conversation_id,
+                    safe_convo,
                     record.user_ref,
                     record.created_at,
                     record.intent_schema_version,
@@ -205,7 +272,7 @@ def record_trace(record: TraceRecord, *, force: bool = False) -> bool:
                     record.planner,
                     record.latency_ms,
                     redact_value(record.error_category),
-                    record.eval_case_id,
+                    safe_eval,
                     1 if record.awaiting_confirmation else 0,
                 ),
             )
@@ -246,9 +313,35 @@ def query_traces(
 
 
 def prune_traces(*, retention_days: int | None = None, now: float | None = None) -> int:
-    """Delete traces older than `retention_days` (default: `settings.telemetry_retention_days`)."""
+    """Delete turn traces older than `retention_days` (default: `settings.telemetry_retention_days`)."""
     days = settings.telemetry_retention_days if retention_days is None else max(0, int(retention_days))
     cutoff = (time.time() if now is None else now) - (days * 86400.0)
     with db.write() as conn:
         cur = conn.execute("DELETE FROM turn_traces WHERE created_at < ?", (cutoff,))
         return cur.rowcount
+
+
+def prune_shadow_logs(*, retention_days: int | None = None, now: float | None = None) -> int:
+    """Delete shadow intent logs older than `retention_days` (default: `settings.telemetry_retention_days`)."""
+    days = settings.telemetry_retention_days if retention_days is None else max(0, int(retention_days))
+    cutoff = (time.time() if now is None else now) - (days * 86400.0)
+    with db.write() as conn:
+        cur = conn.execute("DELETE FROM intent_shadow_logs WHERE created_at < ?", (cutoff,))
+        return cur.rowcount
+
+
+def prune_all(*, retention_days: int | None = None, now: float | None = None) -> dict[str, int]:
+    """Bounded retention cleanup for both `turn_traces` and `intent_shadow_logs` (P2-7).
+
+    Never raises; telemetry maintenance must not affect commerce or chat turns.
+    """
+    deleted = {"turn_traces": 0, "intent_shadow_logs": 0}
+    try:
+        deleted["turn_traces"] = prune_traces(retention_days=retention_days, now=now)
+    except Exception as exc:
+        log.warning("turn_traces retention cleanup failed safely (%s)", type(exc).__name__)
+    try:
+        deleted["intent_shadow_logs"] = prune_shadow_logs(retention_days=retention_days, now=now)
+    except Exception as exc:
+        log.warning("intent_shadow_logs retention cleanup failed safely (%s)", type(exc).__name__)
+    return deleted

@@ -197,7 +197,17 @@ def build_mcp() -> FastMCP:
         return await asyncio.to_thread(reply, schemas.SuggestionResult, ctx, lambda user: suggestions.suggest(  # waits on the weather
             user, restrictions(user, require_diet, exclude_allergens), max_total=max_total, limit=limit))
 
+    _enforce_strict_tool_schemas(mcp)
     return mcp
+
+
+def _enforce_strict_tool_schemas(mcp: FastMCP) -> None:
+    """Reject unexpected extra arguments on every registered MCP tool (P2-9)."""
+    for tool in mcp._tool_manager.list_tools():
+        arg_model = tool.fn_metadata.arg_model
+        arg_model.model_config["extra"] = "forbid"
+        arg_model.model_rebuild(force=True)
+        tool.parameters["additionalProperties"] = False
 
 
 class MCPEndpoint:

@@ -112,6 +112,27 @@ class Settings:
     replies_enabled = property(lambda self: env("GENIE_REPLIES_ENABLED", "0") == "1")
     telemetry_enabled = property(lambda self: env("GENIE_TELEMETRY_ENABLED", "0") == "1")
     telemetry_retention_days = property(lambda self: int(env("GENIE_TELEMETRY_RETENTION_DAYS", "30")))
+
+    @property
+    def telemetry_hmac_secret(self) -> str:
+        """Server-held secret for keyed HMAC pseudonymization of `user_ref` (P2-6).
+
+        Stored outside the SQLite database file. Rotating this key intentionally breaks
+        historical trace correlation across old and new `user_ref` values.
+        """
+        value = env("TELEMETRY_HMAC_SECRET")
+        if value:
+            return value
+        path = self.db_path.parent / ".telemetry_secret"
+        if not path.exists():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            try:
+                with open(path, "x", encoding="ascii") as handle:
+                    handle.write(secrets.token_urlsafe(48))
+                path.chmod(0o600)
+            except FileExistsError:
+                pass
+        return path.read_text(encoding="ascii").strip()
     # the Claude Code CLI under your own subscription login: opt-in, and never on a hosted server
     local_claude = property(lambda self: env("TWIGGY_LOCAL_CLAUDE") == "1")
     hosted = property(lambda self: bool(env("RENDER")) or env("TWIGGY_ENV").lower() == "production")

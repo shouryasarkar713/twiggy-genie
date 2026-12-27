@@ -346,3 +346,96 @@ def test_p2_10_distinguishes_dry_run_staged_applied_failed_and_unknown_cart():
         "apply_cart_changes", {"ok": False, "error": {"code": "TIMEOUT", "message": "lost reply"}}
     )
     assert r_unk.kind == "unknown_outcome" and r_unk.action_succeeded is None
+
+
+# --- Remediation tests: P2-5 redaction/allow-list, P2-6 HMAC, P2-7 retention -
+
+def test_p2_5_redaction_covers_all_probe_t1_and_t2_cases(server, monkeypatch):
+    cases = {
+        "tuple": {"values": ("Bearer abcdef0123456789",)},
+        "key llm_api_key": {"llm_api_key": "plainvalue123"},
+        "key NVIDIA_API_KEY": {"NVIDIA_API_KEY": "plainvalue123"},
+        "key session_token": {"session_token": "plainvalue123"},
+        "key confirmation_id": {"confirmation_id": "cnf_Q2hhbmdlTWUtNHh4eHh4"},
+        "url query": {"url": "https://h/x?api_key=plainvalue123&token=abcdef123456"},
+        "url userinfo": {"url": "postgres://admin:hunter2pass@db/x"},
+        "basic auth": {"msg": "Authorization: Basic dXNlcjpodW50ZXIy"},
+        "password in text": {"msg": "login failed password=hunter2pass"},
+        "github token": {"msg": "ghp_0123456789abcdefghij0123456789"},
+        "email in text": {"msg": "user someone@example.com at 12 MG Road"},
+        "exception object": {"error": ValueError("Bearer abcdef0123456789")},
+    }
+    secrets_list = (
+        "abcdef0123456789", "plainvalue123", "cnf_Q2hh",
+        "hunter2pass", "dXNlcjpodW50ZXIy", "ghp_0123", "someone@example.com",
+    )
+    for label, data in cases.items():
+        out = str(telemetry.redact_dict(data))
+        for secret in secrets_list:
+            assert secret not in out, f"leaked {secret} in case {label}: {out}"
+
+    # T2: unsafe conversation_id / eval_case_id are allow-listed to [REDACTED_ID]
+    rec = telemetry.build_trace(
+        conversation_id="someone@example.com",
+        user_id="u_1",
+        eval_case_id="Bearer abcdef0123456789",
+    )
+    assert rec.conversation_id == "[REDACTED_ID]"
+    assert rec.eval_case_id == "[REDACTED_ID]"
+
+
+def test_p2_6_user_ref_uses_keyed_hmac_not_unkeyed_sha256(monkeypatch):
+    import hashlib
+    from app.genie import shadow
+
+    uid = "u_hmac_test_123"
+    plain_sha = "uh_" + hashlib.sha256(uid.encode()).hexdigest()[:16]
+    monkeypatch.setenv("TELEMETRY_HMAC_SECRET", "server-secret-key-A")
+    ref_a1 = telemetry.hash_user_id(uid)
+    ref_a2 = shadow._hash_user(uid)
+    assert ref_a1.startswith("uh_")
+    assert ref_a1 != plain_sha
+    assert ref_a1 == ref_a2  # shadow and telemetry share the same keyed HMAC
+
+    monkeypatch.setenv("TELEMETRY_HMAC_SECRET", "server-secret-key-B-rotated")
+    ref_b = telemetry.hash_user_id(uid)
+    assert ref_b != ref_a1  # key rotation breaks cross-rotation correlation
+
+
+def test_p2_7_prune_all_deletes_old_traces_and_shadow_logs(server, monkeypatch):
+    monkeypatch.setenv("GENIE_TELEMETRY_ENABLED", "1")
+    now = time.time()
+    old_ts = now - 45 * 86400
+    fresh_ts = now - 1 * 86400
+
+    # Insert old and fresh turn traces
+    for tid, ts in (("trc_p7_old", old_ts), ("trc_p7_new", fresh_ts)):
+        telemetry.record_trace(
+            telemetry.TraceRecord(
+                trace_id=tid,
+                turn_id=f"trn_{uuid.uuid4().hex[:8]}",
+                conversation_id="c_p7",
+                user_ref="uh_p7",
+                created_at=ts,
+            )
+        )
+    # Insert old and fresh shadow logs
+    with db.write() as conn:
+        for sid, ts in (("shd_p7_old", old_ts), ("shd_p7_new", fresh_ts)):
+            conn.execute(
+                """INSERT INTO intent_shadow_logs (
+                    id, conversation_id, user_ref, schema_version, intent_category,
+                    language, confidence, needs_clarification, has_error, error_code,
+                    provider, model, structured_mode, repair_attempted, latency_ms,
+                    legacy_planner, comparison, created_at
+                ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (sid, "c_p7", "uh_p7", "1.0.0", "view_cart", "en", 0.9, 0, 0, None, "openai", "m", "json_schema_strict", 0, 10, "rules", "{}", ts),
+            )
+
+    deleted = telemetry.prune_all(retention_days=30, now=now)
+    assert deleted["turn_traces"] >= 1
+    assert deleted["intent_shadow_logs"] >= 1
+
+    with db.read() as conn:
+        shadow_ids = {r[0] for r in conn.execute("SELECT id FROM intent_shadow_logs WHERE conversation_id='c_p7'")}
+    assert "shd_p7_new" in shadow_ids and "shd_p7_old" not in shadow_ids
