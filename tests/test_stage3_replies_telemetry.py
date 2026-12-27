@@ -1,0 +1,253 @@
+"""Stage 3 tests: deterministic reply helpers and dependency-free SQLite telemetry."""
+from __future__ import annotations
+
+import json
+import time
+import uuid
+
+import pytest
+
+from app import db
+from app.config import settings
+from app.genie import replies, telemetry
+
+
+# --- Feature flags ----------------------------------------------------------
+
+def test_stage3_flags_disabled_by_default(monkeypatch):
+    monkeypatch.delenv("GENIE_REPLIES_ENABLED", raising=False)
+    monkeypatch.delenv("GENIE_TELEMETRY_ENABLED", raising=False)
+    assert settings.replies_enabled is False
+    assert settings.telemetry_enabled is False
+
+
+# --- Deterministic replies grounded in authoritative results ----------------
+
+SAMPLE_CART = {
+    "version": 3,
+    "restaurant": {"id": "R1", "name": "Dosa Plaza"},
+    "items": [{"dish_id": "D1", "name": "Masala Dosa", "quantity": 2, "unit_price": 120, "line_total": 240}],
+    "subtotal": 240,
+    "delivery_fee": 30,
+    "platform_fee": 5,
+    "gst": 14,
+    "total": 289,
+    "eta_minutes": 32,
+    "warnings": [],
+}
+
+SAMPLE_PREVIEW = {
+    "confirmation_id": "cnf_abc",
+    "expires_in_seconds": 600,
+    "cart": SAMPLE_CART,
+    "delivery_address": "MG Road, Bengaluru",
+    "needs_reconfirmation": True,
+    "reconfirmation_reasons": ["the total ₹289 is above your default budget of ₹200"],
+}
+
+SAMPLE_ORDER = {
+    "id": "ord_1234",
+    "status": "PLACED",
+    "restaurant_name": "Dosa Plaza",
+    "total": 289,
+    "eta_minutes": 32,
+    "minutes_remaining": 30,
+}
+
+
+def test_reply_helpers_success_paths():
+    assert replies.action_success("Done.", details="Saved.").action_succeeded is True
+    assert "Options: A, B." in replies.clarification_request("Which dish?", options=["A", "B"]).text
+    missing = replies.missing_or_ambiguous_item("Tacos", alternatives=[{"name": "Dosa", "price": 120}])
+    assert missing.action_succeeded is False and "Dosa (₹120)" in missing.text
+    amb = replies.missing_or_ambiguous_item("Dosa", reason="ambiguous")
+    assert "more than one match" in amb.text
+
+    cart_r = replies.cart_summary({"ok": True, "cart": SAMPLE_CART})
+    assert cart_r.action_succeeded is True and "2 × Masala Dosa = ₹240" in cart_r.text and "₹289" in cart_r.text
+
+    empty_r = replies.cart_summary({"ok": True, "cart": {"items": []}})
+    assert empty_r.text == "Your cart is empty."
+
+    chg_r = replies.cart_change_result({"ok": True, "cart": SAMPLE_CART}, change_description="Updated dosa.")
+    assert chg_r.action_succeeded is True and "Updated dosa." in chg_r.text
+
+    prev_r = replies.preview_summary({"ok": True, "preview": SAMPLE_PREVIEW})
+    assert prev_r.action_succeeded is True and "Order preview from Dosa Plaza:" in prev_r.text
+    assert "confirm twice" in prev_r.text and "₹289" in prev_r.text
+
+    conf_r = replies.confirmation_request({"total": 289})
+    assert "₹289" in conf_r.text and conf_r.kind == "confirmation_request"
+    reconf_r = replies.confirmation_request({"total": 2500, "reconfirmation_id": "rcf_1"})
+    assert reconf_r.kind == "reconfirmation_request" and "second clear confirmation" in reconf_r.text
+    assert replies.confirmation_request(None).kind == "no_pending_preview"
+
+    placed_r = replies.order_placed({"ok": True, "order": SAMPLE_ORDER})
+    assert placed_r.action_succeeded is True and "ord_1234" in placed_r.text and "₹289" in placed_r.text
+
+    track_r = replies.order_tracking({"ok": True, "order": SAMPLE_ORDER})
+    assert track_r.action_succeeded is True and "PLACED" in track_r.text and "30 minutes remaining" in track_r.text
+
+    canc_r = replies.order_cancelled({"ok": True, "order": {**SAMPLE_ORDER, "status": "CANCELLED"}})
+    assert canc_r.action_succeeded is True and "cancelled" in canc_r.text.lower()
+
+
+def test_reply_helpers_never_fake_success_on_failure():
+    err = {"ok": False, "error": {"code": "UNSAFE_DISH", "message": "contains peanut", "details": {"alternatives": [{"name": "Idli", "price": 80}]}}}
+    assert replies.cart_summary(err).action_succeeded is False
+    assert replies.cart_change_result(err).kind == "restriction_refusal"
+    assert "Idli (₹80)" in replies.cart_change_result(err).text
+    assert replies.preview_summary(err).action_succeeded is False
+    assert replies.order_placed(err).action_succeeded is False
+    assert "did not place" in replies.order_placed(err).text.lower()
+    assert replies.order_cancelled(err).action_succeeded is False
+    assert replies.order_tracking(err).action_succeeded is False
+
+    # Incomplete backend payload must not invent success or figures
+    assert replies.order_placed({"ok": True, "order": {}}).grounded is False
+    assert replies.order_cancelled({"ok": True, "order": {**SAMPLE_ORDER, "status": "PLACED"}}).action_succeeded is False
+    assert replies.preview_summary({"ok": True, "preview": {}}).grounded is False
+    assert replies.order_tracking({"ok": True, "order": {}}).grounded is False
+
+
+def test_reconfirmation_and_duplicate_order_replies():
+    reconf = replies.order_placed({
+        "ok": False,
+        "error": {
+            "code": "RECONFIRMATION_REQUIRED",
+            "message": "confirm again",
+            "details": {"total": 2500, "reasons": ["the total ₹2500 is above ₹2000"]},
+        },
+    })
+    assert reconf.kind == "reconfirmation_required" and reconf.action_succeeded is False and "₹2500" in reconf.text
+
+    dup = replies.order_placed({
+        "ok": False,
+        "error": {"code": "CONFIRMATION_ALREADY_USED", "message": "used", "details": {"order_id": "ord_old"}},
+    })
+    assert dup.kind == "duplicate_order_prevented" and "ord_old" in dup.text and dup.action_succeeded is False
+
+
+def test_budget_provider_and_recoverable_failure_redaction():
+    budget_r = replies.budget_refusal({"code": "OVER_BUDGET", "details": {"total": 450, "limit": 300}})
+    assert "₹450" in budget_r.text and "₹300" in budget_r.text and budget_r.action_succeeded is False
+    prov_r = replies.provider_error("bad auth Bearer super-secret-token-1234567890")
+    assert "super-secret-token" not in prov_r.text and "[REDACTED]" in prov_r.text
+    rec_r = replies.recoverable_failure("boom sk-secretkey1234567890")
+    assert "sk-secretkey" not in rec_r.text and rec_r.action_succeeded is False
+
+
+def test_from_tool_result_dispatcher():
+    assert replies.from_tool_result("place_order", {"ok": True, "order": SAMPLE_ORDER}).kind == "order_placed"
+    assert replies.from_tool_result("preview_order", {"ok": True, "preview": SAMPLE_PREVIEW}).kind == "preview_summary"
+    assert replies.from_tool_result("view_cart", {"ok": True, "cart": SAMPLE_CART}).kind == "cart_summary"
+    assert replies.from_tool_result("cancel_order", {"ok": False, "error": {"code": "NOT_CANCELLABLE", "message": "too late"}}).action_succeeded is False
+
+
+# --- SQLite telemetry -------------------------------------------------------
+
+def test_telemetry_disabled_by_default_does_not_write(server, monkeypatch):
+    monkeypatch.delenv("GENIE_TELEMETRY_ENABLED", raising=False)
+    rec = telemetry.build_trace(conversation_id="conv_off", user_id="u_raw_123")
+    assert telemetry.record_trace(rec) is False
+    assert telemetry.query_traces(conversation_id="conv_off") == []
+
+
+def test_telemetry_writes_correlated_redacted_trace(server, monkeypatch):
+    monkeypatch.setenv("GENIE_TELEMETRY_ENABLED", "1")
+    convo = f"conv_{uuid.uuid4().hex[:8]}"
+    trace_id = telemetry.new_trace_id()
+    eval_id = f"eval_{uuid.uuid4().hex[:6]}"
+    ledger = [
+        {"name": "search_restaurants", "args": {"api_key": "sk-secret-abc"}, "ok": True, "code": None},
+        {"name": "add_to_cart", "args": {"dish_id": "D1"}, "ok": False, "code": "UNSAFE_DISH"},
+    ]
+    rec = telemetry.build_trace(
+        conversation_id=convo,
+        user_id="u_sensitive_user_id",
+        trace_id=trace_id,
+        intent_schema_version="1.0.0",
+        intent_category="cart_edit",
+        fsm_phase_before="IDLE",
+        fsm_phase_after="EDITING_CART",
+        event_kind="CART_EDIT_REQUESTED",
+        ledger=ledger,
+        provider="nvidia",
+        model="vendor/model-x",
+        planner="llm",
+        latency_ms=342,
+        error_category="UNSAFE_DISH",
+        eval_case_id=eval_id,
+        awaiting_confirmation=False,
+    )
+    assert telemetry.record_trace(rec) is True
+    rows = telemetry.query_traces(conversation_id=convo)
+    assert len(rows) == 1
+    row = rows[0]
+    assert row["trace_id"] == trace_id
+    assert row["eval_case_id"] == eval_id
+    assert row["tool_status"] == "partial_error"
+    assert row["latency_ms"] == 342
+    assert row["user_ref"].startswith("uh_") and "u_sensitive_user_id" not in row["user_ref"]
+    assert row["tools_invoked"] == [
+        {"name": "search_restaurants", "ok": True, "code": None},
+        {"name": "add_to_cart", "ok": False, "code": "UNSAFE_DISH"},
+    ]
+    assert "sk-secret-abc" not in json.dumps(row)
+    assert telemetry.query_traces(eval_case_id=eval_id)[0]["trace_id"] == trace_id
+
+
+def test_telemetry_handles_missing_optional_metadata(server, monkeypatch):
+    monkeypatch.setenv("GENIE_TELEMETRY_ENABLED", "1")
+    convo = f"conv_{uuid.uuid4().hex[:8]}"
+    rec = telemetry.build_trace(conversation_id=convo, user_id="u_min")
+    assert telemetry.record_trace(rec) is True
+    row = telemetry.query_traces(conversation_id=convo)[0]
+    assert row["tool_status"] == "none"
+    assert row["tools_invoked"] == []
+    assert row["provider"] is None and row["latency_ms"] is None
+
+
+def test_telemetry_redaction_strips_secrets_and_prompts():
+    dirty = {
+        "api_key": "nvapi-1234567890",
+        "Authorization": "Bearer eyJhbGciOiJIUzI1NiJ9.payload.sig",
+        "password": "hunter2password",
+        "prompt": "my secret full prompt text",
+        "completion": "model raw completion",
+        "email": "user@example.com",
+        "nested": {"note": "leaked sk-abcdefghijklmno"},
+    }
+    clean = telemetry.redact_dict(dirty)
+    for k in ("api_key", "Authorization", "password", "prompt", "completion", "email"):
+        assert clean[k] == "[REDACTED]"
+    assert "sk-abcdefghijklmno" not in clean["nested"]["note"]
+
+
+def test_telemetry_failure_never_raises(monkeypatch):
+    def boom():
+        raise RuntimeError("disk full")
+
+    monkeypatch.setattr(db, "write", boom)
+    monkeypatch.setenv("GENIE_TELEMETRY_ENABLED", "1")
+    rec = telemetry.build_trace(conversation_id="conv_fail", user_id="u_fail")
+    assert telemetry.record_trace(rec) is False
+
+
+def test_telemetry_prune_retention(server, monkeypatch):
+    monkeypatch.setenv("GENIE_TELEMETRY_ENABLED", "1")
+    now = time.time()
+    old = telemetry.TraceRecord(
+        trace_id="trc_old", turn_id=f"trn_{uuid.uuid4().hex[:8]}", conversation_id="c_prune",
+        user_ref="uh_old", created_at=now - 40 * 86400,
+    )
+    fresh = telemetry.TraceRecord(
+        trace_id="trc_fresh", turn_id=f"trn_{uuid.uuid4().hex[:8]}", conversation_id="c_prune",
+        user_ref="uh_fresh", created_at=now - 2 * 86400,
+    )
+    assert telemetry.record_trace(old) is True
+    assert telemetry.record_trace(fresh) is True
+    deleted = telemetry.prune_traces(retention_days=30, now=now)
+    assert deleted >= 1
+    remaining = {r["trace_id"] for r in telemetry.query_traces(conversation_id="c_prune")}
+    assert "trc_fresh" in remaining and "trc_old" not in remaining

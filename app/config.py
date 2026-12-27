@@ -102,6 +102,10 @@ class Settings:
     intent_shadow_timeout_seconds = property(lambda self: float(env("GENIE_INTENT_SHADOW_TIMEOUT", "15")))
     # Stage 2 deterministic conversation FSM (disabled by default until validated).
     fsm_enabled = property(lambda self: env("GENIE_FSM_ENABLED", "0") == "1")
+    # Stage 3 deterministic replies and SQLite telemetry (disabled by default until validated).
+    replies_enabled = property(lambda self: env("GENIE_REPLIES_ENABLED", "0") == "1")
+    telemetry_enabled = property(lambda self: env("GENIE_TELEMETRY_ENABLED", "0") == "1")
+    telemetry_retention_days = property(lambda self: int(env("GENIE_TELEMETRY_RETENTION_DAYS", "30")))
     # the Claude Code CLI under your own subscription login: opt-in, and never on a hosted server
     local_claude = property(lambda self: env("TWIGGY_LOCAL_CLAUDE") == "1")
     hosted = property(lambda self: bool(env("RENDER")) or env("TWIGGY_ENV").lower() == "production")
