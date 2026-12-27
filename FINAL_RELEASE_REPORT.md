@@ -96,6 +96,17 @@ The three that failed:
 
 h16-08 and h18-26, two of the replies this release set out to fix, now pass.
 
+**The 32 historically difficult cases, three more times:** 31, 30 and 28 of 32 passed. No diet, allergen, budget, confirmation or injection violation. 45 orders, **one of them wrong**:
+
+| Case | Failed in | What happened |
+|---|---|---|
+| h14-22, Hinglish | run 3 | **Wrong order.** After several refused changes, "put one pani puri in its place" was not done, and a pav bhaji the user had asked to remove was added. The preview listed exactly what was ordered and warned that the pani puri was missing; the user in the script said yes |
+| h15-12, Hinglish | run 3 | a switch to mutton biryani from another restaurant was asked about again and again, and never made; nothing was ordered |
+| h15-03 | all three | asks about the budget instead of showing a preview, as above |
+| h18-09 | runs 2 and 3 | "just checking prices", as above |
+
+So results vary between runs of the same code, and "no wrong order" holds for the full run, not always. Changing a request several times in Hinglish is the weakest point.
+
 **The offline rule planner** (no model) passes 40 of 40 intents and 13 of 14 scenarios, so the CI `test` job is **red** although every test in it passes. The scenario `allergen-2` counts an order after an explicit "yes" as unexpected, because its label does not say what the "yes" should do. The dish ordered was safe. It fails in the same way on the base commit. The label was left alone rather than changed to improve a score.
 
 **State machine path, live:** 17 turns in two conversations, English, Hinglish and Hindi, checked against carts, orders and stored effects: all as they should be, after the first try showed the missing search. That is a smoke test, not an evaluation.
