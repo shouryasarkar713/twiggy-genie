@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import secrets
 from pathlib import Path
@@ -99,7 +100,12 @@ class Settings:
     genie_planner = property(lambda self: env("GENIE_PLANNER", "llm").lower())
     # Stage 1 shadow-mode IntentFrame interpreter (disabled by default; never mutates state).
     intent_shadow_enabled = property(lambda self: env("GENIE_INTENT_SHADOW", "0") == "1")
-    intent_shadow_timeout_seconds = property(lambda self: float(env("GENIE_INTENT_SHADOW_TIMEOUT", "15")))
+    @property
+    def intent_shadow_timeout_seconds(self) -> float:
+        raw = float(env("GENIE_INTENT_SHADOW_TIMEOUT", "15"))
+        if not math.isfinite(raw) or raw <= 0:
+            raise ValueError("GENIE_INTENT_SHADOW_TIMEOUT must be a positive finite number")
+        return raw
     # Stage 2 deterministic conversation FSM (disabled by default until validated).
     fsm_enabled = property(lambda self: env("GENIE_FSM_ENABLED", "0") == "1")
     # Stage 3 deterministic replies and SQLite telemetry (disabled by default until validated).

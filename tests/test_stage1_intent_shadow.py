@@ -631,7 +631,8 @@ def test_redact_secrets_avoids_false_positives_on_normal_words():
 
 
 def test_run_turn_shadow_enabled_failing_or_slow_never_breaks_turn(make_user, monkeypatch):
-    """End-to-end run_turn with GENIE_INTENT_SHADOW=1 and a hanging shadow extraction."""
+    """Shadow hook is removed from live run_turn(): even with GENIE_INTENT_SHADOW=1,
+    no shadow or structured extraction call is ever executed."""
     import time as _time
     from app.genie import agent
 
@@ -646,24 +647,25 @@ def test_run_turn_shadow_enabled_failing_or_slow_never_breaks_turn(make_user, mo
 
     called = []
 
-    async def slow_shadow_call(*args, **kwargs):
-        called.append(True)
-        await asyncio.sleep(5.0)
-        raise RuntimeError("should have timed out")
+    async def forbidden_shadow_call(*args, **kwargs):
+        called.append("structured")
+        raise AssertionError("live run_turn must not call structured_call")
 
-    monkeypatch.setattr(structured, "structured_call", slow_shadow_call)
+    async def forbidden_run_shadow(*args, **kwargs):
+        called.append("run_shadow")
+        raise AssertionError("live run_turn must not call shadow.run_shadow")
+
+    monkeypatch.setattr(structured, "structured_call", forbidden_shadow_call)
+    monkeypatch.setattr(shadow, "run_shadow", forbidden_run_shadow)
 
     async def run():
-        events = []
-        async for ev in agent.run_turn(user, uuid.uuid4().hex, "show my cart", address="127.0.0.1"):
-            events.append(ev)
-        return events
+        return [ev async for ev in agent.run_turn(user, uuid.uuid4().hex, "show my cart", address="127.0.0.1")]
 
     started = _time.monotonic()
     events = asyncio.run(run())
     elapsed = _time.monotonic() - started
 
-    assert called == [True]
+    assert called == []
     assert elapsed < 3.0
     assert any(e.get("type") == "done" for e in events)
     assert not any(e.get("type") == "error" for e in events)
@@ -672,30 +674,59 @@ def test_run_turn_shadow_enabled_failing_or_slow_never_breaks_turn(make_user, mo
 
 
 def test_run_turn_shadow_hook_exception_does_not_drop_done_event(make_user, monkeypatch):
+    """With the shadow hook removed, live run_turn never triggers shadow work across remote,
+    rules, or exhausted-budget turns, and still withdraws abandoned previews on disconnect."""
     from app.genie import agent
 
     client = make_user("veg", [], 1000)
     user = users.user_from_token(client.token)
-    monkeypatch.setenv("GENIE_PLANNER", "rules")
+    cart_svc.add(user, "D0451", 1)
     monkeypatch.setenv("GENIE_INTENT_SHADOW", "1")
 
-    def boom(msg):
-        raise RuntimeError("unexpected parser crash")
+    called = []
 
-    real_parse = nlu.parse
-    calls = {"n": 0}
+    async def forbidden(*args, **kwargs):
+        called.append(True)
+        raise AssertionError("shadow must not run during live turns")
 
-    def flaky_parse(msg):
-        calls["n"] += 1
-        if calls["n"] >= 2:
-            return boom(msg)
-        return real_parse(msg)
+    monkeypatch.setattr(structured, "structured_call", forbidden)
+    monkeypatch.setattr(shadow, "run_shadow", forbidden)
 
-    monkeypatch.setattr(nlu, "parse", flaky_parse)
+    # 1. Remote request with rules planner
+    monkeypatch.setenv("GENIE_PLANNER", "rules")
+    events_remote = asyncio.run(_collect_turn(agent.run_turn(user, uuid.uuid4().hex, "show my cart", address="203.0.113.9", local=False)))
+    assert any(e.get("type") == "done" for e in events_remote)
 
-    async def run():
-        return [ev async for ev in agent.run_turn(user, uuid.uuid4().hex, "show my cart", address="127.0.0.1")]
+    # 2. Exhausted model budget
+    monkeypatch.setenv("GENIE_PLANNER", "llm")
+    monkeypatch.setenv("LLM_PROVIDER", "groq")
+    monkeypatch.setenv("LLM_API_KEY", "gsk_" + "x" * 20)
+    monkeypatch.setenv("LLM_TURNS_PER_USER_PER_HOUR", "0")
+    events_budget = asyncio.run(_collect_turn(agent.run_turn(user, uuid.uuid4().hex, "dinner please", address="127.0.0.1")))
+    assert any(e.get("type") == "done" for e in events_budget)
 
-    events = asyncio.run(run())
-    assert any(e.get("type") == "done" for e in events)
-    assert not any(e.get("type") == "error" for e in events)
+    # 3. Disconnect before done still withdraws pending preview (P1-3)
+    monkeypatch.setenv("GENIE_PLANNER", "rules")
+    convo = uuid.uuid4().hex
+
+    async def disconnect_test():
+        gen = agent.run_turn(user, convo, "checkout", address="127.0.0.1")
+        async for ev in gen:
+            if ev.get("type") == "text":
+                break
+        await gen.aclose()
+
+    asyncio.run(disconnect_test())
+    assert agent.load_state(user["id"], convo).get("pending") is None
+    assert called == []
+
+
+async def _collect_turn(gen):
+    return [ev async for ev in gen]
+
+
+@pytest.mark.parametrize("bad_timeout", ["-5", "0", "inf", "-inf", "nan", "abc"])
+def test_shadow_timeout_rejects_invalid_values(monkeypatch, bad_timeout):
+    monkeypatch.setenv("GENIE_INTENT_SHADOW_TIMEOUT", bad_timeout)
+    with pytest.raises(ValueError):
+        _ = settings.intent_shadow_timeout_seconds

@@ -14,7 +14,7 @@ from ..config import settings
 from ..errors import TwiggyError
 from ..limits import limit_attempts
 from ..services import ai_connections
-from . import cart_commands, cart_intent, confirm_classifier, conflicts, nlu, shadow, tools as mcp_tools
+from . import cart_commands, cart_intent, confirm_classifier, conflicts, nlu, tools as mcp_tools
 from .model_config import ModelConfig, server_default
 from .llm import LLMError
 from .planner_llm import LLMPlanner
@@ -552,31 +552,6 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
             if abandoned:
                 state["pending"] = None
             save_state(user["id"], conversation_id, state)
-            if settings.intent_shadow_enabled:
-                try:
-                    await shadow.run_shadow(
-                        config=config,
-                        user_id=user["id"],
-                        conversation_id=conversation_id,
-                        message=message,
-                        parsed=nlu.parse(message),
-                        history_snapshot=[dict(m) for m in state.get("history", [])[-4:]],
-                        pending_snapshot=(
-                            {
-                                "total": state["pending"].get("total"),
-                                "restaurant_name": state["pending"].get("restaurant_name"),
-                                "restaurant_id": state["pending"].get("restaurant_id"),
-                                "items": list(state["pending"].get("items") or []),
-                            }
-                            if state.get("pending")
-                            else None
-                        ),
-                        legacy_planner=planner,
-                        legacy_tools=[e["name"] for e in ledger],
-                        awaiting_confirmation=bool(state["pending"]),
-                    )
-                except Exception as exc:
-                    log.warning("shadow hook failed safely (%s)", type(exc).__name__)
             await queue.put({"type": "done", "conversation_id": conversation_id, "planner": planner, "tool_calls": calls,
                              "awaiting_confirmation": bool(state["pending"]), "usage": usage,
                              "actions": actions,  # orders actually placed or cancelled by this message
