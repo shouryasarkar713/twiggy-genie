@@ -137,10 +137,13 @@ def translate_cart_operations(
     cart_qty_by_id = {
         str(i["dish_id"]): int(i["quantity"])
         for i in cart_items
-        if isinstance(i, dict) and i.get("dish_id") and isinstance(i.get("quantity"), int)
+        if isinstance(i, dict)
+        and i.get("dish_id")
+        and isinstance(i.get("quantity"), int)
+        and not isinstance(i.get("quantity"), bool)
     }
     menu_pool = list(menu_dishes or [])
-    combined_pool = menu_pool if menu_pool else cart_items
+    combined_pool = list(menu_pool) if menu_pool else list(cart_items)
     # Ensure cart items are resolvable even when caller only passes a menu list for another action
     seen_pool_ids = {str(d.get("dish_id") or d.get("id")) for d in combined_pool}
     for ci in cart_items:
@@ -192,7 +195,16 @@ def translate_cart_operations(
             assert did is not None
             qty = op.get("quantity")
             delta = op.get("relative_delta")
-            if qty is None and delta is not None:
+            if qty is not None and delta is not None:
+                if (
+                    not isinstance(qty, int)
+                    or isinstance(qty, bool)
+                    or not isinstance(delta, int)
+                    or isinstance(delta, bool)
+                    or qty != delta
+                ):
+                    return _fail("INVALID_QUANTITY", "Conflicting quantity and relative_delta on add operation.")
+            elif qty is None and delta is not None:
                 if not isinstance(delta, int) or isinstance(delta, bool) or delta <= 0:
                     return _fail("INVALID_QUANTITY", "Relative add delta must be a positive integer.")
                 qty = delta
@@ -227,8 +239,18 @@ def translate_cart_operations(
             if did not in cart_qty_by_id:
                 return _fail("ITEM_NOT_IN_CART", "Cannot set quantity for an item that is not in the cart.")
             qty = op.get("quantity")
-            if qty is None and op.get("relative_delta") is not None:
-                delta = op["relative_delta"]
+            delta = op.get("relative_delta")
+            if qty is not None and delta is not None:
+                if (
+                    not isinstance(qty, int)
+                    or isinstance(qty, bool)
+                    or not isinstance(delta, int)
+                    or isinstance(delta, bool)
+                    or delta == 0
+                    or cart_qty_by_id[did] + delta != qty
+                ):
+                    return _fail("INVALID_QUANTITY", "Conflicting quantity and relative_delta on set operation.")
+            elif qty is None and delta is not None:
                 if not isinstance(delta, int) or isinstance(delta, bool) or delta == 0:
                     return _fail("INVALID_QUANTITY", "relative_delta must be a non-zero integer.")
                 qty = cart_qty_by_id[did] + delta
@@ -260,6 +282,15 @@ def translate_cart_operations(
                 return _fail("DUPLICATE_DISH_IN_BATCH", f"Dish '{did}' appears more than once in the batch.")
             qty = op.get("quantity")
             delta = op.get("relative_delta")
+            if qty is not None and delta is not None:
+                if (
+                    not isinstance(qty, int)
+                    or isinstance(qty, bool)
+                    or not isinstance(delta, int)
+                    or isinstance(delta, bool)
+                    or delta != -qty
+                ):
+                    return _fail("INVALID_QUANTITY", "Conflicting quantity and relative_delta on remove operation.")
             if qty is not None:
                 if not isinstance(qty, int) or isinstance(qty, bool) or not (1 <= qty <= MAX_QTY):
                     return _fail("INVALID_QUANTITY", f"remove quantity must be an integer between 1 and {MAX_QTY}.")
@@ -336,6 +367,8 @@ def translate_cart_operations(
         "dry_run": bool(dry_run),
     }
     if max_total is not None:
+        if not isinstance(max_total, int) or isinstance(max_total, bool) or max_total <= 0:
+            return _fail("INVALID_MAX_TOTAL", "max_total must be a positive integer.", clarify=False)
         arguments["max_total"] = max_total
     if require_diet is not None:
         arguments["require_diet"] = require_diet

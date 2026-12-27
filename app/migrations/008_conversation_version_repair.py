@@ -73,7 +73,11 @@ def apply(conn: sqlite3.Connection) -> None:
             SELECT id, COALESCE(version, 0), updated_at FROM conversations WHERE 1
             ON CONFLICT (conversation_id) DO UPDATE SET
               version = MAX(conversation_versions.version, excluded.version),
-              updated_at = excluded.updated_at
+              updated_at = CASE
+                WHEN excluded.version > conversation_versions.version THEN excluded.updated_at
+                WHEN excluded.version = conversation_versions.version THEN MAX(conversation_versions.updated_at, excluded.updated_at)
+                ELSE conversation_versions.updated_at
+              END
             """
         )
         # SQLite refuses DROP COLUMN if an index or trigger references the column.

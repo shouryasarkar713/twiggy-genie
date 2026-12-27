@@ -300,3 +300,40 @@ def test_r2_concurrent_migration_008_on_3401e55_db(tmp_path, monkeypatch):
         assert dups == []
     finally:
         conn.close()
+
+
+def test_r2_migration_008_preserves_newer_timestamp_when_existing_version_is_higher(tmp_path, monkeypatch):
+    from app import db
+
+    database = tmp_path / "dual_version_ts.db"
+    _setup_3401e55_db(database, monkeypatch, include_006=True, include_007=False)
+
+    # Simulate partial state where conversation_versions already has a newer higher version for conv_v7
+    with db.write() as conn:
+        conn.execute(
+            """
+            CREATE TABLE conversation_versions (
+              conversation_id TEXT PRIMARY KEY REFERENCES conversations(id) ON DELETE CASCADE,
+              version         INTEGER NOT NULL DEFAULT 0,
+              updated_at      REAL NOT NULL
+            )
+            """
+        )
+        conn.execute(
+            "INSERT INTO conversation_versions (conversation_id, version, updated_at) VALUES ('conv_v7', 10, 999.0)"
+        )
+        conn.execute(
+            "INSERT INTO conversation_versions (conversation_id, version, updated_at) VALUES ('conv_v42', 40, 250.0)"
+        )
+
+    assert db.migrate() == ["007_fsm_effects.sql", "008_conversation_version_repair.py"]
+    with db.read() as conn:
+        rows = {
+            r[0]: (r[1], r[2])
+            for r in conn.execute("SELECT conversation_id, version, updated_at FROM conversation_versions").fetchall()
+        }
+        # conv_v7 kept higher version 10 and its newer timestamp 999.0 (did NOT regress to 202.0)
+        assert rows["conv_v7"] == (10, 999.0)
+        # conv_v42 took higher legacy version 42 and its newer timestamp 303.0
+        assert rows["conv_v42"] == (42, 303.0)
+        assert rows["conv_v0"] == (0, 101.0)

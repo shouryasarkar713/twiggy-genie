@@ -611,7 +611,17 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
             except TwiggyError:
                 save_ok = False
                 log.warning("conversation save conflicted for %s", conversation_id)
-                await queue.put({"type": "error", "message": "This conversation changed concurrently; please refresh and retry."})
+                committed_commerce = bool(actions) or any(
+                    entry.get("ok") and entry.get("name") in mcp_tools.CART_TOOLS and entry.get("name") != "view_cart"
+                    for entry in ledger
+                )
+                conflict_msg = (
+                    "This conversation changed concurrently after your cart or order was updated. "
+                    "Please refresh and check your cart or orders before trying again."
+                    if committed_commerce
+                    else "This conversation changed concurrently; please refresh and retry."
+                )
+                await queue.put({"type": "error", "message": conflict_msg})
             await queue.put({"type": "done", "conversation_id": conversation_id, "planner": planner, "tool_calls": calls,
                              "awaiting_confirmation": bool(state["pending"]) and save_ok, "usage": usage,
                              "actions": actions,  # orders actually placed or cancelled by this message

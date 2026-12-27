@@ -243,6 +243,55 @@ def test_p1_11_partial_remove_relative_delta_mismatch_substring_and_noop():
     )
     assert not empty_clear.ok and empty_clear.error_code == "EMPTY_CART"
 
+    # Boolean quantity in cart_view must not be treated as integer 1
+    bool_cart = {"version": 1, "items": [{"dish_id": "D1", "name": "Butter Naan", "quantity": True}]}
+    bool_rem = cart_adapter.translate_cart_operations(
+        [CartOperation(action="remove", item_name="Butter Naan", quantity=1)],
+        cart_view=bool_cart,
+    )
+    assert not bool_rem.ok and bool_rem.error_code == "ITEM_NOT_IN_CART"
+
+    # Invalid max_total rejected before sending to MCP
+    for bad_max in (False, True, 0, -10, "500"):
+        bad_mt = cart_adapter.translate_cart_operations(
+            [CartOperation(action="add", dish_id="D1", item_name="Butter Naan", quantity=1)],
+            cart_view=cart_4,
+            menu_dishes=menu_with_momos,
+            max_total=bad_max,  # type: ignore[arg-type]
+        )
+        assert not bad_mt.ok and bad_mt.error_code == "INVALID_MAX_TOTAL"
+
+    # menu_dishes input list must not be mutated with cart-only items
+    menu_copy = [{"id": "D1", "name": "Butter Naan"}]
+    cart_adapter.translate_cart_operations(
+        [CartOperation(action="add", dish_id="D1", quantity=1)],
+        cart_view={"version": 1, "items": [{"dish_id": "D99", "name": "Extra", "quantity": 1}]},
+        menu_dishes=menu_copy,
+    )
+    assert menu_copy == [{"id": "D1", "name": "Butter Naan"}]
+
+    # Conflicting quantity and relative_delta rejected on add, set, and remove
+    add_conflict = cart_adapter.translate_cart_operations(
+        [CartOperation(action="add", dish_id="D1", item_name="Butter Naan", quantity=1, relative_delta=3)],
+        cart_view=cart_4,
+        menu_dishes=menu_with_momos,
+    )
+    assert not add_conflict.ok and add_conflict.error_code == "INVALID_QUANTITY"
+
+    set_conflict = cart_adapter.translate_cart_operations(
+        [CartOperation(action="set", dish_id="D1", quantity=2, relative_delta=-1)],  # 4 + (-1) != 2
+        cart_view=cart_4,
+        menu_dishes=menu_with_momos,
+    )
+    assert not set_conflict.ok and set_conflict.error_code == "INVALID_QUANTITY"
+
+    rem_conflict = cart_adapter.translate_cart_operations(
+        [CartOperation(action="remove", dish_id="D1", quantity=1, relative_delta=-2)],
+        cart_view=cart_4,
+        menu_dishes=menu_with_momos,
+    )
+    assert not rem_conflict.ok and rem_conflict.error_code == "INVALID_QUANTITY"
+
 
 def test_p1_11_adapter_against_real_registered_stage0_apply_cart_changes_handler(server):
     import asyncio

@@ -240,6 +240,15 @@ def test_r1_external_mcp_clients_still_face_strict_schemas(server):
                         ("view_cart", {"max_total": 500}),
                         ("view_cart", {"user_id": other["id"]}),
                         ("view_cart", {"unexpected": True}),
+                        (
+                            "apply_cart_changes",
+                            {
+                                "operations": [
+                                    {"action": "add", "dish_id": dish_id, "quantity_to_add": 1, "extra_nested": 123}
+                                ],
+                                "expected_version": 1,
+                            },
+                        ),
                     ):
                         resp = await session.call_tool(name, args)
                         assert resp.isError is True, (name, args, resp)
@@ -322,3 +331,40 @@ def test_r1_planner_path_run_turn_handles_turn_context_args(server, monkeypatch)
     finally:
         httpd.shutdown()
         httpd.server_close()
+
+
+def test_r3_save_state_conflict_after_committed_cart_action_does_not_advise_blind_retry(server, monkeypatch):
+    from app.genie.fsm_store import OptimisticConcurrencyError
+
+    user = _make_user(name="R3 Conflict", budget=2000)
+    _rid, dish_id = _find_dish_and_restaurant(user["id"])
+    cart.add(user, dish_id, 1)
+
+    def failing_save(*_args, **_kwargs):
+        raise OptimisticConcurrencyError("conv_r3", 0)
+
+    monkeypatch.setenv("GENIE_PLANNER", "rules")
+    monkeypatch.setattr(agent, "save_state", failing_save)
+
+    async def run(msg: str):
+        out = []
+        async for ev in agent.run_turn(user, None, msg):
+            out.append(ev)
+        return out
+
+    # Committed cart mutation before save_state conflict must NOT tell user to retry blindly
+    events = asyncio.run(run("clear my cart"))
+    done = [e for e in events if e["type"] == "done"]
+    errs = [e for e in events if e["type"] == "error"]
+    assert done and done[0]["awaiting_confirmation"] is False
+    assert any(e["ok"] and e["name"] == "clear_cart" for e in done[0]["ledger"])
+    assert errs
+    msg_text = errs[-1]["message"].lower()
+    assert "cart or order was updated" in msg_text
+    assert "check your cart or orders" in msg_text
+    assert "and retry" not in msg_text
+
+    # Read-only turn conflict may still instruct user to refresh and retry
+    ro_events = asyncio.run(run("show my cart"))
+    ro_errs = [e for e in ro_events if e["type"] == "error"]
+    assert ro_errs and "refresh and retry" in ro_errs[-1]["message"].lower()
