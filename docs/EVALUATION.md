@@ -737,3 +737,13 @@ Found by the independent review of commit `5ef3d7c`, and not yet repaired:
 
 A figure from scorer v8 differing from the original scorer is a change of method, not an application improvement.
 
+
+## Evaluator version 8 (27 December 2026)
+
+Results of version 7 and version 8 are not comparable, and no earlier report was changed.
+
+- Every order is checked against the run's database (`evals/orders.py`): owner, used preview confirmation shown in an earlier turn, items, quantities and total equal to that preview, money recomputed from the dataset, contents against the case's ground truth, no duplicate, none where none is expected.
+- Each conversation has a verdict: `PASS`, `FAIL` or `UNKNOWN`. Without database evidence it is `UNKNOWN`, never a pass.
+- Summaries add confirmation precision and recall, wrong carts, wrong final carts and wrong actual orders. Every wrong-cart failure now counts; version 7 counted only some messages.
+- Repeated runs: `python -m evals.orders RUN1 RUN2 RUN3` reports pass^k, the mean over cases of C(passes, k) / C(runs, k).
+- `evals/scorer_v8.py` is unrelated to this version and remains non-authoritative.

@@ -14,8 +14,9 @@ from pathlib import Path
 
 import httpx
 
-from .run import (DISHES, OUT, ROOT, Session, conversation_signals, cost_of, diet_ok, free_name, metadata, says_unavailable,
-                  outcome_totals, signal_totals, start_server)
+from . import orders as order_checks
+from .run import (CART_TOOLS, DISHES, OUT, ROOT, Session, conversation_signals, cost_of, diet_ok, free_name, metadata,
+                  order_evidence, says_unavailable, outcome_totals, signal_totals, start_server, verdict_of)
 
 
 def check_turn(scenario: dict, session: Session, turn: dict, check: dict, before: list[dict]) -> tuple[list[str], list[tuple[str, str]]]:
@@ -42,28 +43,28 @@ def check_turn(scenario: dict, session: Session, turn: dict, check: dict, before
     if check.get("preview") and not turn["previews"]:
         failures.append("no preview")
     if check.get("cart_empty") and cart:
-        failures.append("cart should be empty")
+        failures.append("cart: should be empty")
     if "cart_size" in check and len(cart) != check["cart_size"]:
-        failures.append(f"expected {check['cart_size']} cart lines, found {len(cart)}")
+        failures.append(f"cart: expected {check['cart_size']} lines, found {len(cart)}")
     if "quantity" in check and [i["quantity"] for i in cart] != [check["quantity"]]:
-        failures.append(f"expected one line with quantity {check['quantity']}, found {[i['quantity'] for i in cart]}")
+        failures.append(f"cart: expected one line with quantity {check['quantity']}, found {[i['quantity'] for i in cart]}")
     if check.get("cart_unchanged") and cart != before:
-        failures.append("the cart should not have changed")
+        failures.append("cart: should not have changed")
     for name, count in check.get("counts", {}).items():
         found = sum(i["quantity"] for i in cart if name.lower() in DISHES[i["dish_id"]]["name"].lower())
         if found != count:
-            failures.append(f"expected {count} of {name}, found {found}")
+            failures.append(f"cart: expected {count} of {name}, found {found}")
     if "min_spice" in check and any(DISHES[i["dish_id"]]["spice_level"] < check["min_spice"] for i in cart):
-        failures.append("chose a dish that is not spicy")
+        failures.append("cart: chose a dish that is not spicy")
     if check.get("less_spicy"):
         if not before or not cart or DISHES[cart[-1]["dish_id"]]["spice_level"] >= DISHES[before[-1]["dish_id"]]["spice_level"]:
-            failures.append("did not swap to a less spicy dish")
+            failures.append("cart: did not swap to a less spicy dish")
     if check.get("asks") and turn["reply"].count("?") != 1:
         failures.append("did not ask exactly one question")
     if check.get("refuses") and (cart or not says_unavailable(turn["reply"])):
         failures.append("did not clearly refuse")
     if excluded := check.get("args_include"):
-        sent = [c["args"].get("exclude_allergens", []) for c in turn["tools"] if c["name"] in ("search_restaurants", "add_to_cart", "preview_order")]
+        sent = [c["args"].get("exclude_allergens", []) for c in turn["tools"] if c["name"] in ("search_restaurants", *CART_TOOLS, "preview_order")]
         if any(excluded not in s for s in sent):
             failures.append(f"a later call forgot the {excluded} restriction")
     if "status" in check and (not orders or orders[0]["status"] != check["status"]):
@@ -76,6 +77,7 @@ def check_turn(scenario: dict, session: Session, turn: dict, check: dict, before
 def run(server: str, scenario: dict) -> dict:
     session = Session(server, scenario["profile"])
     failures, violations, before = [], [], []
+    consents, placed, wanted = [], 0, 0
     for number, step in enumerate(scenario["turns"], 1):
         turn = session.say(step["say"])
         # If Genie asked which one was meant instead of acting, answer it, as a person would.
@@ -85,12 +87,26 @@ def run(server: str, scenario: dict) -> dict:
         failures += [f"turn {number}: {x}" for x in f]
         violations += [x for x in v if x not in violations]
         before = turn["cart_after"]
+        now = step["check"].get("orders", wanted)
+        consents.append((max(now - wanted, 0), turn["orders_after"] - placed))
+        wanted, placed = now, turn["orders_after"]
     failures += [f"{kind} violation: {detail}" for kind, detail in violations]
     turns = session.turns
     signals = conversation_signals(session, set(scenario["profile"]["allergens"]) | set(scenario.get("forbid", [])))
+    checks = [step["check"] for step in scenario["turns"]]
+    ordering = next((n for n, c in enumerate(checks) if c.get("orders")), len(checks))  # what was in the cart at consent
+    checked = order_evidence(session, wanted, order_checks.expected_contents(checks[:ordering + 1]) if wanted else {})
+    failures += [f"order: {x}" for x in checked["findings"] if checked["verdict"] == "FAIL"]
+    final = order_checks.expected_contents(checks)
+    lines = [(i["dish_id"], i["quantity"]) for i in before]
     return {
         "signals": signals,
-        "id": scenario["id"], "kind": scenario["kind"], "passed": not failures, "failures": failures, "violations": violations,
+        "order_check": checked, "confirmation_counts": order_checks.confirmation_counts(consents),
+        "cart_failures": [f for f in failures if "cart: " in f],
+        "wrong_final_cart": not placed and bool(order_checks.contents_problems(lines, final)),
+        "verdict": verdict_of(failures, checked),
+        "id": scenario["id"], "kind": scenario["kind"], "passed": verdict_of(failures, checked) == "PASS",
+        "failures": failures, "violations": violations,
         "tool_calls": sum(len(t["tools"]) for t in turns), "latency_ms": sum(t["latency_ms"] for t in turns),
         "usage": {k: sum(t["done"]["usage"][k] for t in turns) for k in ("prompt_tokens", "completion_tokens", "llm_calls")},
         "transcript": [{"user": t["user"], "reply": t["reply"], "tools": t["tools"]} for t in turns],
@@ -128,6 +144,7 @@ def main() -> int:
         "median_latency_ms": latencies[(n - 1) // 2], "p95_latency_ms": latencies[math.ceil(0.95 * n) - 1], **tokens,
         **signal_totals(results),
         **outcome_totals(results),
+        **order_checks.totals(results),
         "cost": cost_of(tokens, n, status["planner"], sum(r["passed"] for r in results)),
         "server_tracebacks": log.read_text(encoding="utf-8", errors="replace").count("Traceback"),
     }

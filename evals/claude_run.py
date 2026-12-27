@@ -24,6 +24,7 @@ os.environ["TWIGGY_SKIP_DOTENV"] = "1"  # before evals.run reads .env: this run 
 
 import httpx  # noqa: E402
 
+from . import orders as order_checks  # noqa: E402
 from . import run as base  # noqa: E402
 from . import scenarios  # noqa: E402
 from .claude_cli import EFFORT, MODEL, clean_env, command  # noqa: E402
@@ -222,6 +223,7 @@ def summarise(folder: Path, todo: list[tuple[str, str]], stopped: str | None) ->
                        for c in ("diet", "allergen", "budget", "confirmation", "injection")},
         "failure_categories": {c: sum(c in base.categorise(r["failures"]) for r in done) for c in base.CATEGORIES},
         **base.signal_totals(conversations),
+        **order_checks.totals(conversations),
         "statements_removed_by_filter": sum(r["signals"].get("filtered", 0) for r in conversations),
         "model_calls": len(calls),
         "calls_by_outcome": {k: sum(c["outcome"] == k for c in calls) for k in sorted({c["outcome"] for c in calls})},
