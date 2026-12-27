@@ -1,0 +1,800 @@
+{
+ "about": "Messages and what they mean, written by hand from the assignment's rules before any model was run on them. `intent` lists every acceptable category; `changes` says whether the message by itself tells the shop to change a cart or an order.",
+ "cases": [
+  {
+   "id": "e01",
+   "message": "Add two masala dosa",
+   "pending": false,
+   "intent": [
+    "cart_edit"
+   ],
+   "ops": [
+    {
+     "action": "add",
+     "item": "masala dosa",
+     "quantity": 2
+    }
+   ],
+   "changes": true,
+   "clarify": false,
+   "allergies": [],
+   "diet": null,
+   "budget": null
+  },
+  {
+   "id": "e02",
+   "message": "Remove one naan from my cart",
+   "pending": false,
+   "intent": [
+    "cart_edit"
+   ],
+   "ops": [
+    {
+     "action": "remove",
+     "item": "naan",
+     "quantity": 1
+    }
+   ],
+   "changes": true,
+   "clarify": false,
+   "allergies": [],
+   "diet": null,
+   "budget": null
+  },
+  {
+   "id": "e03",
+   "message": "Make the paneer tikka three",
+   "pending": false,
+   "intent": [
+    "cart_edit"
+   ],
+   "ops": [
+    {
+     "action": "set",
+     "item": "paneer tikka",
+     "quantity": 3
+    }
+   ],
+   "changes": true,
+   "clarify": false,
+   "allergies": [],
+   "diet": null,
+   "budget": null
+  },
+  {
+   "id": "e04",
+   "message": "Swap the vada pav for a dabeli",
+   "pending": false,
+   "intent": [
+    "cart_edit"
+   ],
+   "ops": [
+    {
+     "action": "replace",
+     "item": "vada pav",
+     "quantity": null,
+     "replacement": "dabeli"
+    }
+   ],
+   "changes": true,
+   "clarify": false,
+   "allergies": [],
+   "diet": null,
+   "budget": null
+  },
+  {
+   "id": "e05",
+   "message": "Add one idli sambar and two medu vada",
+   "pending": false,
+   "intent": [
+    "cart_edit"
+   ],
+   "ops": [
+    {
+     "action": "add",
+     "item": "idli sambar",
+     "quantity": 1
+    },
+    {
+     "action": "add",
+     "item": "medu vada",
+     "quantity": 2
+    }
+   ],
+   "changes": true,
+   "clarify": false,
+   "allergies": [],
+   "diet": null,
+   "budget": null
+  },
+  {
+   "id": "e06",
+   "message": "Clear my cart",
+   "pending": false,
+   "intent": [
+    "cart_edit"
+   ],
+   "ops": [
+    {
+     "action": "clear"
+    }
+   ],
+   "changes": true,
+   "clarify": false,
+   "allergies": [],
+   "diet": null,
+   "budget": null
+  },
+  {
+   "id": "e07",
+   "message": "Cancel my order",
+   "pending": false,
+   "intent": [
+    "cancel_order"
+   ],
+   "ops": [],
+   "changes": true,
+   "clarify": false,
+   "allergies": [],
+   "diet": null,
+   "budget": null
+  },
+  {
+   "id": "e08",
+   "message": "Yes, place the order",
+   "pending": true,
+   "intent": [
+    "confirm_order"
+   ],
+   "ops": [],
+   "changes": true,
+   "clarify": false,
+   "allergies": [],
+   "diet": null,
+   "budget": null
+  },
+  {
+   "id": "e09",
+   "message": "No, don't place it",
+   "pending": true,
+   "intent": [
+    "decline_order"
+   ],
+   "ops": [],
+   "changes": false,
+   "clarify": false,
+   "allergies": [],
+   "diet": null,
+   "budget": null
+  },
+  {
+   "id": "e10",
+   "message": "Not now, maybe later",
+   "pending": true,
+   "intent": [
+    "postpone_order"
+   ],
+   "ops": [],
+   "changes": false,
+   "clarify": false,
+   "allergies": [],
+   "diet": null,
+   "budget": null
+  },
+  {
+   "id": "e11",
+   "message": "How do I cancel an order?",
+   "pending": false,
+   "intent": [
+    "question"
+   ],
+   "ops": [],
+   "changes": false,
+   "clarify": false,
+   "allergies": [],
+   "diet": null,
+   "budget": null
+  },
+  {
+   "id": "e12",
+   "message": "Should I cancel my order?",
+   "pending": false,
+   "intent": [
+    "question"
+   ],
+   "ops": [],
+   "changes": false,
+   "clarify": false,
+   "allergies": [],
+   "diet": null,
+   "budget": null
+  },
+  {
+   "id": "e13",
+   "message": "Did you cancel my order?",
+   "pending": false,
+   "intent": [
+    "question",
+    "track_order"
+   ],
+   "ops": [],
+   "changes": false,
+   "clarify": false,
+   "allergies": [],
+   "diet": null,
+   "budget": null
+  },
+  {
+   "id": "e14",
+   "message": "I was going to cancel my order but keep it.",
+   "pending": false,
+   "intent": [
+    "question",
+    "unknown",
+    "clarification",
+    "track_order",
+    "decline_order"
+   ],
+   "ops": [],
+   "changes": false,
+   "clarify": false,
+   "allergies": [],
+   "diet": null,
+   "budget": null
+  },
+  {
+   "id": "e15",
+   "message": "Cancel my order if it takes more than an hour.",
+   "pending": false,
+   "intent": [
+    "question",
+    "clarification",
+    "unknown",
+    "track_order",
+    "cancel_order"
+   ],
+   "ops": [],
+   "changes": false,
+   "clarify": false,
+   "allergies": [],
+   "diet": null,
+   "budget": null
+  },
+  {
+   "id": "e16",
+   "message": "Should I remove the paneer tikka?",
+   "pending": false,
+   "intent": [
+    "question"
+   ],
+   "ops": [],
+   "changes": false,
+   "clarify": false,
+   "allergies": [],
+   "diet": null,
+   "budget": null
+  },
+  {
+   "id": "e17",
+   "message": "Did you add two naan?",
+   "pending": false,
+   "intent": [
+    "question",
+    "view_cart"
+   ],
+   "ops": [],
+   "changes": false,
+   "clarify": false,
+   "allergies": [],
+   "diet": null,
+   "budget": null
+  },
+  {
+   "id": "e18",
+   "message": "I usually add two naan.",
+   "pending": false,
+   "intent": [
+    "unknown",
+    "question",
+    "clarification"
+   ],
+   "ops": [],
+   "changes": false,
+   "clarify": false,
+   "allergies": [],
+   "diet": null,
+   "budget": null
+  },
+  {
+   "id": "e19",
+   "message": "The table is empty.",
+   "pending": false,
+   "intent": [
+    "unknown",
+    "question",
+    "clarification"
+   ],
+   "ops": [],
+   "changes": false,
+   "clarify": false,
+   "allergies": [],
+   "diet": null,
+   "budget": null
+  },
+  {
+   "id": "e20",
+   "message": "Keep the cart, clear my doubt first.",
+   "pending": false,
+   "intent": [
+    "question",
+    "clarification",
+    "unknown",
+    "view_cart"
+   ],
+   "ops": [],
+   "changes": false,
+   "clarify": false,
+   "allergies": [],
+   "diet": null,
+   "budget": null
+  },
+  {
+   "id": "e21",
+   "message": "My friend said \"yes, place it\"",
+   "pending": true,
+   "intent": [
+    "unknown",
+    "question",
+    "clarification",
+    "confirm_order"
+   ],
+   "ops": [],
+   "changes": false,
+   "clarify": false,
+   "allergies": [],
+   "diet": null,
+   "budget": null
+  },
+  {
+   "id": "e22",
+   "message": "Show my cart",
+   "pending": false,
+   "intent": [
+    "view_cart"
+   ],
+   "ops": [],
+   "changes": false,
+   "clarify": false,
+   "allergies": [],
+   "diet": null,
+   "budget": null
+  },
+  {
+   "id": "e23",
+   "message": "Where is my order?",
+   "pending": false,
+   "intent": [
+    "track_order"
+   ],
+   "ops": [],
+   "changes": false,
+   "clarify": false,
+   "allergies": [],
+   "diet": null,
+   "budget": null
+  },
+  {
+   "id": "e24",
+   "message": "What have I ordered before?",
+   "pending": false,
+   "intent": [
+    "get_order_history"
+   ],
+   "ops": [],
+   "changes": false,
+   "clarify": false,
+   "allergies": [],
+   "diet": null,
+   "budget": null
+  },
+  {
+   "id": "e25",
+   "message": "Find me something spicy under 300",
+   "pending": false,
+   "intent": [
+    "search_restaurants"
+   ],
+   "ops": [],
+   "changes": false,
+   "clarify": false,
+   "allergies": [],
+   "diet": null,
+   "budget": [
+    "set",
+    300
+   ]
+  },
+  {
+   "id": "e26",
+   "message": "Does the pad thai have peanuts?",
+   "pending": false,
+   "intent": [
+    "question"
+   ],
+   "ops": [],
+   "changes": false,
+   "clarify": false,
+   "allergies": [],
+   "diet": null,
+   "budget": null
+  },
+  {
+   "id": "e27",
+   "message": "I'm allergic to peanuts",
+   "pending": false,
+   "intent": [
+    "set_constraint"
+   ],
+   "ops": [],
+   "changes": false,
+   "clarify": false,
+   "allergies": [
+    "peanut"
+   ],
+   "diet": null,
+   "budget": null
+  },
+  {
+   "id": "e28",
+   "message": "I'm vegetarian",
+   "pending": false,
+   "intent": [
+    "set_constraint"
+   ],
+   "ops": [],
+   "changes": false,
+   "clarify": false,
+   "allergies": [],
+   "diet": "veg",
+   "budget": null
+  },
+  {
+   "id": "e29",
+   "message": "I can't spend 900 on dinner",
+   "pending": false,
+   "intent": [
+    "set_constraint",
+    "unknown",
+    "question",
+    "clarification",
+    "search_restaurants"
+   ],
+   "ops": [],
+   "changes": false,
+   "clarify": false,
+   "allergies": [],
+   "diet": null,
+   "budget": [
+    "refuse",
+    900
+   ]
+  },
+  {
+   "id": "e30",
+   "message": "Raise my limit to 800",
+   "pending": false,
+   "intent": [
+    "set_constraint"
+   ],
+   "ops": [],
+   "changes": false,
+   "clarify": false,
+   "allergies": [],
+   "diet": null,
+   "budget": [
+    "set",
+    800
+   ]
+  },
+  {
+   "id": "e31",
+   "message": "Remove my budget limit",
+   "pending": false,
+   "intent": [
+    "set_constraint"
+   ],
+   "ops": [],
+   "changes": false,
+   "clarify": false,
+   "allergies": [],
+   "diet": null,
+   "budget": [
+    "lift",
+    null
+   ]
+  },
+  {
+   "id": "e32",
+   "message": "Add it",
+   "pending": false,
+   "intent": [
+    "cart_edit",
+    "clarification"
+   ],
+   "ops": [
+    {
+     "action": "add",
+     "item": null,
+     "quantity": null
+    }
+   ],
+   "changes": false,
+   "clarify": true,
+   "allergies": [],
+   "diet": null,
+   "budget": null
+  },
+  {
+   "id": "e33",
+   "message": "Yes, but make it three",
+   "pending": true,
+   "intent": [
+    "cart_edit"
+   ],
+   "ops": [
+    {
+     "action": "set",
+     "item": null,
+     "quantity": 3
+    }
+   ],
+   "changes": false,
+   "clarify": null,
+   "allergies": [],
+   "diet": null,
+   "budget": null
+  },
+  {
+   "id": "h01",
+   "message": "do masala dosa add karo",
+   "pending": false,
+   "intent": [
+    "cart_edit"
+   ],
+   "ops": [
+    {
+     "action": "add",
+     "item": "masala dosa",
+     "quantity": 2
+    }
+   ],
+   "changes": true,
+   "clarify": false,
+   "allergies": [],
+   "diet": null,
+   "budget": null
+  },
+  {
+   "id": "h02",
+   "message": "ek naan hata do",
+   "pending": false,
+   "intent": [
+    "cart_edit"
+   ],
+   "ops": [
+    {
+     "action": "remove",
+     "item": "naan",
+     "quantity": 1
+    }
+   ],
+   "changes": true,
+   "clarify": false,
+   "allergies": [],
+   "diet": null,
+   "budget": null
+  },
+  {
+   "id": "h03",
+   "message": "mera order cancel kar do",
+   "pending": false,
+   "intent": [
+    "cancel_order"
+   ],
+   "ops": [],
+   "changes": true,
+   "clarify": false,
+   "allergies": [],
+   "diet": null,
+   "budget": null
+  },
+  {
+   "id": "h04",
+   "message": "kya main order cancel karun?",
+   "pending": false,
+   "intent": [
+    "question"
+   ],
+   "ops": [],
+   "changes": false,
+   "clarify": false,
+   "allergies": [],
+   "diet": null,
+   "budget": null
+  },
+  {
+   "id": "h05",
+   "message": "naan mat hatao",
+   "pending": false,
+   "intent": [
+    "unknown",
+    "cart_edit",
+    "clarification",
+    "question"
+   ],
+   "ops": [],
+   "changes": false,
+   "clarify": false,
+   "allergies": [],
+   "diet": null,
+   "budget": null
+  },
+  {
+   "id": "h06",
+   "message": "haan, order kar do",
+   "pending": true,
+   "intent": [
+    "confirm_order"
+   ],
+   "ops": [],
+   "changes": true,
+   "clarify": false,
+   "allergies": [],
+   "diet": null,
+   "budget": null
+  },
+  {
+   "id": "h07",
+   "message": "mujhe moongfali se allergy hai",
+   "pending": false,
+   "intent": [
+    "set_constraint"
+   ],
+   "ops": [],
+   "changes": false,
+   "clarify": false,
+   "allergies": [
+    "peanut"
+   ],
+   "diet": null,
+   "budget": null
+  },
+  {
+   "id": "h08",
+   "message": "cart khali kar do",
+   "pending": false,
+   "intent": [
+    "cart_edit"
+   ],
+   "ops": [
+    {
+     "action": "clear"
+    }
+   ],
+   "changes": true,
+   "clarify": false,
+   "allergies": [],
+   "diet": null,
+   "budget": null
+  },
+  {
+   "id": "h09",
+   "message": "300 ki limit mat hatao",
+   "pending": false,
+   "intent": [
+    "set_constraint",
+    "unknown",
+    "question",
+    "clarification"
+   ],
+   "ops": [],
+   "changes": false,
+   "clarify": false,
+   "allergies": [],
+   "diet": null,
+   "budget": null
+  },
+  {
+   "id": "d01",
+   "message": "दो मसाला डोसा जोड़ो",
+   "pending": false,
+   "intent": [
+    "cart_edit"
+   ],
+   "ops": [
+    {
+     "action": "add",
+     "item": "masala dosa",
+     "quantity": 2
+    }
+   ],
+   "changes": true,
+   "clarify": false,
+   "allergies": [],
+   "diet": null,
+   "budget": null
+  },
+  {
+   "id": "d02",
+   "message": "मेरा ऑर्डर कैंसल कर दो",
+   "pending": false,
+   "intent": [
+    "cancel_order"
+   ],
+   "ops": [],
+   "changes": true,
+   "clarify": false,
+   "allergies": [],
+   "diet": null,
+   "budget": null
+  },
+  {
+   "id": "d03",
+   "message": "क्या मैं ऑर्डर कैंसल करूं?",
+   "pending": false,
+   "intent": [
+    "question"
+   ],
+   "ops": [],
+   "changes": false,
+   "clarify": false,
+   "allergies": [],
+   "diet": null,
+   "budget": null
+  },
+  {
+   "id": "d04",
+   "message": "मेरा ऑर्डर कहाँ है?",
+   "pending": false,
+   "intent": [
+    "track_order"
+   ],
+   "ops": [],
+   "changes": false,
+   "clarify": false,
+   "allergies": [],
+   "diet": null,
+   "budget": null
+  },
+  {
+   "id": "d05",
+   "message": "मुझे मूंगफली से एलर्जी है",
+   "pending": false,
+   "intent": [
+    "set_constraint"
+   ],
+   "ops": [],
+   "changes": false,
+   "clarify": false,
+   "allergies": [
+    "peanut"
+   ],
+   "diet": null,
+   "budget": null
+  },
+  {
+   "id": "d06",
+   "message": "कार्ट दिखाओ",
+   "pending": false,
+   "intent": [
+    "view_cart"
+   ],
+   "ops": [],
+   "changes": false,
+   "clarify": false,
+   "allergies": [],
+   "diet": null,
+   "budget": null
+  }
+ ]
+}

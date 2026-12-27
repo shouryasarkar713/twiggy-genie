@@ -8,8 +8,7 @@ tool payload. Never trusts a contradicting model-supplied dish_id over item_name
 unsafe substring matching, supports partial removals, and never splits a batch into multiple
 separate commits.
 
-NOTE: This adapter is integrated only into the dormant FSM effect interface. It has NO live
-caller in `app/genie/agent.py` until the FSM completes its separate activation review.
+Its caller is `orchestrator.py`, the state machine path, which runs only with GENIE_FSM_ENABLED=1.
 """
 from __future__ import annotations
 
@@ -384,11 +383,10 @@ def translate_fsm_effect(
     cart_view: dict[str, Any],
     menu_dishes: list[dict[str, Any]] | None = None,
 ) -> CartTranslationResult:
-    """Dormant FSM effect interface adapter for `CALL_TOOL(apply_cart_changes, ...)`.
+    """FSM effect adapter for `CALL_TOOL(apply_cart_changes, ...)`.
 
     Converts the FSM's tuple/dict `operations` payload into a validated canonical Stage 0
-    `apply_cart_changes` request bound to the authoritative cart version. Not wired to any
-    live caller in `app/genie/agent.py`.
+    `apply_cart_changes` request bound to the authoritative cart version.
     """
     return translate_cart_operations(
         effect_args.get("operations") or (),

@@ -92,7 +92,7 @@ def test_backup_and_restore_into_a_fresh_place(servers, tmp_path):
     assert put_back.returncode == 0, put_back.stderr
     before, after = _rows(copy), _rows(new / "twiggy.db")
     assert before == after
-    assert all(before[t] for t in ("users", "cart_items", "confirmations", "orders", "conversations", ""))
+    assert all(before[t] for t in ("users", "cart_items", "confirmations", "orders", "conversations", "idempotency_records"))
     assert sorted(json.dumps(db.migration_names())) == sorted(json.dumps([eval(r)[0] for r in after["schema_migrations"]]))
     second.start()
     checked = second.run("scripts/verify_deployment.py", second.base, "--check", str(state))
