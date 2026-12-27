@@ -479,6 +479,126 @@ def test_r3_save_state_conflict_dry_run_and_uncertain_mutating_outcomes(server, 
     assert "and retry" not in err6
 
 
+def test_r3_save_state_conflict_after_failed_commit_and_mid_turn_exceptions(server, monkeypatch):
+    from app.genie.fsm_store import OptimisticConcurrencyError
+    from app.genie.planner_rules import RulesPlanner
+
+    user = _make_user(name="R3 Commit/Exception", budget=2000)
+    _rid, dish_id = _find_dish_and_restaurant(user["id"])
+    cart.add(user, dish_id, 1)
+
+    def failing_save(*_args, **_kwargs):
+        raise OptimisticConcurrencyError("conv_r3_commit", 0)
+
+    monkeypatch.setenv("GENIE_PLANNER", "rules")
+    monkeypatch.setattr(agent, "save_state", failing_save)
+
+    async def run_with_action(action):
+        async def fake_run(self, _message: str, _parsed):
+            await action(self.tools)
+            return "Done."
+
+        monkeypatch.setattr(RulesPlanner, "run", fake_run)
+        out = []
+        async for ev in agent.run_turn(user, None, "test"):
+            out.append(ev)
+        return out
+
+    # 1. Staged commit failing with real CART_CHANGED records apply_cart_changes(dry_run=False) in ledger
+    async def do_commit_cart_changed(tools):
+        staged = await tools.stage("add_to_cart", dish_id=dish_id, quantity=1)
+        assert staged["ok"]
+        cart.add(user, dish_id, 1)  # concurrent cart mutation bumps version before commit()
+        committed = await tools.commit()
+        assert not committed["ok"] and committed["error"]["code"] == "CART_CHANGED"
+
+    ev1 = asyncio.run(run_with_action(do_commit_cart_changed))
+    done1 = [e for e in ev1 if e["type"] == "done"][-1]
+    assert any(
+        e["name"] == "apply_cart_changes" and not e["ok"] and e["code"] == "CART_CHANGED" and e["args"].get("dry_run") is False
+        for e in done1["ledger"]
+    )
+    err1 = [e for e in ev1 if e["type"] == "error"][-1]["message"].lower()
+    assert "may have been applied" in err1
+    assert "check your cart or orders" in err1
+    assert "and retry" not in err1
+
+    # 2. Staged commit failing with transport exception (INTERNAL_ERROR) advises checking cart/orders
+    async def do_commit_internal_error(tools):
+        staged = await tools.stage("add_to_cart", dish_id=dish_id, quantity=1)
+        assert staged["ok"]
+        orig_send = tools._send
+
+        async def boom(name, args):
+            if name == "apply_cart_changes" and args.get("dry_run") is False:
+                raise RuntimeError("connection dropped after send")
+            return await orig_send(name, args)
+
+        tools._send = boom
+        committed = await tools.commit()
+        assert not committed["ok"] and committed["error"]["code"] == "INTERNAL_ERROR"
+
+    ev2 = asyncio.run(run_with_action(do_commit_internal_error))
+    done2 = [e for e in ev2 if e["type"] == "done"][-1]
+    assert any(
+        e["name"] == "apply_cart_changes" and not e["ok"] and e["code"] == "INTERNAL_ERROR" and e["args"].get("dry_run") is False
+        for e in done2["ledger"]
+    )
+    err2 = [e for e in ev2 if e["type"] == "error"][-1]["message"].lower()
+    assert "may have been applied" in err2
+    assert "check your cart or orders" in err2
+    assert "and retry" not in err2
+
+    # 3. Staged commit failing with definitive OVER_BUDGET refusal still advises refresh and retry
+    async def do_commit_over_budget(tools):
+        staged = await tools.stage("add_to_cart", dish_id=dish_id, quantity=1)
+        assert staged["ok"]
+        tools.turn["max_total"] = 1  # below real cart total -> server refuses with OVER_BUDGET
+        committed = await tools.commit()
+        assert not committed["ok"] and committed["error"]["code"] == "OVER_BUDGET"
+
+    ev3 = asyncio.run(run_with_action(do_commit_over_budget))
+    done3 = [e for e in ev3 if e["type"] == "done"][-1]
+    assert any(e["name"] == "apply_cart_changes" and not e["ok"] and e["code"] == "OVER_BUDGET" for e in done3["ledger"])
+    err3 = [e for e in ev3 if e["type"] == "error"][-1]["message"].lower()
+    assert "refresh and retry" in err3
+    assert "may have been applied" not in err3
+
+    # 4. Transport exception on direct place_order call is recorded in ledger and preserved across agent exception handler
+    async def do_place_order_timeout(tools):
+        orig_send = tools._send
+
+        async def timeout_on_place(name, args):
+            if name == "place_order":
+                raise TimeoutError("read timed out")
+            return await orig_send(name, args)
+
+        tools._send = timeout_on_place
+        await tools.call("place_order", confirmation_id="conf_dummy", _confirmed_by_user=True)
+
+    ev4 = asyncio.run(run_with_action(do_place_order_timeout))
+    done4 = [e for e in ev4 if e["type"] == "done"][-1]
+    assert any(e["name"] == "place_order" and not e["ok"] and e["code"] == "INTERNAL_ERROR" for e in done4["ledger"])
+    err4 = [e for e in ev4 if e["type"] == "error"][-1]["message"].lower()
+    assert "may have been applied" in err4
+    assert "check your cart or orders" in err4
+    assert "and retry" not in err4
+
+    # 5. Committed cart write followed by an exception before turn completion preserves ledger for conflict message
+    async def do_clear_then_crash(tools):
+        res = await tools.call("clear_cart")
+        assert res["ok"]
+        raise RuntimeError("late turn crash")
+
+    ev5 = asyncio.run(run_with_action(do_clear_then_crash))
+    done5 = [e for e in ev5 if e["type"] == "done"][-1]
+    assert any(e["name"] == "clear_cart" and e["ok"] for e in done5["ledger"])
+    err5 = [e for e in ev5 if e["type"] == "error"][-1]["message"].lower()
+    assert "cart or order was updated" in err5
+    assert "check your cart or orders" in err5
+    assert "and retry" not in err5
+
+
 def test_r1_normalize_args_unknown_tool_or_missing_session_does_not_bypass_validation(server):
     # Unknown tool name with live MCP session still passes raw args to the strict server, which rejects it.
     user = _make_user(name="R1 Unknown Tool", budget=2000)

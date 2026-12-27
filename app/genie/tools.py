@@ -298,9 +298,16 @@ class Tools:
 
     async def commit(self) -> dict:
         """Write the staged changes: one batch, one transaction, checked again against the cart as it now is."""
+        planned = coalesce(self.staged, self._base_held)
+        base_version = self._base_version
         result = await self._try(self.staged, commit=True)
         if not result["ok"]:
             self.discard()
+            if planned:
+                commit_args = {"operations": [operation(op) for op in planned], "expected_version": base_version, "dry_run": False}
+                if (limit := self.limit("max_total")) is not None:
+                    commit_args["max_total"] = limit
+                self.record(BATCH, commit_args, result)
             return result
         self.staged, self._staged_view, self._staged_entries, self._base_version = [], None, [], None
         self.state["pending"] = None  # the cart changed; any earlier preview is stale
@@ -526,7 +533,12 @@ class Tools:
         args = self._restrict(name, args)
         self.calls += 1
         await self.emit({"type": "tool_call", "name": name, "args": args})
-        result = self._without_avoided(await self._send(name, args))
+        try:
+            sent = await self._send(name, args)
+        except Exception:
+            self.record(name, args, _failed("INTERNAL_ERROR", "Tool call failed before a response was received."))
+            raise
+        result = self._without_avoided(sent)
         await self.emit({"type": "tool_result", "name": name, "ok": bool(result.get("ok")), "summary": summarise(name, result)})
         self.record(name, args, result)
         if result.get("ok"):

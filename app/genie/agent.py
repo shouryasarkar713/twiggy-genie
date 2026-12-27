@@ -326,6 +326,7 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
                 await queue.put(event)
 
             planner, calls, reply, actions, filtered, ledger = "rules", 0, "", [], [], []
+            current_tools = None
             config, answered_by = None, None
             charged = False
 
@@ -337,6 +338,7 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
             try:
                 parsed = nlu.parse(message)
                 async with mcp_tools.connect(user["id"], state, emit, message) as tools:
+                    current_tools = tools
                     pending_before = dict(state["pending"]) if state["pending"] else None
                     cart_then = (await tools.peek_cart())["items"]
                     held_before = {i["dish_id"]: i["quantity"] for i in cart_then}
@@ -600,6 +602,8 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
                 if not streamed and reply:
                     await emit({"type": "text", "delta": reply})
             except Exception:
+                if current_tools is not None:
+                    calls, actions, ledger = current_tools.calls, current_tools.events, current_tools.ledger
                 log.exception("chat turn failed")
                 state["pending"] = None  # the user may not have seen the preview, so a yes must not count
                 await queue.put({"type": "error", "message": "Something went wrong. No order was placed by this message unless shown above."})
