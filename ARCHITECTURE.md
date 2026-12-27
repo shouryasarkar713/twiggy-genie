@@ -113,7 +113,8 @@ One turn (`genie/agent.py`):
 Code gates on model actions:
 
 - no `place_order`;
-- one cart operation, `change_cart`: all the changes of a turn are checked in a rolled-back transaction and written once, in one transaction, when the model finishes. A refused part drops the whole set;
+- one cart operation, `change_cart`: the changes of a turn are one plan, checked as dry runs and written once, in one transaction, when the model finishes. A refused part drops the whole plan. The model may then send the whole of it once more; a plan that leaves out something the user asked for is refused, so the safe half is never saved;
+- a number for a dish already in the cart that could be the total or how many more ("pani puri bhi do plate") is asked about;
 - `cancel_order` only for a plain instruction to cancel;
 - replacing another restaurant's cart only if the user's message agrees;
 - a dish or cuisine the user named is never swapped for another without their agreement;
@@ -126,6 +127,17 @@ Code gates on model actions:
 - a stated limit, a stated number per dish and a food the user says upsets them are enforced on the model's calls (the food is left out for that chat only, never saved);
 - when a change the model tried is refused, code states why, and success wording is removed if nothing succeeded;
 - malformed arguments become tool errors, truncated responses run nothing, and a failed or undelivered turn withdraws the preview.
+
+### Writing the cart
+
+Every compound change goes through the registered MCP tool `apply_cart_changes`, handled by `services/cart.apply_batch`: all operations in one `BEGIN IMMEDIATE` transaction with one version bump, or none.
+
+- **External MCP clients** call it over `/mcp` with their bearer token.
+- **Genie** calls the same tool over its own MCP session to `/mcp` (loopback), with a token for the signed-in user: dry runs while the model is still working, then one commit. Code's own multi-line edits, swaps and "my usual" use it too. No module in `app/genie/` writes the cart directly.
+- `expected_version` is required, so a batch resent after a lost reply answers `CART_CHANGED` and is not applied twice. It does not replay the original success; the caller reads the cart.
+- A single `add_to_cart`, `update_cart_item` or `replace_cart_item` is atomic by itself. Separate calls from an external client are separate transactions: the server cannot know they belong to one request.
+
+No database transaction is open while a model is being waited for. See [ADR-001](docs/architecture/ADR-001-twiggy-agent-architecture.md).
 
 A model that is missing, rate limited or failing produces an "unavailable" reply. There is no silent fallback. `GENIE_PLANNER=rules` is a separate, explicit offline mode.
 

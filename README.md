@@ -164,6 +164,7 @@ Results are `{ok, error: {code, message, details} | null, ...}` with typed outpu
 | `add_to_cart` | dish_id, quantity, replace_other_restaurant | cart |
 | `update_cart_item` | dish_id, quantity (0 removes) | cart |
 | `replace_cart_item` | old_dish_id, new_dish_id (quantity kept; all or nothing) | cart |
+| `apply_cart_changes` | operations (`add` quantity_to_add, `set_total` total_quantity, `remove`, `replace` new_dish_id), expected_version, max_total, dry_run | cart, applied; all operations or none |
 | `clear_cart` | none | cart |
 | `view_cart` | | cart with fees, GST, total, ETA |
 | `preview_order` | max_total, accept_over_budget | preview and `confirmation_id` |
@@ -174,7 +175,9 @@ Results are `{ok, error: {code, message, details} | null, ...}` with typed outpu
 | `get_suggestions` | max_total, limit | dishes for this time and weather, with reasons; never changes the cart |
 | `view_group_order` | group_id | a group order you host (read only) |
 
-`search_restaurants`, `get_menu`, `add_to_cart`, `update_cart_item` and `preview_order` accept `require_diet` and `exclude_allergens`, which only tighten the account's restrictions.
+Use `apply_cart_changes` when one request needs several cart changes: separate calls are separate transactions. Resending a batch cannot apply it twice (`CART_CHANGED`).
+
+`search_restaurants`, `get_menu`, `add_to_cart`, `update_cart_item`, `apply_cart_changes` and `preview_order` accept `require_diet` and `exclude_allergens`, which only tighten the account's restrictions.
 
 Flow: search, `add_to_cart`, `preview_order`, show it to the user, and after their yes `place_order`. Above ₹2,000 or above the account budget, `place_order` first returns `RECONFIRMATION_REQUIRED` with a `reconfirmation_id`.
 
