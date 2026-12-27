@@ -198,3 +198,55 @@ def test_p1_10_refuses_multiple_mutating_effects():
     assert summary.outcome == "failed"
     assert summary.error_code == "MULTIPLE_MUTATIONS_REFUSED"
     assert called == []
+
+
+def test_p1_8_legacy_save_with_stale_fsm_key_without_expected_version_preserves_fsm(make_user):
+    alice = users.user_from_token(make_user("veg", [], 1000).token)
+    convo = uuid.uuid4().hex
+    agent.save_state(alice["id"], convo, {"history": []})
+    _, v0 = fsm_store.load_fsm_state(alice["id"], convo)
+    fsm_store.save_fsm_state(
+        alice["id"], convo, fsm.ConversationState(phase="PREVIEW_PENDING", pending_confirmation_id="cnf_1"), expected_version=v0
+    )
+    stale_legacy_snap = agent.load_state(alice["id"], convo)  # includes 'fsm' key!
+    _, v1 = fsm_store.load_fsm_state(alice["id"], convo)
+    fsm_store.save_fsm_state(
+        alice["id"], convo, fsm.ConversationState(phase="ORDER_COMPLETED", last_order_id="ord_99"), expected_version=v1
+    )
+    # Non-CAS legacy write carrying stale 'fsm' must NOT clobber ORDER_COMPLETED.
+    agent.save_state(alice["id"], convo, stale_legacy_snap)
+    after_state, _ = fsm_store.load_fsm_state(alice["id"], convo)
+    assert after_state.phase == "ORDER_COMPLETED"
+    assert after_state.last_order_id == "ord_99"
+
+
+def test_p1_9_cart_edit_completed_exits_error_recovery_and_duplicate_event_id_rolls_back(make_user):
+    alice = users.user_from_token(make_user("veg", [], 1000).token)
+    ce = fsm.transition(
+        fsm.ConversationState(phase="EDITING_CART"),
+        fsm.make_event("ce1", "CART_EDIT_REQUESTED", operations=(), expected_version=1),
+        fsm.TransitionContext(now=10.0, has_cart_items=True, cart_version=1),
+    )
+    recovered = fsm_store.recover_interrupted(ce.state)
+    assert recovered.phase == "ERROR_RECOVERY" and recovered.pending_effect.status == "unknown"
+    completed = fsm.transition(
+        recovered,
+        fsm.make_event("cd1", "CART_EDIT_COMPLETED"),
+        fsm.TransitionContext(now=20.0, has_cart_items=True, cart_version=2),
+    )
+    assert completed.accepted
+    assert completed.state.phase == "EDITING_CART"
+    assert completed.state.last_error_code is None
+    assert completed.state.in_flight_event_id is None
+    assert completed.state.pending_effect.status == "completed"
+
+    # Duplicate event_id with a different effect_id raises DuplicateEffectEventError and rolls back atomically.
+    convo = uuid.uuid4().hex
+    _, v = fsm_store.load_fsm_state(alice["id"], convo)
+    v = fsm_store.save_fsm_state(alice["id"], convo, ce.state, expected_version=v)
+    bad_state = replace(ce.state, phase="IDLE", pending_effect=replace(ce.state.pending_effect, effect_id="eff_other"))
+    with pytest.raises(fsm_store.DuplicateEffectEventError):
+        fsm_store.save_fsm_state(alice["id"], convo, bad_state, expected_version=v)
+    reloaded, v_after = fsm_store.load_fsm_state(alice["id"], convo, auto_recover=False)
+    assert v_after == v
+    assert reloaded.phase == "EDITING_CART"

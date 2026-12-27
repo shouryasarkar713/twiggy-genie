@@ -94,7 +94,7 @@ def save_state(user_id: str, conversation_id: str, state: dict, *, expected_vers
         if expected_version is not None and current_version != expected_version:
             raise OptimisticConcurrencyError(conversation_id, expected_version)
         merged = dict(state)
-        if "fsm" not in merged:
+        if expected_version is None or "fsm" not in merged:
             old_blob = json.loads(existing["state"])
             if isinstance(old_blob, dict) and "fsm" in old_blob:
                 merged["fsm"] = old_blob["fsm"]
@@ -605,13 +605,15 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
                 await queue.put({"type": "error", "message": "Something went wrong. No order was placed by this message unless shown above."})
             if abandoned:
                 state["pending"] = None
+            save_ok = True
             try:
                 save_state(user["id"], conversation_id, state, expected_version=state_version)
             except TwiggyError:
+                save_ok = False
                 log.warning("conversation save conflicted for %s", conversation_id)
                 await queue.put({"type": "error", "message": "This conversation changed concurrently; please refresh and retry."})
             await queue.put({"type": "done", "conversation_id": conversation_id, "planner": planner, "tool_calls": calls,
-                             "awaiting_confirmation": bool(state["pending"]), "usage": usage,
+                             "awaiting_confirmation": bool(state["pending"]) and save_ok, "usage": usage,
                              "actions": actions,  # orders actually placed or cancelled by this message
                              "ledger": ledger,    # every tool call attempted, with what became of it
                              "filtered": filtered,  # model sentences removed as unverified

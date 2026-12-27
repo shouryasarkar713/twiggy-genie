@@ -59,6 +59,19 @@ class OptimisticConcurrencyError(TwiggyError):
         )
 
 
+class DuplicateEffectEventError(TwiggyError):
+    """Raised when a different effect_id attempts to reuse a recorded (conversation_id, event_id)."""
+
+    def __init__(self, conversation_id: str, event_id: str):
+        super().__init__(
+            "DUPLICATE_EFFECT_EVENT",
+            "An effect for this event_id was already recorded for this conversation.",
+            409,
+            conversation_id=conversation_id,
+            event_id=event_id,
+        )
+
+
 def _serialize_pending_effect(effect: PendingEffect | None) -> dict | None:
     if effect is None:
         return None
@@ -202,6 +215,12 @@ def load_fsm_state(user_id: str, conversation_id: str, *, auto_recover: bool = T
 
 
 def _upsert_effect_in_tx(conn, user_id: str, conversation_id: str, effect: PendingEffect, now: float) -> None:
+    conflict = conn.execute(
+        "SELECT effect_id FROM fsm_effects WHERE conversation_id = ? AND event_id = ?",
+        (conversation_id, effect.event_id),
+    ).fetchone()
+    if conflict is not None and conflict["effect_id"] != effect.effect_id:
+        raise DuplicateEffectEventError(conversation_id, effect.event_id)
     conn.execute(
         """INSERT INTO fsm_effects (
             effect_id, event_id, conversation_id, user_id, effect_type, arguments,
