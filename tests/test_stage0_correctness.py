@@ -205,6 +205,7 @@ def test_confirm_classifier_strict_schema_validation():
 
 def test_confirm_classifier_fails_closed_on_timeout_and_model_mismatch(monkeypatch):
     monkeypatch.setenv("TWIGGY_LOCAL_CLAUDE", "1")
+    monkeypatch.setenv("TWIGGY_CLAUDE_COMMAND", '["claude-stand-in"]')  # never started: a machine without the CLI runs this too
     cfg = ModelConfig(provider="claude_cli", model="claude-haiku-5-5")
     pending = {"confirmation_id": "cnf_1", "total": 180, "items": [("Masala Dosa", 1)]}
 

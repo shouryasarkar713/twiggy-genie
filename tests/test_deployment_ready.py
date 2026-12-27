@@ -215,17 +215,17 @@ def test_logs_leave_credentials_out(form, secret):
     assert secret not in line and "plain-value" not in line and "now" in line
 
 
-NOW = int(time.time())
-CLAIMS = {"aud": "twiggy", "iss": "twiggy", "iat": NOW, "exp": NOW + 600}
 KEY = "test-secret-that-is-long-enough-for-hs256-signing"
 
 
 @pytest.mark.parametrize("change,key,algorithm", [
-    ({"exp": NOW - 5}, KEY, "HS256"), ({"aud": "other"}, KEY, "HS256"), ({"iss": "other"}, KEY, "HS256"), ({"nbf": NOW + 600}, KEY, "HS256"),
+    ({"exp": -5}, KEY, "HS256"), ({"aud": "other"}, KEY, "HS256"), ({"iss": "other"}, KEY, "HS256"), ({"nbf": 600}, KEY, "HS256"),
     ({"exp": None}, KEY, "HS256"), ({"aud": None}, KEY, "HS256"), ({"iss": None}, KEY, "HS256"), ({"iat": None}, KEY, "HS256"), ({"sub": None}, KEY, "HS256"),
     ({"sub": "u_nobody"}, KEY, "HS256"), ({}, "another-secret-that-is-long-enough-to-sign", "HS256"), ({}, KEY, "HS512"), ({}, None, "none")])
 def test_one_wrong_thing_in_a_token_is_enough(server, make_user, change, key, algorithm):
-    claims = {**CLAIMS, "sub": make_user().get("/api/me")["id"]}
+    now = int(time.time())  # not when the file is loaded: a long run would outlive the good token
+    change = {k: now + v if k in ("exp", "nbf") and v is not None else v for k, v in change.items()}
+    claims = {"aud": "twiggy", "iss": "twiggy", "iat": now, "exp": now + 600, "sub": make_user().get("/api/me")["id"]}
     ask = lambda token: [httpx.get(server + "/api/me", headers={"Authorization": f"Bearer {token}"}).status_code,  # noqa: E731
                          httpx.post(server + "/mcp", headers={"Authorization": f"Bearer {token}", "Accept": "application/json, text/event-stream"},
                                     json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"}).status_code]
