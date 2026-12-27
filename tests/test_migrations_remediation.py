@@ -20,6 +20,7 @@ ALL_MIGRATIONS = [
     "006_turn_traces.sql",
     "007_fsm_effects.sql",
     "008_conversation_version_repair.py",
+    "009_idempotency.sql",
 ]
 
 

@@ -5,7 +5,7 @@ import asyncio
 import json
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header, Request
+from fastapi import APIRouter, Depends, Header, Request, Response
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -13,13 +13,24 @@ from . import db, rules
 from .config import settings
 from .errors import TwiggyError
 from .limits import client_ip, limit_attempts
-from .services import cart, catalog, orders, suggestions, users
+from .services import cart, catalog, idempotency, orders, suggestions, users
 
 router = APIRouter(prefix="/api")
 
 def current_user(authorization: str = Header(default="")) -> dict:
     scheme, _, token = authorization.partition(" ")
     return users.user_from_token(token.strip() if scheme.lower() == "bearer" else None)
+
+
+IdempotencyKey = Annotated[str | None, Header(alias="Idempotency-Key", description="The same value on a retry returns the original result")]
+
+
+def once(actor_id: str, operation: str, key: str | None, payload: dict, response: Response, work) -> dict:
+    """A REST write that is safe to repeat; the header says when the answer is a repeat of the first one."""
+    result, replayed = idempotency.run(actor_id, f"rest:{operation}", key, payload, work)
+    if replayed:
+        response.headers["Idempotent-Replayed"] = "true"
+    return result
 
 
 def _is_text(value) -> bool:
@@ -193,18 +204,20 @@ def view_cart(user: dict = Depends(current_user)):
 
 
 @router.post("/cart/items")
-def add_item(body: CartAdd, user: dict = Depends(current_user)):
-    return cart.add(user, body.dish_id, body.quantity, replace_other_restaurant=body.replace_other_restaurant)
+def add_item(body: CartAdd, response: Response, key: IdempotencyKey = None, user: dict = Depends(current_user)):
+    return once(user["id"], "add_to_cart", key, body.model_dump(), response, lambda: cart.add(
+        user, body.dish_id, body.quantity, replace_other_restaurant=body.replace_other_restaurant))
 
 
 @router.put("/cart/items/{dish_id}")
-def set_item(dish_id: str, body: Quantity, user: dict = Depends(current_user)):
-    return cart.set_quantity(user, dish_id, body.quantity)
+def set_item(dish_id: str, body: Quantity, response: Response, key: IdempotencyKey = None, user: dict = Depends(current_user)):
+    return once(user["id"], "update_cart_item", key, {"dish_id": dish_id, **body.model_dump()}, response,
+                lambda: cart.set_quantity(user, dish_id, body.quantity))
 
 
 @router.delete("/cart")
-def clear_cart(user: dict = Depends(current_user)):
-    return cart.clear(user)
+def clear_cart(response: Response, key: IdempotencyKey = None, user: dict = Depends(current_user)):
+    return once(user["id"], "clear_cart", key, {}, response, lambda: cart.clear(user))
 
 
 # --- orders -----------------------------------------------------------------
@@ -214,8 +227,9 @@ def preview(body: PreviewBody, user: dict = Depends(current_user)):
 
 
 @router.post("/orders", status_code=201)
-def place(body: PlaceBody, user: dict = Depends(current_user)):
-    return orders.place(user, body.confirmation_id, body.reconfirmation_id)
+def place(body: PlaceBody, response: Response, key: IdempotencyKey = None, user: dict = Depends(current_user)):
+    return once(user["id"], "place_order", key, body.model_dump(), response,
+                lambda: orders.place(user, body.confirmation_id, body.reconfirmation_id))
 
 
 @router.get("/orders")
@@ -229,8 +243,9 @@ def get_order(order_id: str, user: dict = Depends(current_user)):
 
 
 @router.post("/orders/{order_id}/cancel")
-def cancel(order_id: str, body: CancelBody, user: dict = Depends(current_user)):
-    return orders.cancel(user, order_id, body.reason)
+def cancel(order_id: str, body: CancelBody, response: Response, key: IdempotencyKey = None, user: dict = Depends(current_user)):
+    return once(user["id"], "cancel_order", key, {"order_id": order_id, **body.model_dump()}, response,
+                lambda: orders.cancel(user, order_id, body.reason))
 
 
 @router.get("/orders/{order_id}/events")

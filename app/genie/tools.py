@@ -11,6 +11,7 @@ import asyncio
 import logging
 import re
 import time
+import uuid
 from contextlib import asynccontextmanager
 
 import httpx
@@ -19,6 +20,7 @@ from mcp.client.streamable_http import streamable_http_client
 
 from .. import db, rules
 from ..config import settings
+from ..services import idempotency
 from ..services.users import issue_token
 from . import nlu
 
@@ -28,6 +30,8 @@ SEARCHING = {"search_restaurants", "get_menu", "get_suggestions"}
 BATCH = "apply_cart_changes"
 RESTRICTED = SEARCHING | {"add_to_cart", "update_cart_item", "replace_cart_item", BATCH, "preview_order"}
 CART_TOOLS = {"add_to_cart", "update_cart_item", "replace_cart_item", BATCH, "clear_cart", "view_cart"}
+WRITES = (CART_TOOLS - {"view_cart"}) | {"place_order", "cancel_order"}
+UNKNOWN = "UNKNOWN_OUTCOME"  # the one answer that means neither "it happened" nor "it did not"
 # Explicit allow-list of turn-level context metadata keys that the planner may pass on tools whose
 # registered MCP schema does not define them. All other unknown keys remain strictly rejected.
 TURN_CONTEXT_KEYS = frozenset({"max_total", "max_eta_minutes"})
@@ -62,6 +66,15 @@ CHANGE_CART = {
         "required": ["operations"],
     },
 }
+
+
+def writes(name: str, args: dict) -> bool:
+    return name in WRITES and not (name == BATCH and args.get("dry_run"))
+
+
+def _without_key(schema: dict) -> dict:
+    """Retry keys belong to code. A model is not shown the argument, and one it sends anyway is refused as unknown."""
+    return {**schema, "properties": {k: v for k, v in schema.get("properties", {}).items() if k != "idempotency_key"}}
 
 
 def _failed(code: str, message: str, details: dict | None = None) -> dict:
@@ -157,10 +170,12 @@ class Tools:
         self._base_version: int | None = None
         self._base_held: set[str] = set()
         self._tool_schemas: dict[str, set[str]] = {}
+        self.user_id: str | None = None
+        self.conversation_id: str | None = None
 
     def _record_tool_schemas(self, listed_tools) -> None:
         self._tool_schemas = {
-            t.name: set((t.inputSchema or {}).get("properties", {}).keys())
+            t.name: set(_without_key(t.inputSchema or {})["properties"])
             for t in listed_tools
         }
 
@@ -215,7 +230,7 @@ class Tools:
         """The server's own tool list and schemas, without place_order, and with change_cart for the cart writes."""
         listed = await self.session.list_tools()
         self._record_tool_schemas(listed.tools)
-        tools = [{"name": t.name, "description": t.description or "", "schema": t.inputSchema}
+        tools = [{"name": t.name, "description": t.description or "", "schema": _without_key(t.inputSchema)}
                  for t in listed.tools if t.name not in CODE_ONLY | PRIMITIVES]
         # A model that calls a primitive anyway is staged through the same transaction, so it gains nothing by it.
         self.names = {t["name"] for t in tools} | PRIMITIVES | {"change_cart"}
@@ -228,6 +243,42 @@ class Tools:
         return (await self.session.call_tool("view_cart", {})).structuredContent["cart"]
 
     async def _send(self, name: str, args: dict) -> dict:
+        """One MCP call. A write carries a key saved beforehand; if its reply is lost it is asked again under the same key,
+        and if that fails too the ledger settles whether it happened."""
+        if not self.user_id or not writes(name, args):
+            return await self._request(name, args)
+        if name == "place_order":  # one confirmation is one order, however often the yes is delivered
+            key = "place:" + ":".join(args[k] for k in ("confirmation_id", "reconfirmation_id") if args.get(k))
+        else:
+            key = f"genie:{uuid.uuid4().hex}"
+        try:
+            idempotency.reserve(self.user_id, name, key, self.conversation_id)
+        except Exception:
+            log.exception("could not save the key of %s; it was not sent", name)
+            return _failed("NOT_APPLIED", "That could not be started, so nothing was changed. Please try again.")
+        for _ in range(2):
+            try:
+                result = await self._request(name, {**args, "idempotency_key": key})
+                if result.get("ok") or result["error"]["code"] != "INTERNAL_ERROR":
+                    return result
+            except Exception:
+                log.exception("no reply to %s", name)
+        return self.settle(name, key)
+
+    def settle(self, name: str, key: str) -> dict:
+        """What became of a write whose reply was lost, from the record committed with it."""
+        try:
+            stored = idempotency.settle(self.user_id, name, key)
+        except Exception:
+            log.exception("could not settle %s", name)
+            self.state["uncertain"] = {"operation": name, "key": key}  # looked up again at the start of the next turn
+            what = "order was placed" if name == "place_order" else "order was cancelled" if name == "cancel_order" else "cart was changed"
+            return _failed(UNKNOWN, f"I could not confirm whether your {what}. Please check your cart and your orders before trying again.")
+        if stored is None:
+            return _failed("NOT_APPLIED", "That did not go through, so nothing was changed. Please try again.")
+        return {"ok": "error" not in stored, "error": None, **stored}
+
+    async def _request(self, name: str, args: dict) -> dict:
         """One MCP call, with a result of one shape whatever went wrong."""
         response = await self.session.call_tool(name, args)
         if response.structuredContent is not None:
@@ -249,7 +300,8 @@ class Tools:
             return await self._send(BATCH, args)
         except Exception:
             log.exception("cart change failed")
-            return _failed("INTERNAL_ERROR", "I could not confirm whether the cart was changed; please check it.")
+            return _failed("INTERNAL_ERROR", "I could not confirm whether the cart was changed; please check it."
+                           if commit else "That change could not be checked, so it was not made.")
 
     async def stage(self, name: str, /, **args) -> dict:
         """One of the model's cart changes, checked now together with the earlier ones and written only by commit()."""
@@ -536,7 +588,7 @@ class Tools:
         try:
             sent = await self._send(name, args)
         except Exception:
-            self.record(name, args, _failed("INTERNAL_ERROR", "Tool call failed before a response was received."))
+            self.record(name, args, _failed("INTERNAL_ERROR", "No response was received."))
             raise
         result = self._without_avoided(sent)
         await self.emit({"type": "tool_result", "name": name, "ok": bool(result.get("ok")), "summary": summarise(name, result)})
@@ -585,7 +637,7 @@ class Tools:
 
 
 @asynccontextmanager
-async def connect(user_id: str, state: dict, emit, message: str = ""):
+async def connect(user_id: str, state: dict, emit, message: str = "", conversation_id: str | None = None):
     headers = {"Authorization": f"Bearer {issue_token(user_id)}"}
     # No connection reuse: the server drops an idle one while the model is thinking, and the next call would fail.
     async with httpx.AsyncClient(headers=headers, timeout=30, limits=httpx.Limits(max_keepalive_connections=0)) as http:
@@ -593,5 +645,5 @@ async def connect(user_id: str, state: dict, emit, message: str = ""):
             async with ClientSession(read, write) as session:
                 await session.initialize()
                 tools = Tools(session, state, emit, message)
-                tools.user_id = user_id
+                tools.user_id, tools.conversation_id = user_id, conversation_id
                 yield tools

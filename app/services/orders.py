@@ -129,6 +129,7 @@ def place(user: dict, confirmation_id: str, reconfirmation_id: str | None = None
                     f"Not placed yet: {' and '.join(reasons)}. Ask the user to confirm ₹{view['total']} again; only if they say yes, "
                     "call place_order with both confirmation_id and reconfirmation_id.", 409,
                     reconfirmation_id=new_id, total=view["total"], reasons=reasons)
+                pending.committed = True
         if not pending:
             order = _insert_order(conn, user, view, confirmation_id)
             conn.execute("UPDATE confirmations SET used_at = ? WHERE id IN (?, ?)",

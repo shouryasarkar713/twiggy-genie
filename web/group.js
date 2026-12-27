@@ -21,7 +21,12 @@ async function api(path, { method = "GET", body } = {}) {
   if (guestToken) headers["X-Participant-Token"] = guestToken;
   else if (hostToken) headers.Authorization = `Bearer ${hostToken}`;
   if (body) headers["Content-Type"] = "application/json";
-  const response = await fetch(`/api/group-orders${path}`, { method, headers, body: body && JSON.stringify(body) });
+  const init = { method, headers, body: body && JSON.stringify(body) };
+  // one key per change: when no reply arrives, asking once more cannot do it twice
+  const keyed = method !== "GET" && /\/(items|confirm)$/.test(path);
+  if (keyed) headers["Idempotency-Key"] = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+  const send = () => fetch(`/api/group-orders${path}`, init);
+  const response = await (keyed ? send().catch(send) : send());
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
     const issues = data.error?.details?.issues?.map((i) => `${i.field}: ${i.problem}`).join("; ");

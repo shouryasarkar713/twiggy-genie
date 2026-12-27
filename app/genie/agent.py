@@ -13,7 +13,7 @@ from .. import db, rules
 from ..config import settings
 from ..errors import TwiggyError
 from ..limits import limit_attempts
-from ..services import ai_connections
+from ..services import ai_connections, idempotency
 from . import cart_commands, cart_intent, confirm_classifier, confirm_gate, conflicts, nlu, tools as mcp_tools
 from .model_config import ModelConfig, server_default
 from .llm import LLMError
@@ -285,6 +285,24 @@ def _settled(state: dict, before: dict[str, int], after: dict[str, int], names: 
         or any(cart_intent.names_it(names[d], words) for d in changed)
 
 
+async def _settle_earlier(tools, state: dict, conversation_id: str) -> str | None:
+    """Before anything new: what became of a write an earlier turn could not confirm, and nothing of it may land late."""
+    idempotency.abandon_reserved(tools.user_id, conversation_id)
+    if not (uncertain := state.get("uncertain")):
+        return None
+    result = tools.settle(uncertain["operation"], uncertain["key"])
+    if not result["ok"] and result["error"]["code"] == mcp_tools.UNKNOWN:
+        return result["error"]["message"]
+    state.pop("uncertain")
+    order = result.get("order")
+    if result["ok"] and order:
+        state["last_order_id"] = order["id"]
+        return f"About your earlier message: your order {order['id']} {'was cancelled' if order['status'] == 'CANCELLED' else 'did go through'}."
+    if result["ok"]:
+        return "About your earlier message: the cart change was saved."
+    return "About your earlier message: it did not go through, and nothing was changed by it."
+
+
 async def _show_pending(tools, state: dict, user: dict) -> str:
     """The waiting preview again, from the server's own figures. A new one is made only if it no longer holds."""
     if await tools.reshow_preview():
@@ -337,8 +355,10 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
 
             try:
                 parsed = nlu.parse(message)
-                async with mcp_tools.connect(user["id"], state, emit, message) as tools:
+                async with mcp_tools.connect(user["id"], state, emit, message, conversation_id) as tools:
                     current_tools = tools
+                    if earlier := await _settle_earlier(tools, state, conversation_id):
+                        await emit({"type": "notice", "message": earlier})
                     pending_before = dict(state["pending"]) if state["pending"] else None
                     cart_then = (await tools.peek_cart())["items"]
                     held_before = {i["dish_id"]: i["quantity"] for i in cart_then}

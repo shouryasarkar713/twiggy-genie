@@ -22,7 +22,9 @@ ALL_MIGRATIONS = [
     "006_turn_traces.sql",
     "007_fsm_effects.sql",
     "008_conversation_version_repair.py",
+    "009_idempotency.sql",
 ]
+LATER = ALL_MIGRATIONS[8:]  # added since 008; they follow it in every upgrade
 OLD_3401E55_005_SQL = (
     "-- Original 3401e55 migration\n"
     "ALTER TABLE conversations ADD COLUMN version INTEGER NOT NULL DEFAULT 0;\n"
@@ -138,7 +140,7 @@ def test_r2_upgrades_3401e55_schema_with_group_orders_and_preserves_versions(tmp
         assert conn.execute("SELECT 1 FROM sqlite_master WHERE name='conversation_versions'").fetchone() is None
 
     applied = db.migrate()
-    assert applied == ["007_fsm_effects.sql", "008_conversation_version_repair.py"]
+    assert applied == ["007_fsm_effects.sql", "008_conversation_version_repair.py", *LATER]
     # Repeated execution is a no-op
     assert db.migrate() == []
 
@@ -188,7 +190,7 @@ def test_r2_upgrades_3401e55_schema_with_007_already_applied_and_preserves_fsm_e
     _setup_3401e55_db(database, monkeypatch, include_006=True, include_007=True, with_fsm_effect=True)
 
     applied = db.migrate()
-    assert applied == ["008_conversation_version_repair.py"]
+    assert applied == ["008_conversation_version_repair.py", *LATER]
     assert db.migrate() == []
 
     with db.read() as conn:
@@ -225,7 +227,7 @@ def test_r2_existing_remediated_007_schema_runs_008_cleanly(tmp_path, monkeypatc
         assert conn.execute("SELECT version FROM conversation_versions WHERE conversation_id='c_rem'").fetchone()[0] == 2
 
     monkeypatch.setattr(db, "MIGRATIONS", REAL_MIGRATIONS)
-    assert db.migrate() == ["008_conversation_version_repair.py"]
+    assert db.migrate() == ["008_conversation_version_repair.py", *LATER]
     assert db.migrate() == []
     with db.read() as conn:
         # Existing version preserved (not reset or bumped)
@@ -265,7 +267,7 @@ def test_r2_interrupted_migration_008_rolls_back_atomically(tmp_path, monkeypatc
 
     # Retrying with intact 008 succeeds completely
     monkeypatch.setattr(db, "MIGRATIONS", REAL_MIGRATIONS)
-    assert db.migrate() == ["008_conversation_version_repair.py"]
+    assert db.migrate() == ["008_conversation_version_repair.py", *LATER]
     with db.read() as conn:
         assert conn.execute("SELECT version FROM conversation_versions WHERE conversation_id='conv_v42'").fetchone()[0] == 42
         assert conn.execute("SELECT COUNT(*) FROM fsm_effects").fetchone()[0] == 1
@@ -287,8 +289,11 @@ def test_r2_concurrent_migration_008_on_3401e55_db(tmp_path, monkeypatch):
         assert p.exitcode == 0
 
     assert all(status == "ok" for status, _ in results), results
-    winners = [payload for status, payload in results if payload]
-    assert len(winners) == 1 and winners[0] == ["007_fsm_effects.sql", "008_conversation_version_repair.py"]
+    # Each migration is its own transaction, so several workers may share the work between them. What must hold is that
+    # every missing one was applied by exactly one worker, in order, and none was applied twice.
+    applied = [name for _, names in results for name in names]
+    assert sorted(applied) == ["007_fsm_effects.sql", "008_conversation_version_repair.py", *LATER]
+    assert all(names == sorted(names) for _, names in results)
 
     conn = sqlite3.connect(database)
     try:
@@ -296,8 +301,7 @@ def test_r2_concurrent_migration_008_on_3401e55_db(tmp_path, monkeypatch):
         assert cols == ["id", "user_id", "state", "updated_at"]
         versions = dict(conn.execute("SELECT conversation_id, version FROM conversation_versions").fetchall())
         assert versions == {"conv_v0": 0, "conv_v7": 7, "conv_v42": 42}
-        dups = conn.execute("SELECT name, COUNT(*) FROM schema_migrations GROUP BY name HAVING COUNT(*) > 1").fetchall()
-        assert dups == []
+        assert [r[0] for r in conn.execute("SELECT name FROM schema_migrations ORDER BY name")] == ALL_MIGRATIONS
     finally:
         conn.close()
 
@@ -326,7 +330,7 @@ def test_r2_migration_008_preserves_newer_timestamp_when_existing_version_is_hig
             "INSERT INTO conversation_versions (conversation_id, version, updated_at) VALUES ('conv_v42', 40, 250.0)"
         )
 
-    assert db.migrate() == ["007_fsm_effects.sql", "008_conversation_version_repair.py"]
+    assert db.migrate() == ["007_fsm_effects.sql", "008_conversation_version_repair.py", *LATER]
     with db.read() as conn:
         rows = {
             r[0]: (r[1], r[2])

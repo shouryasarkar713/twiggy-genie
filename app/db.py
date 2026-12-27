@@ -9,11 +9,14 @@ import importlib.util
 import sqlite3
 import time
 from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import Path
 
 from .config import settings
 
 MIGRATIONS = Path(__file__).parent / "migrations"
+# the open transaction of `unit()`, which read() and write() inside it join
+_joined: ContextVar[sqlite3.Connection | None] = ContextVar("joined_transaction", default=None)
 
 
 def _split_sql_statements(script: str) -> list[str]:
@@ -64,6 +67,9 @@ def connect() -> sqlite3.Connection:
 
 @contextmanager
 def read():
+    if (outer := _joined.get()) is not None:
+        yield outer
+        return
     conn = connect()
     try:
         conn.execute("BEGIN")
@@ -73,7 +79,35 @@ def read():
 
 
 @contextmanager
+def _savepoint(conn):
+    conn.execute("SAVEPOINT nested")
+    try:
+        yield conn
+    except BaseException:
+        conn.execute("ROLLBACK TO nested")
+        conn.execute("RELEASE nested")
+        raise
+    conn.execute("RELEASE nested")
+
+
+@contextmanager
+def unit():
+    """One write transaction around code that opens its own: every read() and write() inside becomes part of it, and
+    nothing is committed until this block ends. Not for use across threads or awaits."""
+    with write() as conn:
+        token = _joined.set(conn)
+        try:
+            yield conn
+        finally:
+            _joined.reset(token)
+
+
+@contextmanager
 def write():
+    if (outer := _joined.get()) is not None:
+        with _savepoint(outer):
+            yield outer
+        return
     conn = connect()
     try:
         conn.execute("BEGIN IMMEDIATE")

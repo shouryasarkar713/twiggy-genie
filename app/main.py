@@ -21,7 +21,7 @@ from .genie.model_config import server_default
 from .limits import BodyLimit, client_ip, limit_attempts
 from .local_only import is_local
 from .mcp_server import MCPEndpoint, build_mcp
-from .services import ai_connections, group_orders, orders, users
+from .services import ai_connections, group_orders, idempotency, orders, users
 
 WEB = ROOT / "web"
 log = logging.getLogger("twiggy")
@@ -32,18 +32,30 @@ class Chat(api.TextOnly):
     conversation_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{8,64}$")
 
 
+async def _quietly(what: str, job) -> None:
+    """Housekeeping jobs fail alone: a retention error must not stop the order simulation."""
+    try:
+        await asyncio.to_thread(job)
+    except Exception:
+        log.exception("%s failed", what)
+
+
+def _prune_keys() -> None:
+    for _ in range(100):  # bounded batches, each its own short transaction
+        if idempotency.prune() < 500:
+            return
+
+
 async def _simulate():
     last_prune: float | None = None
     while True:
-        try:
-            await asyncio.to_thread(orders.tick)
-            await asyncio.to_thread(group_orders.purge)
-            now = asyncio.get_running_loop().time()
-            if last_prune is None or now - last_prune >= 3600.0:
-                await asyncio.to_thread(telemetry.prune_all)
-                last_prune = now
-        except Exception:
-            log.exception("simulator tick failed")
+        await _quietly("order simulation", orders.tick)
+        await _quietly("group purge", group_orders.purge)
+        now = asyncio.get_running_loop().time()
+        if last_prune is None or now - last_prune >= 3600.0:
+            last_prune = now
+            await _quietly("telemetry retention", telemetry.prune_all)
+            await _quietly("idempotency retention", _prune_keys)
         await asyncio.sleep(1)
 
 

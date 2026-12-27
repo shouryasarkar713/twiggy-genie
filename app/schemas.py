@@ -19,6 +19,10 @@ class Envelope(BaseModel):
     error: ToolError | None = None
 
 
+class WriteEnvelope(Envelope):
+    replayed: bool = False  # True: this answers a repeated idempotency_key with the original result; nothing was done again
+
+
 class Dish(BaseModel):
     id: str
     restaurant_id: str
@@ -94,7 +98,7 @@ class Cart(BaseModel):
     warnings: list[str]
 
 
-class CartResult(Envelope):
+class CartResult(WriteEnvelope):
     cart: Cart | None = None
 
 
@@ -121,7 +125,7 @@ class CartOperation(BaseModel):
     exclude_allergens: list[str] | None = None
 
 
-class BatchResult(Envelope):
+class BatchResult(WriteEnvelope):
     cart: Cart | None = None  # as it now is; for a dry run, as it would be, still at the old version
     applied: bool = False
 
@@ -175,7 +179,7 @@ class Order(BaseModel):
     timeline: list[Event]
 
 
-class OrderResult(Envelope):
+class OrderResult(WriteEnvelope):
     order: Order | None = None
 
 

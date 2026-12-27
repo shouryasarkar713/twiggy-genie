@@ -24,7 +24,12 @@ async function api(path, { method = "GET", body } = {}) {
   const headers = {};
   if (token) headers.Authorization = `Bearer ${token}`;
   if (body) headers["Content-Type"] = "application/json";
-  const response = await fetch(`/api${path}`, { method, headers, body: body && JSON.stringify(body) });
+  const init = { method, headers, body: body && JSON.stringify(body) };
+  // one key per change: when no reply arrives, asking once more cannot do it twice
+  const keyed = method !== "GET" && /^\/(cart|orders)\b/.test(path);
+  if (keyed) headers["Idempotency-Key"] = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+  const send = () => fetch(`/api${path}`, init);
+  const response = await (keyed ? send().catch(send) : send());
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
     if (response.status === 401 && token) signOut();

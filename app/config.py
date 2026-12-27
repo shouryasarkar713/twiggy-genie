@@ -92,6 +92,9 @@ class Settings:
     registrations_per_hour = property(lambda self: int(env("REGISTRATIONS_PER_HOUR", "20")))
     # how many reverse proxies in front of the app append to X-Forwarded-For
     trusted_proxy_hops = property(lambda self: int(env("TRUSTED_PROXY_HOPS", "0")))
+    # A write without a key cannot be retried safely, so production refuses it unless this is set to 0 on purpose.
+    require_idempotency_key = property(lambda self: env("REQUIRE_IDEMPOTENCY_KEY", "1" if self.hosted else "0") != "0")
+    idempotency_retention_hours = property(lambda self: float(env("IDEMPOTENCY_RETENTION_HOURS", "48")))
     group_joins_per_minute = property(lambda self: int(env("GROUP_JOINS_PER_MINUTE", "30")))
     eval_token_enabled = property(lambda self: env("EVAL_TOKEN_ENABLED", "1") != "0")
     # Render provides the public hostname itself, so /mcp is locked to it without extra setup.

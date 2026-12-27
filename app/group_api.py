@@ -5,12 +5,13 @@ token from joining goes in the X-Participant-Token header. Tokens never appear i
 invitation travels in the page's URL fragment, which browsers do not send to the server."""
 from __future__ import annotations
 
+import hashlib
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header, Request, Path
+from fastapi import APIRouter, Depends, Header, Request, Path, Response
 from pydantic import Field
 
-from .api import Allergen, Body, current_user
+from .api import Allergen, Body, IdempotencyKey, current_user, once
 from .config import settings
 from .errors import TwiggyError
 from .limits import client_ip, limit_attempts
@@ -31,6 +32,11 @@ def caller(request: Request, authorization: str = Header(default=""), x_particip
     user = current_user(authorization)
     limit_attempts(f"group-user:{user['id']}", 240)
     return {"user": user}
+
+
+def _actor(who: dict) -> str:
+    """Whose keys these are. A guest has no account; only a hash of their token is kept."""
+    return who["user"]["id"] if "user" in who else "guest:" + hashlib.sha256(who["token"].encode()).hexdigest()
 
 
 Money = Annotated[int | None, Field(default=None, ge=1, le=1_000_000)]
@@ -104,9 +110,13 @@ def update_me(group_id: str, body: Me, who: dict = Depends(caller)):
 
 
 @router.post("/{group_id}/items", status_code=201)
-def add(group_id: str, body: Item, who: dict = Depends(caller)):
-    groups.add_item(group_id, body.dish_id, body.quantity, **who)
-    return groups.view(group_id, **who)
+def add(group_id: str, body: Item, response: Response, key: IdempotencyKey = None, who: dict = Depends(caller)):
+    def work() -> dict:
+        groups.add_item(group_id, body.dish_id, body.quantity, **who)
+        return {"added": True}
+
+    once(_actor(who), "group_add_item", key, {"group_id": group_id, **body.model_dump()}, response, work)
+    return groups.view(group_id, **who)  # the group as it is now: others may have added to it since
 
 
 @router.put("/{group_id}/items/{line_id}")
@@ -174,8 +184,9 @@ def preview(group_id: str, user: dict = Depends(host)):
 
 
 @router.post("/{group_id}/confirm")
-def confirm(group_id: str, body: Confirm, user: dict = Depends(host)):
-    return groups.confirm(user, group_id, body.confirmation_id, body.reconfirmation_id)
+def confirm(group_id: str, body: Confirm, response: Response, key: IdempotencyKey = None, user: dict = Depends(host)):
+    return once(user["id"], "group_confirm", key, {"group_id": group_id, **body.model_dump()}, response,
+                lambda: groups.confirm(user, group_id, body.confirmation_id, body.reconfirmation_id))
 
 
 @router.post("/{group_id}/cancel")

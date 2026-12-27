@@ -636,6 +636,7 @@ def confirm(user: dict, group_id: str, confirmation_id: str, reconfirmation_id: 
             again = _confirmation(conn, user, group, view_, lines, "reconfirm", parent=confirmation_id)
             pending = TwiggyError("RECONFIRMATION_REQUIRED", f"Not placed yet: {' and '.join(reasons)}. Confirm ₹{view_['total']} again.", 409,
                                   reconfirmation_id=again, total=view_["total"], reasons=reasons)
+            pending.committed = True
         if not pending:
             order = orders._insert_order(conn, user, view_, confirmation_id)
             conn.execute("UPDATE confirmations SET used_at = ? WHERE id IN (?, ?)", (time.time(), confirmation_id, second["id"] if second else None))
