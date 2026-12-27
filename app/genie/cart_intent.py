@@ -8,8 +8,9 @@ import re
 
 from . import nlu
 
-# "also", "one more", "aur ek ..." put something beside what is there
-_ADDITIVE = re.compile(r"\b(?:also|another|more|extra|plus|bhi|saath|add\w*|jod\w*|dal do|daal(?!\s+(?:makhani|tadka|fry)\b)\w*)\b|"
+# "also", "one more", "aur ek ...", "both" put something beside what is there
+_ADDITIVE = re.compile(r"\b(?:also|another|more|extra|plus|bhi|saath|both|dono|add\w*|jod\w*|dal do|daal(?!\s+(?:makhani|tadka|fry)\b)\w*)\b|"
+                       r"^\W*(?:and|aur)\b|\b(?:ek|one) aur\b|"
                        r"\bas well\b|\btoo(?! (?:much|many|spicy|hot|big|little)\b)\b|"
                        r"\b(?:and|aur) (?=(?:a|an|one|two|three|four|five|ek|do|teen|\d)\b)")
 _BILL_TOO = re.compile(r"\b(?:and|aur) (?:phir )?(?:the )?(?:bill|total)\b")
@@ -25,6 +26,24 @@ _REQUESTS = re.compile(r"\b(?:add\w*|order|get|send|bring|buy|put|have|take|want
                        r"chahiye|mangwa\w*|mangao|bhej\w*|lagao|laga|daal\w*|dal do|de do|dena|karo|kar do|kardo|yes|yeah|yep|ok|okay|sure|haan|"
                        r"theek|chalo|first|second|third|1st|2nd|3rd|one|that|this|same|usual|both|either|any|anything|whichever|choose|pick|"
                        r"decide|surprise|wala|wali|wahi|plates?|portions?|feed me|let'?s|sounds good|please)\b")
+
+
+# what may surround a dish's name in a message that only says which one, and how many, and asks to see the total
+_REFINING = frozenset("""a an the one two three four five ek do teen char chaar paanch single plate plates portion portions of just
+    only sirf bas actually please pls make it that i i'd want get me wala wali hi ok okay no not nahi then wanted meant prefer kar
+    karo de dijiye chahiye mujhe""".split())
+_SEE_TOTAL = re.compile(r"\b(?:let me see|show(?: me)?|tell me|dikha\w*|batao|bataiye)\b[^.;!?]{0,25}?\b(?:total|bill|price)\b(?: first)?|"
+                        r"\b(?:total|bill) (?:dikha\w*|batao|bataiye|please|first)\b(?: do)?")
+_LEFT_TO_US = re.compile(r"\b(?:whichever|any|koi bhi)\b[^.;!?]{0,40}?\b(?:fine|ok|okay|chalega)\b|"
+                         r"\b(?:you|aap|tum) (?:choose|pick|decide)(?: karo| kar lo)?\b")
+
+
+def only_refines(text: str, sort: str) -> bool:
+    """Does the message say nothing but which dish of this kind, how many, and to show the total or choose the place?
+    "For my friend", "aur", "she is joining" each say more than that, and then nothing is taken out on a guess."""
+    rest = _LEFT_TO_US.sub(" ", _SEE_TOTAL.sub(" ", text))
+    named = {w for n in nlu.dish_vocabulary() if kind(n) == sort for w in _words(n)} | {sort, "veg"}
+    return all(w in _REFINING or w.rstrip("s") in named for w in re.findall(r"[a-z']+", rest))
 
 
 def additive(text: str) -> bool:
@@ -60,8 +79,8 @@ def kind(name: str) -> str:
 
 
 def distinctive(name: str) -> set[str]:
-    """The words that pick this dish out from others of its kind ("mutton"); the whole name if there are none."""
-    words = _words(nlu.base_name(name)) - {"veg"}
+    """The words that pick this dish out from others of its kind ("mutton", "veg"); the whole name if there are none."""
+    words = _words(nlu.base_name(name))
     return words - {kind(name)} or words
 
 

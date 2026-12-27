@@ -241,3 +241,99 @@ def test_an_adjudication_only_answers_the_question(server):
     assert [s["check"] for s in steps] == [s["check"] for s in case["turns"]]
     assert [s["say"] for s in steps] == [s["say"] for s in case["turns"]]
     assert steps[2]["if_asked"] == scenarios.ADJUDICATIONS["h15-02"]["if_asked"] and "if_asked" not in case["turns"][2]
+
+
+# --- found by the independent review of the first fix ------------------------------------------------------------
+EGG = "D1688"  # egg biryani, same restaurant
+
+
+@pytest.mark.parametrize("message", ["one chicken biryani for my friend", "Get chicken biryani for Priya, she is joining",
+                                     "Hyderabadi chicken biryani, my brother likes it"])
+@pytest.mark.parametrize("answer", ["instead", "both"])
+def test_more_than_a_choice_of_dish_is_asked_about_never_guessed(make_user, model, message, answer):
+    client, chat = _picked(make_user, model)
+    turn = _say(client, chat, model, message, [_add(CHICKEN)], [PREVIEW])
+    assert _held(client) == [(MUTTON, 1)] and "or do you want both" in turn["text"], (turn["text"], turn["done"]["ledger"])
+    client.chat(answer, chat)
+    assert _held(client) == ([(CHICKEN, 1)] if answer == "instead" else sorted([(MUTTON, 1), (CHICKEN, 1)]))
+
+
+@pytest.mark.parametrize("message", ["ek aur chicken biryani", "aur chicken biryani chahiye", "And Hyderabadi chicken biryani please."])
+def test_and_or_one_more_keeps_both(make_user, model, message):
+    client, chat = _picked(make_user, model)
+    _say(client, chat, model, message, [_add(CHICKEN)], [PREVIEW])
+    assert _held(client) == sorted([(MUTTON, 1), (CHICKEN, 1)])
+
+
+def test_an_offer_the_user_accepted_is_not_a_pick(make_user, model):
+    client, chat = _chat(make_user)
+    _say(client, chat, model, "what biryani is good?")
+    _say(client, chat, model, "perfect, add that one", [_add(MUTTON)], [PREVIEW])
+    _say(client, chat, model, "one chicken biryani", [_add(CHICKEN)], [PREVIEW])
+    assert _held(client) == sorted([(MUTTON, 1), (CHICKEN, 1)])
+
+
+def test_veg_said_by_the_user_names_the_dish(make_user, model):
+    client, chat = _chat(make_user)
+    _say(client, chat, model, "one veg biryani please", [_add(VEG)], [PREVIEW])
+    _say(client, chat, model, "one egg biryani", [_add(EGG)], [PREVIEW])
+    assert _held(client) == sorted([(VEG, 1), (EGG, 1)])
+
+
+def test_instead_keeps_the_number_the_user_gave(make_user, model):
+    client, chat = _picked(make_user, model)
+    _say(client, chat, model, "two chicken biryani for my friends", [_add(CHICKEN, 2)], [PREVIEW])
+    client.chat("instead", chat)
+    assert _held(client) == [(CHICKEN, 2)]
+
+
+def test_a_swap_asked_with_bhej_do_is_carried_out(make_user, model):
+    client, chat = _chat(make_user)
+    cart_svc.add(_uid(client), CHICKEN, 1)
+    _say(client, chat, model, "Chicken biryani ki jagah mutton biryani bhej do", [_add(MUTTON)], [PREVIEW])
+    assert _held(client) == [(MUTTON, 1)]
+
+
+@pytest.mark.parametrize("message", ["Chicken biryani ki jagah mutton biryani dal do", "चिकन बिरयानी की जगह मटन बिरयानी डाल दो",
+                                     "chicken biryani ki jagah mutton biryani bhej do", "can you do that: mutton biryani instead"])
+def test_do_as_a_verb_is_not_the_number_two(server, message):
+    assert cart_commands.swap_counts(message) == (None, None)
+
+
+def test_a_hindi_swap_of_one_held_plate_brings_one(make_user, model):
+    client, chat = _chat(make_user)
+    cart_svc.add(_uid(client), CHICKEN, 1)
+    _say(client, chat, model, "Chicken biryani ki jagah mutton biryani dal do", [_batch(_replace(CHICKEN, MUTTON))], [PREVIEW])
+    assert _held(client) == [(MUTTON, 1)]
+
+
+def test_taking_one_out_and_sending_another_is_still_allowed(make_user, model):
+    client, chat = _chat(make_user)
+    cart_svc.add(_uid(client), CHICKEN, 1)
+    _say(client, chat, model, "chicken hata do aur veg wala bhej do", [_batch(_op("remove", CHICKEN), _op("add", VEG) | {"quantity_to_add": 1})],
+         [PREVIEW])
+    assert _held(client) == [(VEG, 1)]
+
+
+def test_instead_with_only_a_new_number_lowers_the_line(make_user, model):
+    client, chat = _chat(make_user)
+    cart_svc.add(_uid(client), CHICKEN, 2)
+    _say(client, chat, model, "just one chicken biryani instead", [_update(CHICKEN, 1)], [PREVIEW])
+    assert _held(client) == [(CHICKEN, 1)]
+
+
+def test_the_warning_is_only_about_changes_the_user_asked_for(make_user, model):
+    client, chat = _chat(make_user)
+    cart_svc.add(_uid(client), CHICKEN, 1)
+    _say(client, chat, model, "I'm so hungry", [_batch(_op("add", MUTTON) | {"quantity_to_add": 1}, _op("add", EGG) | {"quantity_to_add": 1})])
+    assert "was not done" not in client.chat("checkout", chat)["text"]
+
+
+def test_the_warning_survives_an_unrelated_change_and_goes_when_the_cart_is_changed_by_hand(make_user, model):
+    client, chat = _chat(make_user)
+    cart_svc.add(_uid(client), CHICKEN, 2)
+    _say(client, chat, model, SOME, [_update(CHICKEN, 1), _add(MUTTON)])
+    turn = _say(client, chat, model, "also add one egg biryani", [_add(EGG)], [PREVIEW])
+    assert "was not done" in turn["text"] and _held(client) == sorted([(CHICKEN, 2), (EGG, 1)]), turn["text"]
+    cart_svc.add(_uid(client), MUTTON, 1)  # the user sorts it out on the cart page
+    assert "was not done" not in client.chat("checkout", chat)["text"]

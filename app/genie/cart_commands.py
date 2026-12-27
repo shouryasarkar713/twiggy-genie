@@ -232,21 +232,27 @@ _SWAP_SIDES = (re.compile(r"\b(?:swap|replace|change|switch|trade)\b(?P<old>.*?)
                re.compile(r"(?P<new>.*?)\binstead of\b(?P<old>[^.,;]*)"),
                re.compile(r"(?P<old>[^.,;]*?)\b(?:ki jagah|ke badle)\b(?P<new>.*)"))
 _HOW_MANY = r"\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|ek|do|teen|chaar|char|paanch"
-# "that one", "the first one" and "kar do" hold no number
-_NOT_A_COUNT = re.compile(r"\b(?:that|this|the|which|first|second|third|last|another|cheaper|milder) one\b|\b(?:kar|de|daal|laga|add kar|rakh) do\b")
+# "that one" and "the first one" hold no number
+_NOT_A_COUNT = re.compile(r"\b(?:that|this|the|which|first|second|third|last|another|cheaper|milder) one\b")
 
 
-def names_a_new_dish(message: str) -> bool:
-    """A swap that says what comes in, not only what goes."""
+def incoming(message: str) -> str:
+    """The part of a swap that says what comes in; empty when the words are not a swap of one thing for another."""
     text = nlu.normalise(message)
-    return any((m := shape.search(text)) and _words(m["new"]) - {"please", "it", "that"} for shape in _SWAP_SIDES)
+    return next((m["new"] for shape in _SWAP_SIDES if (m := shape.search(text))), "")
+
+
+def _two_only_before_food(text: str) -> str:
+    """"do" is two only in front of plates or a dish; in "bhej do", "daal do", "do it" it is the verb."""
+    food = {w for n in nlu.dish_vocabulary() for w in re.findall(r"[a-z]+", n.lower())} | {"plate", "plates", "portion", "portions"}
+    return re.sub(r"\bdo\b(?! (?:%s)\b)" % "|".join(sorted(food, key=len, reverse=True)), " ", text)
 
 
 def swap_counts(message: str) -> tuple[int | None, int | None]:
     """(plates to take off the old line, plates of the new dish) as the user says them; None: not said, which for the
     old line means all of it and for the new dish the same number. "a chicken biryani" is one of those held; "a mutton
     biryani" coming in only names the dish."""
-    text = _NOT_A_COUNT.sub(" ", nlu.normalise(message))
+    text = _two_only_before_food(_NOT_A_COUNT.sub(" ", nlu.normalise(message)))
     for shape in _SWAP_SIDES:
         if not (match := shape.search(text)):
             continue
@@ -291,7 +297,7 @@ def is_swap_instruction(message: str) -> bool:
     old = rf"(?:{some}|it|this|that|this one|that one|{one})"
     mild = rf"something (?:{_MILD}|cheaper|else)"
     lead = r"(?:(?:get me|add|send me|i want|i'?ll have|make it|give me) )?"
-    do = r"(?: (?:do|de do|dedo|lagao|add karo|kar do|chahiye|rakho|rakhiye|rakh do|daalo|daalo do))?"
+    do = r"(?: (?:do|de do|dedo|lagao|add karo|kar do|chahiye|rakho|rakhiye|rakh do|daalo|daalo do|bhejo|bhej do|mangwa do|mangwa lo))?"
     shapes = (rf"(?:replace|swap|change) {old} (?:with|for) (?:{one}|{mild})",
               rf"{lead}(?:{one}|{mild}) instead(?: of {old})?",
               rf"instead of {old} {lead}{one}",
@@ -549,6 +555,36 @@ async def answer_count(question: dict, message: str, tools, state: dict, user: d
         return None
     quantity = question["count"] + (line["quantity"] if more else 0)
     return await execute(Command("set", quantity, line["name"].lower()), tools, state, user, preview_text)
+
+
+_INSTEAD_OF_IT = re.compile(r"(?:(?:yes|ok|okay|haan) )*(?:(?:the new one )?instead(?: of it)?|replace(?: it)?|swap(?: it)?|badal do|uski jagah)"
+                            r"(?: please)?")
+_BOTH_OF_THEM = re.compile(r"(?:(?:yes|ok|okay|haan) )*(?:(?:keep |i want )?both|(?:add (?:it )?)?as well|also(?: add it)?|dono)(?: please)?")
+
+
+async def answer_which(question: dict, message: str, tools, state: dict, preview_text) -> str | None:
+    """The reply to "should this take its place, or do you want both?". None: it said neither."""
+    text = re.sub(r"\s*,\s*", " ", _answering(message)).strip() or nlu.normalise(message).strip(" .!")
+    if re.search(r"[?？]", message):
+        return None
+    instead, both = _INSTEAD_OF_IT.fullmatch(text), _BOTH_OF_THEM.fullmatch(text)
+    if not (instead or both):
+        return None
+    line = next((i for i in (await tools.peek_cart())["items"] if i["dish_id"] == question["old"]), None)
+    if line is None:
+        return None
+    if instead:
+        changes = swap_operations(line, question["new"], None, question["quantity"])
+        if changes[0]["action"] == "replace":
+            return await swap(tools, state, line, question["new"], preview_text)
+        result = await tools.apply(changes)
+        if not result["ok"]:
+            return f"I did not change your cart. {result['error']['message']}"
+        return f"Swapped it in, in place of {line['name']}.\n{await _show(tools, state, preview_text)}"
+    result = await tools.call("add_to_cart", dish_id=question["new"], quantity=question["quantity"])
+    if not result["ok"]:
+        return f"I did not change your cart. {result['error']['message']}"
+    return f"Added it as well.\n{await _show(tools, state, preview_text)}"
 
 
 async def answer(question: dict, message: str, tools, state: dict, user: dict, preview_text) -> str | None:

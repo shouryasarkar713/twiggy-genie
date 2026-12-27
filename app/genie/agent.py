@@ -14,7 +14,7 @@ from ..config import settings
 from ..errors import TwiggyError
 from ..limits import limit_attempts
 from ..services import ai_connections
-from . import cart_commands, confirm_classifier, conflicts, nlu, tools as mcp_tools
+from . import cart_commands, cart_intent, confirm_classifier, conflicts, nlu, tools as mcp_tools
 from .model_config import ModelConfig, server_default
 from .llm import LLMError
 from .planner_llm import LLMPlanner
@@ -209,8 +209,22 @@ def _note_what_left(state: dict, before: set[str], after: set[str], events: list
 
 def _left_out(state: dict) -> str:
     """Under a preview that follows a change the user asked for and did not get: it is their old cart, and they are told."""
-    return (f"\n\nPlease check before you say yes: what you asked for with \"{state['unfulfilled']}\" was not done, so this "
-            "order does not include it.")
+    words = re.sub(r"[?？]", "", state["unfulfilled"]).strip()  # quoted, so it is not read as a question to answer
+    return f"\n\nPlease check before you say yes: what you asked for with \"{words}\" was not done, so this order does not include it."
+
+
+def _forget_undone(state: dict) -> None:
+    state.pop("unfulfilled", None)
+    state.pop("unfulfilled_meta", None)
+
+
+def _settled(state: dict, before: dict[str, int], after: dict[str, int], names: dict[str, str]) -> bool:
+    """Does this turn's change answer the one that was not made? It does if it touches a dish those words name, or if the
+    user has already had the warning under a preview and has moved on."""
+    words = nlu.normalise(state["unfulfilled"])
+    changed = {d for d in {*before, *after} if before.get(d) != after.get(d)}
+    return bool((state.get("unfulfilled_meta") or {}).get("shown")) \
+        or any(cart_intent.names_it(names[d], words) for d in changed)
 
 
 async def _show_pending(tools, state: dict, user: dict) -> str:
@@ -266,7 +280,12 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
                 parsed = nlu.parse(message)
                 async with mcp_tools.connect(user["id"], state, emit, message) as tools:
                     pending_before = dict(state["pending"]) if state["pending"] else None
-                    held_before = {i["dish_id"]: i["quantity"] for i in (await tools.peek_cart())["items"]}
+                    cart_then = (await tools.peek_cart())["items"]
+                    held_before = {i["dish_id"]: i["quantity"] for i in cart_then}
+                    dish_names = {i["dish_id"]: i["name"] for i in cart_then}
+                    told = state.get("unfulfilled_meta")
+                    if told and told["cart"] != held_before:  # changed by hand or elsewhere since: the warning is stale
+                        _forget_undone(state)
                     undone_before = state.get("unfulfilled")
                     conditional_pending = False
                     handled_pending = False
@@ -283,6 +302,7 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
                     # set by the last turn when what "instead" would stand in for was refused or already taken out
                     state["instead_of_gone"] = state.pop("instead_next", False)
                     counting = state.pop("count_question", None)  # "in total, or more?" is good for one reply
+                    choosing = state.pop("which_question", None)  # "instead of it, or both?" likewise
                     absorb_constraints(state, parsed, message)
                     state["unrecorded_reaction"] = (
                         parsed.unrecorded_reaction if parsed.unrecorded_reaction
@@ -422,6 +442,8 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
                         done_by_code = None
                         if question and mode != "unresolved":
                             done_by_code = await cart_commands.answer(question, message, tools, state, user, preview_text)
+                        if done_by_code is None and choosing and own and mode != "unresolved":
+                            done_by_code = await cart_commands.answer_which(choosing, own, tools, state, preview_text)
                         if done_by_code is None and counting and own and mode != "unresolved":
                             done_by_code = await cart_commands.answer_count(counting, own, tools, state, user, preview_text)
                         several = [] if mode == "unresolved" or command or not own else cart_commands.parts_of(own)
@@ -494,16 +516,25 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
                                 if streamed:
                                     await emit({"type": "text", "delta": reminder})
                                 reply = (reply or "").rstrip() + reminder
-                    held_now = {i["dish_id"]: i["quantity"] for i in (await tools.peek_cart())["items"]}
+                    cart_now = (await tools.peek_cart())["items"]
+                    held_now = {i["dish_id"]: i["quantity"] for i in cart_now}
+                    dish_names |= {i["dish_id"]: i["name"] for i in cart_now}
                     _note_what_left(state, set(held_before), set(held_now), tools.events)
-                    changed_since_told = held_now != held_before and state.get("unfulfilled") == undone_before
-                    if not held_now or tools.events or changed_since_told:
-                        state.pop("unfulfilled", None)
-                    elif tools.preview is not None and state.get("unfulfilled") and state["pending"]:
-                        note = _left_out(state)
-                        if streamed:
-                            await emit({"type": "text", "delta": note})
-                        reply = (reply or "").rstrip() + note
+                    if nlu.is_acknowledgement(message):  # "perfect": what is in the cart is accepted
+                        state.pop("picked", None)
+                    if not held_now or tools.events or (undone_before and state.get("unfulfilled") == undone_before
+                                                        and held_now != held_before
+                                                        and _settled(state, held_before, held_now, dish_names)):
+                        _forget_undone(state)
+                    elif state.get("unfulfilled"):
+                        meta = state.get("unfulfilled_meta") if state["unfulfilled"] == undone_before else None
+                        meta = {"shown": bool(meta and meta["shown"]), "cart": held_now}
+                        if tools.preview is not None and state["pending"]:
+                            note, meta["shown"] = _left_out(state), True
+                            if streamed:
+                                await emit({"type": "text", "delta": note})
+                            reply = (reply or "").rstrip() + note
+                        state["unfulfilled_meta"] = meta
                     calls, actions, ledger = tools.calls, tools.events, tools.ledger
                 if planner == "code":  # the model must know what happened while it was not asked
                     state["history"] = [*state.get("history", []), {"role": "user", "content": message},
