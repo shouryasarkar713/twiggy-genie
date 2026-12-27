@@ -97,6 +97,9 @@ class Settings:
     allowed_hosts = property(lambda self: [h.strip() for h in env("MCP_ALLOWED_HOSTS", env("RENDER_EXTERNAL_HOSTNAME")).split(",") if h.strip()])
     # "llm" (default) uses the configured model; "rules" is the explicit offline planner, no model.
     genie_planner = property(lambda self: env("GENIE_PLANNER", "llm").lower())
+    # Stage 1 shadow-mode IntentFrame interpreter (disabled by default; never mutates state).
+    intent_shadow_enabled = property(lambda self: env("GENIE_INTENT_SHADOW", "0") == "1")
+    intent_shadow_timeout_seconds = property(lambda self: float(env("GENIE_INTENT_SHADOW_TIMEOUT", "15")))
     # the Claude Code CLI under your own subscription login: opt-in, and never on a hosted server
     local_claude = property(lambda self: env("TWIGGY_LOCAL_CLAUDE") == "1")
     hosted = property(lambda self: bool(env("RENDER")) or env("TWIGGY_ENV").lower() == "production")
