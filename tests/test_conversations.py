@@ -412,9 +412,21 @@ def test_a_clear_request_lets_the_model_take_a_line_out(make_user, model, messag
     one, two = two_at_one_restaurant("Masala Dosa", "Idli Sambar")
     client = make_user("veg", [], 90000)
     put(client, one)
-    model.script = [does("update_cart_item", {"dish_id": one["id"], "quantity": 0}), says("")]
+    swap = [does("add_to_cart", {"dish_id": two["id"]})] if "idli" in message.lower() else []
+    model.script = [does("update_cart_item", {"dish_id": one["id"], "quantity": 0}), *swap, says("")]
     client.chat(message, uuid.uuid4().hex)
     assert "Masala Dosa" not in cart(client)
+
+
+@pytest.mark.parametrize("message", ["Can you trade the masala dosa for an idli sambar? Leave the rest alone.",
+                                     "Hmm, on second thought give me idli sambar in place of the masala dosa."])
+def test_half_of_a_trade_is_not_saved(make_user, model, message):
+    one, _ = two_at_one_restaurant("Masala Dosa", "Idli Sambar")
+    client = make_user("veg", [], 90000)
+    put(client, one)
+    model.script = [does("update_cart_item", {"dish_id": one["id"], "quantity": 0}), says("")]
+    reply = client.chat(message, uuid.uuid4().hex)["text"]
+    assert cart(client) == {"Masala Dosa": 1} and "new dish" in reply
 
 
 @pytest.mark.parametrize("message", ["don't remove the masala dosa", "please do not take the masala dosa off",

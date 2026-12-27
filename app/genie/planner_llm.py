@@ -147,6 +147,10 @@ _ASKS_BACK = re.compile(r"\b(?:again|back|wapas|same|phir se)\b")
 _SWAPPISH = re.compile(r"\b(?:something else|another|different|cheaper|less spicy|milder|instead)\b")
 _ORDINAL = re.compile(r"\b(?:first|second|third|1st|2nd|3rd)\b")
 _SENDS = re.compile(r"\b(?:bhej\w*|de do|daal\w*|mangwa\w*|mangao|lagao|chahiye|get|send|bring|give|order|add)\b")
+# "price with everything?", "kitne ka padega sab milake?": what the whole cart comes to, in other words than "total"
+_PRICE_OF_IT_ALL = re.compile(r"\b(?:price|cost)\b[^.;!?]{0,20}\b(?:everything|all|altogether|cart|order|fees)\b|"
+                              r"\b(?:total|final|all.inclusive) (?:price|cost)\b|"
+                              r"\bkitn\w* (?:ka |ki )?(?:hua|hoga|ho gaya|banega|bana|padega|pada|lagega|total)\b")
 _REFERS = re.compile(r"\b(?:that|this|it|them|those|same|yes|perfect|wahi|wohi)\b")
 
 # why one dish the model chose by itself may give way to another one it chooses
@@ -556,6 +560,11 @@ class LLMPlanner:
                 changed = self.changed_cart = previewed = False
                 await say("I could not finish that, so your cart is unchanged. Please try asking in a simpler way.")
             await stream.flush()
+            if self.tools.staged and await self._half_a_swap():  # half of what was asked is not saved
+                self.tools.discard()
+                changed = self.changed_cart = previewed = False
+                self.blocked_preview = self.batch_failed = self.asked_part_refused = True
+                refusals.append("a swap needs the new dish too, and it was not added")
             if self.tools.staged:  # everything the model changed, written now in one transaction
                 only_removals = all(o["op"] == "set" and not o["quantity"] for o in self.tools.staged)
                 committed = await self.tools.commit()
@@ -1130,41 +1139,56 @@ class LLMPlanner:
         return cart_commands.is_swap_instruction(self.swap_words) or \
             bool(_SWAP_TALK.search(text) and not _NOT_TAKING.search(text) and not _KEEP_CART.search(text))
 
-    def _check_swap(self, ops: list[tuple[str, dict]], held: dict[str, int]) -> tuple[list[tuple[str, dict]], str | None]:
-        """A swap of some plates is one operation: what leaves and what comes in must both be the user's numbers.
-        A lowered line alone never licenses an addition."""
+    def _moved(self, after: dict[str, int]) -> tuple[dict[str, int], dict[str, int]]:
+        """(plates gone from each line, plates come in) since the turn began."""
+        before = self.cart_before
+        return ({d: n - after.get(d, 0) for d, n in before.items() if after.get(d, 0) < n},
+                {d: n - before.get(d, 0) for d, n in after.items() if n > before.get(d, 0)})
+
+    def _check_swap(self, ops: list[tuple[str, dict]], now: dict[str, int]) -> tuple[list[tuple[str, dict]], str | None]:
+        """A swap of some plates is one operation: what leaves and what comes in must both be the user's numbers, however
+        many responses the model takes over it. `now` is the cart with this turn's earlier changes."""
         if not self._swap_requested():
             return ops, None
         out, coming = cart_commands.swap_counts(self.swap_words)
         rewritten: list[tuple[str, dict]] = []
         for name, args in ops:
             old = str(args.get("old_dish_id"))
-            if name == "replace_cart_item" and out and out < held.get(old, 0):  # a replace would move the whole line
+            if name == "replace_cart_item" and out and out < now.get(old, 0):  # a replace would move the whole line
                 extra = {k: args[k] for k in ("require_diet", "exclude_allergens") if k in args}
-                rewritten += [("update_cart_item", {"dish_id": old, "quantity": held[old] - out, **extra}),
+                rewritten += [("update_cart_item", {"dish_id": old, "quantity": now[old] - out, **extra}),
                               ("add_to_cart", {"dish_id": str(args.get("new_dish_id")), "quantity": coming or out, **extra})]
             else:
                 rewritten.append((name, args))
-        lowered = {str(a.get("dish_id")): held[str(a.get("dish_id"))] - q for n, a in rewritten
-                   if n == "update_cart_item" and str(a.get("dish_id")) in held
-                   and (q := _whole(a.get("quantity"))) is not None and 0 <= q < held[str(a.get("dish_id"))]}
-        added = [(str(a.get("dish_id")), _whole(a.get("quantity", 1))) for n, a in rewritten
-                 if n == "add_to_cart" and str(a.get("dish_id")) not in held]
-        replaced = any(n == "replace_cart_item" for n, _ in rewritten)
+        after, replaced = dict(now), False
+        for name, args in rewritten:
+            dish, q = str(args.get("dish_id")), _whole(args.get("quantity", 1))
+            if name == "replace_cart_item":
+                replaced = True
+            elif q is not None and name == "update_cart_item":
+                after[dish] = q
+            elif q is not None and name == "add_to_cart":
+                after[dish] = after.get(dish, 0) + q
+        gone, came = self._moved(after)
         # less than a whole line, or a whole line that is not the number they named
-        partly = any(held[d] > gone for d, gone in lowered.items()) or bool(out and any(g != out for g in lowered.values()))
-        if lowered and partly and (added or replaced):
-            gone = next(iter(lowered.values()))
-            if len(lowered) == 1 == len(added) and not replaced and out == gone and added[0][1] == (coming or out):
-                self.swap_ok = {added[0][0], next(iter(lowered))}
+        partly = any(after.get(d, 0) for d in gone) or bool(out and any(g != out for g in gone.values()))
+        if gone and came and partly:
+            if len(gone) == 1 == len(came) and not replaced and out == next(iter(gone.values())) \
+                    and next(iter(came.values())) == (coming or out):
+                self.swap_ok = {*gone, *came}
                 return rewritten, None
             return rewritten, ("That is not the swap the user asked for. Take exactly the number of plates they named off the old "
                                "line and add the same number (or the number they gave) of the new dish, in one call. If they "
                                "named no number, ask how many.")
-        if lowered and not added and not replaced and (coming_in := cart_commands.incoming(self.swap_words)) \
-                and nlu.match_dishes(coming_in)[0] and not any(cart_intent.names_it(_dish_name(d), coming_in) for d in lowered):
-            return rewritten, "A swap needs the new dish too. Send the removal and the addition in one call."
         return rewritten, None
+
+    async def _half_a_swap(self) -> bool:
+        """At the end of the turn: the words name a dish to come in, plates were taken off, and nothing came."""
+        coming_in = cart_commands.incoming(self.swap_words)
+        if not (self._swap_requested() and coming_in and nlu.match_dishes(coming_in)[0]):
+            return False
+        gone, came = self._moved({i["dish_id"]: i["quantity"] for i in (await self.tools.peek_cart())["items"]})
+        return bool(gone) and not came and not any(cart_intent.names_it(_dish_name(d), coming_in) for d in gone)
 
     # --- whose choice a cart line was ---
 
@@ -1255,7 +1279,8 @@ class LLMPlanner:
                     and any(cart_intent.kind(_dish_name(d)) == cart_intent.kind(name) for d in self.cart_before))
 
     def _asks_the_price_of_the_cart(self) -> bool:
-        return self._asks_for_the_figures() and not any(re.search(rf"\b{f}s?\b", self.parsed.text) for f in grounding._OTHER_FOODS)
+        return bool(_PRICE_OF_IT_ALL.search(self.parsed.text)) and not (self.parsed.dishes or self.parsed.cuisine) \
+            and not any(re.search(rf"\b{f}s?\b", self.parsed.text) for f in grounding._OTHER_FOODS)
 
     async def _after_change(self, message: str, committed: bool | None, say) -> None:
         """What the turn leaves behind: which new lines are the model's own picks, what it swapped for one, and whether

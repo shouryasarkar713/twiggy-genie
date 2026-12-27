@@ -100,6 +100,15 @@ def test_a_swap_that_does_not_add_up_changes_nothing(make_user, model, case):
     assert client.get("/api/orders")["orders"] == []
 
 
+def test_a_swap_the_model_makes_over_two_responses_is_still_one_change(make_user, model):
+    client, chat = _chat(make_user)
+    cart_svc.add(_uid(client), CHICKEN, 2)
+    version = client.get("/api/cart")["version"]
+    turn = _say(client, chat, model, "Swap one of those for a mutton biryani.", [_update(CHICKEN, 1)], [_add(MUTTON)], [PREVIEW])
+    assert _held(client) == sorted([(CHICKEN, 1), (MUTTON, 1)]) and client.get("/api/cart")["version"] == version + 1, \
+        (turn["text"], turn["done"]["ledger"])
+
+
 def test_an_old_cart_shown_after_a_failed_swap_says_so(make_user, model):
     client, chat = _chat(make_user)
     cart_svc.add(_uid(client), CHICKEN, 3)
@@ -226,6 +235,15 @@ def test_a_question_about_the_price_of_the_cart_shows_it(make_user, model, messa
     cart_svc.add(_uid(client), CHICKEN, 1)
     turn = _say(client, chat, model, message, [PREVIEW])
     assert turn["preview"] and _held(client) == [(CHICKEN, 1)], (turn["text"], turn["done"]["ledger"])
+
+
+@pytest.mark.parametrize("message", ["what is the bill of rights?", "what is the price of gold today?",
+                                     "kitne restaurant hain sab?"])
+def test_a_question_that_is_not_about_the_cart_shows_no_preview(make_user, model, message):
+    client, chat = _chat(make_user)
+    cart_svc.add(_uid(client), CHICKEN, 1)
+    turn = _say(client, chat, model, message, [PREVIEW])
+    assert turn["preview"] is None and not turn["done"]["awaiting_confirmation"], turn["done"]["ledger"]
 
 
 def test_the_words_that_decide(server):

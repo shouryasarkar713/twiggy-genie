@@ -229,7 +229,7 @@ def sounds_like_replacement(message: str, held: list[str]) -> bool:
 
 
 _SWAP_SIDES = (re.compile(r"\b(?:swap|replace|change|switch|trade)\b(?P<old>.*?)\b(?:for|with)\b(?P<new>.*)"),
-               re.compile(r"(?P<new>.*?)\binstead of\b(?P<old>[^.,;]*)"),
+               re.compile(r"(?P<new>.*?)\b(?:instead of|in place of)\b(?P<old>[^.,;]*)"),
                re.compile(r"(?P<old>[^.,;]*?)\b(?:ki jagah|ke badle)\b(?P<new>.*)"))
 _HOW_MANY = r"\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|ek|do|teen|chaar|char|paanch"
 # "that one" and "the first one" hold no number
