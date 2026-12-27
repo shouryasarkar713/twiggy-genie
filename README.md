@@ -245,7 +245,7 @@ Settings, health checks, upgrades, backup and restore: **[docs/deployment/DEPLOY
 
 **Render** (`render.yaml`):
 
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/shouryasarkar713/twiggy-genie)
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/shouryasarkar713/twiggy-genie/tree/submission/2026-12-27)
 
 1. Use the button above, or New, Blueprint, pick this repository.
 2. Enter `NVIDIA_API_KEY` when asked. `JWT_SECRET` is generated; the public hostname is allow-listed automatically. The blueprint is set up for grading: it opens `/api/eval/token` and accepts writes without keys. Delete those two entries for any other use.

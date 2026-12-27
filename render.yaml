@@ -18,8 +18,8 @@ services:
         value: "8000"
       - key: JWT_SECRET
         generateValue: true
-      - key: TWIGGY_SECRETS_KEY   # 32 random bytes in base64, so users can store their own API keys
-        sync: false
+      - key: TWIGGY_SECRETS_KEY   # encrypts API keys that users add; Render generates 32 random bytes in base64
+        generateValue: true
       # The assignment's hidden tests ask for a token without signing up, and call the tools without keys.
       # Delete both lines for any other public server (docs/deployment/DEPLOYMENT.md).
       - key: EVAL_TOKEN_ENABLED
