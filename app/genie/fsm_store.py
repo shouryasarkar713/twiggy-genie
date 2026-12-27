@@ -72,7 +72,10 @@ def load_fsm_state(user_id: str, conversation_id: str) -> tuple[ConversationStat
     """
     with db.read() as conn:
         row = conn.execute(
-            "SELECT state, version FROM conversations WHERE id = ? AND user_id = ?",
+            "SELECT c.state, COALESCE(v.version, 0) AS version "
+            "FROM conversations c "
+            "LEFT JOIN conversation_versions v ON v.conversation_id = c.id "
+            "WHERE c.id = ? AND c.user_id = ?",
             (conversation_id, user_id),
         ).fetchone()
     if not row:
@@ -91,16 +94,20 @@ def save_fsm_state(
     *,
     expected_version: int,
 ) -> int:
-    """Persist FSM state using optimistic concurrency (`WHERE version = expected_version`).
+    """Persist FSM state using optimistic concurrency (`version == expected_version`).
 
-    Preserves all legacy keys in `conversations.state` JSON.
+    Preserves all legacy keys in `conversations.state` JSON and the 4-column shape of
+    `conversations` (version tracking lives in `conversation_versions` maintained by triggers).
     Returns the new row version on success, or raises OptimisticConcurrencyError on conflict.
     """
     now = time.time()
     serialized = serialize_state(state)
     with db.write() as conn:
         existing = conn.execute(
-            "SELECT user_id, state, version FROM conversations WHERE id = ?",
+            "SELECT c.user_id, c.state, COALESCE(v.version, 0) AS version "
+            "FROM conversations c "
+            "LEFT JOIN conversation_versions v ON v.conversation_id = c.id "
+            "WHERE c.id = ?",
             (conversation_id,),
         ).fetchone()
         if existing is None:
@@ -109,12 +116,16 @@ def save_fsm_state(
             blob = {"fsm": serialized}
             try:
                 conn.execute(
-                    "INSERT INTO conversations (id, user_id, state, updated_at, version) VALUES (?,?,?,?,?)",
-                    (conversation_id, user_id, json.dumps(blob), now, 1),
+                    "INSERT INTO conversations (id, user_id, state, updated_at) VALUES (?,?,?,?)",
+                    (conversation_id, user_id, json.dumps(blob), now),
                 )
             except sqlite3.IntegrityError:
                 raise OptimisticConcurrencyError(conversation_id, expected_version) from None
-            return 1
+            row = conn.execute(
+                "SELECT version FROM conversation_versions WHERE conversation_id = ?",
+                (conversation_id,),
+            ).fetchone()
+            return int(row["version"]) if row else 1
         if existing["user_id"] != user_id:
             # Never disclose or overwrite another user's conversation.
             raise OptimisticConcurrencyError(conversation_id, expected_version)
@@ -125,13 +136,16 @@ def save_fsm_state(
             blob = {}
         blob["fsm"] = serialized
         cur = conn.execute(
-            "UPDATE conversations SET state = ?, updated_at = ?, version = version + 1 "
-            "WHERE id = ? AND user_id = ? AND version = ?",
-            (json.dumps(blob), now, conversation_id, user_id, expected_version),
+            "UPDATE conversations SET state = ?, updated_at = ? WHERE id = ? AND user_id = ?",
+            (json.dumps(blob), now, conversation_id, user_id),
         )
         if cur.rowcount != 1:
             raise OptimisticConcurrencyError(conversation_id, expected_version)
-        return expected_version + 1
+        row = conn.execute(
+            "SELECT version FROM conversation_versions WHERE conversation_id = ?",
+            (conversation_id,),
+        ).fetchone()
+        return int(row["version"]) if row else expected_version + 1
 
 
 def recover_interrupted(state: ConversationState) -> ConversationState:

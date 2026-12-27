@@ -274,8 +274,11 @@ def test_a_group_survives_a_server_restart(tmp_path):
 
 
 def test_upgrading_an_existing_database_keeps_its_data(tmp_path, monkeypatch):
-    """A database made by the previous schema, with a user, a cart and a placed order, is migrated by the real code."""
+    """A database made by the previous schema, with a user, a cart, a placed order, and a conversation,
+    is migrated by the real code while preserving data and 4-column legacy writer compatibility."""
+    import json
     from app import db, seed
+    from app.genie import agent
     from app.services import cart, orders
 
     old_schema = tmp_path / "old_schema"
@@ -289,6 +292,7 @@ def test_upgrading_an_existing_database_keeps_its_data(tmp_path, monkeypatch):
         seed.seed()
         with db.write() as conn:
             conn.execute("INSERT INTO users VALUES ('u_old','old@example.com',NULL,'Old','veg','[\"peanut\"]',5000,'Pune','Pune',18.5,73.8,'2026-01-01')")
+            conn.execute("INSERT INTO conversations VALUES (?,?,?,?)", ("conv_old1", "u_old", json.dumps({"last_order_id": "ord_1"}), 123.0))
         with db.read() as conn:
             user = dict(conn.execute("SELECT * FROM users WHERE id = 'u_old'").fetchone())
         user["allergens"] = ["peanut"]
@@ -297,23 +301,80 @@ def test_upgrading_an_existing_database_keeps_its_data(tmp_path, monkeypatch):
         orders.place(user, orders.preview(user)["confirmation_id"])
         cart.add(user, item["id"], 2)  # and something still in the cart
 
+    orig_tables = ("users", "carts", "cart_items", "confirmations", "orders", "order_events", "restaurants", "dishes", "conversations")
+    with db.read() as conn:
+        cols = {t: [r[1] for r in conn.execute(f"PRAGMA table_info({t})")] for t in orig_tables}
+
     def snapshot() -> dict:
         with db.read() as conn:
-            return {t: sorted(tuple(r) for r in conn.execute(f"SELECT * FROM {t}"))
-                    for t in ("users", "carts", "cart_items", "confirmations", "orders", "order_events", "restaurants", "dishes")}
+            return {t: sorted(tuple(r) for r in conn.execute(f"SELECT {','.join(cols[t])} FROM {t}")) for t in orig_tables}
 
     before = snapshot()
-    assert before["orders"] and before["cart_items"]
-    assert db.migrate() == ["002_group_sessions.sql", "003_ai_connections.sql"] and db.migrate() == []
+    assert before["orders"] and before["cart_items"] and before["conversations"]
+    expected = [
+        "002_group_sessions.sql",
+        "003_ai_connections.sql",
+        "004_intent_shadow.sql",
+        "005_conversation_version.sql",
+        "006_turn_traces.sql",
+    ]
+    assert db.migrate() == expected and db.migrate() == []
     assert snapshot() == before
+
     new = ("group_sessions", "group_members", "group_lines", "group_order_lines")
+    additive = ("intent_shadow_logs", "turn_traces", "conversation_versions")
     with db.read() as conn:
         tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
         indexes = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'index'")}
         keys = {t: {r["table"] for r in conn.execute(f"PRAGMA foreign_key_list({t})")} for t in new}
         assert not conn.execute("PRAGMA foreign_key_check").fetchall()
-    assert set(new) <= tables and "idx_group_sessions_host" in indexes
+        # conversations keeps its exact 4-column positional shape for rollback compatibility
+        conv_cols = [r[1] for r in conn.execute("PRAGMA table_info(conversations)")]
+        assert conv_cols == ["id", "user_id", "state", "updated_at"]
+        # Migrated conversation defaults to version 0 in conversation_versions
+        ver_row = conn.execute("SELECT version FROM conversation_versions WHERE conversation_id = 'conv_old1'").fetchone()
+        assert ver_row is not None and ver_row[0] == 0
+        # Each migration recorded exactly once
+        mig_rows = [r[0] for r in conn.execute("SELECT name FROM schema_migrations ORDER BY name")]
+        assert mig_rows == ["001_init.sql", *expected]
+        assert len(mig_rows) == len(set(mig_rows))
+    assert set(new) <= tables and set(additive) <= tables
+    assert {
+        "idx_group_sessions_host",
+        "idx_intent_shadow_conv",
+        "idx_intent_shadow_created",
+        "idx_turn_traces_conv",
+        "idx_turn_traces_user",
+        "idx_turn_traces_created",
+        "idx_turn_traces_eval",
+    } <= indexes
     assert {"users", "restaurants", "orders"} <= keys["group_sessions"] and "group_sessions" in keys["group_members"]
+
+    # load_state / save_state after upgrade preserve data and bump version
+    state = agent.load_state("u_old", "conv_old1")
+    assert state["last_order_id"] == "ord_1"
+    agent.save_state("u_old", "conv_old1", state)
+    with db.read() as conn:
+        assert conn.execute("SELECT version FROM conversation_versions WHERE conversation_id = 'conv_old1'").fetchone()[0] == 1
+
+    # Unmodified legacy 4-column writer SQL (677611d / a1d62a3) continues to work and bumps version
+    with db.write() as conn:
+        conn.execute(
+            "INSERT INTO conversations VALUES (?,?,?,?) "
+            "ON CONFLICT (id) DO UPDATE SET state = excluded.state, updated_at = excluded.updated_at "
+            "WHERE conversations.user_id = excluded.user_id",
+            ("conv_legacy_new", "u_old", json.dumps({"legacy": True}), 200.0),
+        )
+        conn.execute(
+            "INSERT INTO conversations VALUES (?,?,?,?) "
+            "ON CONFLICT (id) DO UPDATE SET state = excluded.state, updated_at = excluded.updated_at "
+            "WHERE conversations.user_id = excluded.user_id",
+            ("conv_old1", "u_old", json.dumps({"legacy_update": True}), 201.0),
+        )
+    with db.read() as conn:
+        assert conn.execute("SELECT version FROM conversation_versions WHERE conversation_id = 'conv_legacy_new'").fetchone()[0] == 1
+        assert conn.execute("SELECT version FROM conversation_versions WHERE conversation_id = 'conv_old1'").fetchone()[0] == 2
+        assert json.loads(conn.execute("SELECT state FROM conversations WHERE id = 'conv_old1'").fetchone()[0]) == {"legacy_update": True}
 
 
 def test_nobody_can_assign_a_dish_or_cost_to_someone_else(make_user, server):

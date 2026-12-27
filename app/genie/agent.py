@@ -51,7 +51,7 @@ def save_state(user_id: str, conversation_id: str, state: dict) -> None:
         conn.execute(
             "INSERT INTO conversations (id, user_id, state, updated_at) VALUES (?,?,?,?) "
             "ON CONFLICT (id) DO UPDATE SET state = excluded.state, "
-            "updated_at = excluded.updated_at, version = conversations.version + 1 "
+            "updated_at = excluded.updated_at "
             "WHERE conversations.user_id = excluded.user_id",
             (conversation_id, user_id, json.dumps(state), time.time()),
         )
