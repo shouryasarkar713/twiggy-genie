@@ -425,3 +425,142 @@ def test_legacy_save_state_bumps_conversation_version_for_cas(make_user):
         fsm_store.save_fsm_state(alice["id"], convo, ConversationState(phase="CANCELLED"), expected_version=v1)
     _, v_now = fsm_store.load_fsm_state(alice["id"], convo)
     assert v_now == 2
+
+
+# --- Regression tests for negation safety gates ----------------------------
+
+@pytest.mark.parametrize("phase", ["PREVIEW_PENDING", "AWAITING_RECONFIRMATION"])
+def test_adapter_negated_cart_edit_preserves_preview_and_never_mutates(phase):
+    state = _preview_state(
+        phase=phase,
+        pending_reconfirmation_id="rcf_1" if phase == "AWAITING_RECONFIRMATION" else None,
+    )
+    frame = IntentFrame(
+        intent="cart_edit",
+        is_negated=True,
+        cart_operations=[CartOperation(action="remove", item_name="Masala Dosa")],
+        confidence=0.9,
+    )
+    ev, flags = fsm.event_from_intent_frame(
+        frame, event_id="neg_ce1", raw_message="don't remove the dosa", current_phase=phase
+    )
+    assert ev.kind == "CLARIFICATION_NEEDED"
+    assert ev.get("reason") == "negated_cart_edit"
+    res = transition(state, ev, _ctx(has_cart_items=True, cart_version=4, **flags))
+    assert res.accepted
+    assert res.state.phase == phase
+    assert res.state.pending_confirmation_id == "cnf_test123"
+    assert not any(e.tool_name == "change_cart" for e in res.effects)
+    assert not any(e.kind == "INVALIDATE_PREVIEW" for e in res.effects)
+
+
+def test_adapter_negated_empty_cart_edit_reports_negated_reason():
+    frame = IntentFrame(intent="cart_edit", is_negated=True, cart_operations=[], confidence=0.8)
+    ev, _ = fsm.event_from_intent_frame(
+        frame, event_id="neg_ce2", raw_message="don't change anything", current_phase="PREVIEW_PENDING"
+    )
+    assert ev.kind == "CLARIFICATION_NEEDED"
+    assert ev.get("reason") == "negated_cart_edit"
+
+
+@pytest.mark.parametrize("phase,order_id", [
+    ("PREVIEW_PENDING", None),
+    ("PREVIEW_PENDING", "ord_123"),
+    ("AWAITING_RECONFIRMATION", None),
+    ("ORDER_COMPLETED", "ord_123"),
+])
+def test_adapter_negated_cancel_order_never_cancels_or_invalidates(phase, order_id):
+    state = (
+        ConversationState(phase="ORDER_COMPLETED", last_order_id="ord_123")
+        if phase == "ORDER_COMPLETED"
+        else _preview_state(
+            phase=phase,
+            pending_reconfirmation_id="rcf_1" if phase == "AWAITING_RECONFIRMATION" else None,
+        )
+    )
+    frame = IntentFrame(intent="cancel_order", is_negated=True, order_id=order_id, confidence=0.9)
+    ev, flags = fsm.event_from_intent_frame(
+        frame, event_id="neg_co1", raw_message="don't cancel my order", current_phase=phase
+    )
+    assert ev.kind == "CLARIFICATION_NEEDED"
+    assert ev.get("reason") == "negated_cancel_order"
+    res = transition(state, ev, _ctx(has_cart_items=True, cart_version=4, **flags))
+    assert res.accepted
+    if phase in ("PREVIEW_PENDING", "AWAITING_RECONFIRMATION"):
+        assert res.state.phase == phase
+        assert res.state.pending_confirmation_id == "cnf_test123"
+    else:
+        assert res.state.last_order_id == "ord_123"
+    assert not any(e.tool_name == "cancel_order" for e in res.effects)
+    assert not any(e.kind == "INVALIDATE_PREVIEW" for e in res.effects)
+
+
+def test_adapter_negated_confirm_decline_and_postpone_are_safe():
+    state = _preview_state()
+
+    # Negated confirm_order even with positive raw_message text
+    f_conf = IntentFrame(intent="confirm_order", is_negated=True, confidence=0.9)
+    ev_conf, flags_conf = fsm.event_from_intent_frame(
+        f_conf, event_id="neg_cf1", raw_message="yes, place it", current_phase="PREVIEW_PENDING"
+    )
+    assert flags_conf["explicit_confirmation_verified"] is False
+    r_conf = transition(state, ev_conf, _ctx(has_cart_items=True, cart_version=4, **flags_conf))
+    assert not r_conf.accepted and r_conf.rejection_code == "UNVERIFIED_CONFIRMATION"
+    assert not any(e.tool_name == "place_order" for e in r_conf.effects)
+
+    # Negated decline_order must not invalidate preview or cancel
+    f_dec = IntentFrame(intent="decline_order", is_negated=True, confidence=0.9)
+    ev_dec, flags_dec = fsm.event_from_intent_frame(
+        f_dec, event_id="neg_dec1", raw_message="don't decline", current_phase="PREVIEW_PENDING"
+    )
+    assert ev_dec.kind == "CLARIFICATION_NEEDED" and ev_dec.get("reason") == "negated_decline_order"
+    r_dec = transition(state, ev_dec, _ctx(has_cart_items=True, cart_version=4, **flags_dec))
+    assert r_dec.accepted and r_dec.state.phase == "PREVIEW_PENDING"
+    assert r_dec.state.pending_confirmation_id == "cnf_test123"
+    assert not any(e.kind == "INVALIDATE_PREVIEW" for e in r_dec.effects)
+
+    # Negated postpone_order must preserve preview and never place order
+    f_post = IntentFrame(intent="postpone_order", is_negated=True, confidence=0.9)
+    ev_post, flags_post = fsm.event_from_intent_frame(
+        f_post, event_id="neg_post1", raw_message="don't hold it", current_phase="PREVIEW_PENDING"
+    )
+    assert ev_post.kind == "CLARIFICATION_NEEDED" and ev_post.get("reason") == "negated_postpone_order"
+    r_post = transition(state, ev_post, _ctx(has_cart_items=True, cart_version=4, **flags_post))
+    assert r_post.accepted and r_post.state.phase == "PREVIEW_PENDING"
+    assert r_post.state.pending_confirmation_id == "cnf_test123"
+    assert not any(e.tool_name == "place_order" for e in r_post.effects)
+
+
+@pytest.mark.parametrize(
+    "frame_negated,budget_negated",
+    [(False, True), (True, False), (True, True)],
+)
+def test_adapter_negated_lift_limit_preserves_budget_and_preview(frame_negated, budget_negated):
+    state = _preview_state(active_max_total=400)
+    frame = IntentFrame(
+        intent="set_constraint",
+        is_negated=frame_negated,
+        budget=BudgetConstraint(kind="lift_limit", is_negated=budget_negated),
+        confidence=0.9,
+    )
+    ev, flags = fsm.event_from_intent_frame(
+        frame, event_id="neg_lift1", raw_message="don't remove my budget limit", current_phase="PREVIEW_PENDING"
+    )
+    assert ev.kind == "CLARIFICATION_NEEDED"
+    assert ev.get("reason") == "negated_lift_limit"
+    res = transition(state, ev, _ctx(has_cart_items=True, cart_version=4, **flags))
+    assert res.accepted
+    assert res.state.active_max_total == 400
+    assert res.state.pending_confirmation_id == "cnf_test123"
+
+
+def test_adapter_raw_message_quote_detected_even_if_frame_flag_false():
+    frame = IntentFrame(intent="confirm_order", contains_quoted_text=False, confidence=0.95)
+    ev, flags = fsm.event_from_intent_frame(
+        frame, event_id="rq1", raw_message="he texted 'yes, place it'", current_phase="PREVIEW_PENDING"
+    )
+    assert flags["contains_quoted_text"] is True
+    assert flags["explicit_confirmation_verified"] is False
+    res = transition(_preview_state(), ev, _ctx(has_cart_items=True, cart_version=4, **flags))
+    assert not res.accepted and res.rejection_code == "QUOTED_CONFIRMATION"
+    assert not any(e.tool_name == "place_order" for e in res.effects)

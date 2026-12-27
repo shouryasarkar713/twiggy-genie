@@ -691,8 +691,12 @@ def event_from_intent_frame(
     if intent == "confirm_order":
         return make_event(event_id, "USER_CONFIRMED_EXPLICIT"), flags
     if intent == "decline_order":
+        if frame.is_negated:
+            return make_event(event_id, "CLARIFICATION_NEEDED", reason="negated_decline_order"), flags
         return make_event(event_id, "USER_DECLINED"), flags
     if intent == "postpone_order":
+        if frame.is_negated:
+            return make_event(event_id, "CLARIFICATION_NEEDED", reason="negated_postpone_order"), flags
         return make_event(event_id, "USER_POSTPONED"), flags
     if intent == "preview_order":
         kind: EventKind = (
@@ -715,6 +719,8 @@ def event_from_intent_frame(
     if intent == "get_suggestions":
         return make_event(event_id, "SUGGESTIONS_REQUESTED"), flags
     if intent == "cart_edit":
+        if frame.is_negated:
+            return make_event(event_id, "CLARIFICATION_NEEDED", reason="negated_cart_edit"), flags
         if not frame.cart_operations:
             return make_event(event_id, "CLARIFICATION_NEEDED", reason="empty_cart_operations"), flags
         ops = tuple(tuple(sorted(op.model_dump(exclude_none=True).items())) for op in frame.cart_operations)
@@ -722,6 +728,8 @@ def event_from_intent_frame(
     if intent == "track_order":
         return make_event(event_id, "ORDER_TRACK_REQUESTED", order_id=frame.order_id or ""), flags
     if intent == "cancel_order":
+        if frame.is_negated:
+            return make_event(event_id, "CLARIFICATION_NEEDED", reason="negated_cancel_order"), flags
         return make_event(
             event_id,
             "ORDER_CANCEL_REQUESTED",
@@ -731,6 +739,8 @@ def event_from_intent_frame(
     if intent == "set_constraint":
         payload = {"tightens_constraints": False}
         if frame.budget and frame.budget.kind == "lift_limit":
+            if frame.budget.is_negated or frame.is_negated:
+                return make_event(event_id, "CLARIFICATION_NEEDED", reason="negated_lift_limit"), flags
             payload["lift_limit"] = True
         elif frame.budget and frame.budget.kind == "refuse_amount":
             # A refused amount is never stored as a budget limit (Stage 0 C4).
