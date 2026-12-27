@@ -15,7 +15,7 @@
 | **Original Stage 1–4 remediation baseline** | `fix/stages1-4-review-remediation` | `0432397e9e46515e06bd5f2657e37d98f0fa063b` | `E:\Twiggy\twiggy-genie-stages1234-remediation` (clean, untouched) | Preserved unchanged. |
 | **Original pre-remediation Stage 1–4** | `feat/stages-1-4-foundation` | `3401e5595b50393c3b673e0080d48094d61ce928` | `E:\Twiggy\twiggy-genie-stages1234` (clean, untouched) | Preserved unchanged. |
 | **Common ancestor (merge-base)** | — | `677611ddd8548bc064dca442a887e0fa632445d8` | — | Verified identical for both `(9bece30, 0432397)` and `(9bece30, 3401e55)`. |
-| **Integration branch (tested code)** | `integration/stages1-4-on-stage0` | `c204427a6753f5fa6cdb8b17abc01abc3b2def91` | `E:\Twiggy\twiggy-genie-stage1-4-integration` | Isolated sibling worktree. |
+| **Integration branch (latest code)** | `integration/stages1-4-on-stage0` | `dbec865cbe39262ea9b795cf9dea1d237bc346b8` | `E:\Twiggy\twiggy-genie-stage1-4-integration` | Isolated sibling worktree. Previous full-suite baseline commit `c204427a6753f5fa6cdb8b17abc01abc3b2def91` + review follow-up fixes `dbec865`. |
 
 Verified after completion: all three original branch refs remain at their exact original SHAs.
 
@@ -50,6 +50,8 @@ R1 and R2 were committed on top of `0432397` first (`a220d90`, `d137f0a`), then 
 | `bf9368a` | **`fix(r1): normalize allow-listed turn context args before strict MCP validation`** (conflict in `tools.py` resolved to preserve Stage 0 `BATCH = "apply_cart_changes"` and `_base_held` without legacy `_LOCAL_TOOL_SCHEMAS`) |
 | `a24eab6` | **`fix(r2): add forward migration 008 to repair historical 3401e55 version schema`** |
 | `c204427` | **`fix(cart-adapter,mcp): align adapter with 9bece30 apply_cart_changes and close nested schemas`** |
+| `38c7b7c` | `docs: add INTEGRATION_STAGE1_4_STAGE0_REPORT.md` |
+| `dbec865` | **`fix(review): avoid blind retry after committed conflict (R3), preserve newer 008 timestamp, harden cart adapter validation`** |
 
 ---
 
@@ -61,7 +63,9 @@ R1 and R2 were committed on top of `0432397` first (`a220d90`, `d137f0a`), then 
 | **R2** — Rewritten migration `005` breaks DBs migrated by `3401e55` | `a24eab6` | `app/db.py`, `app/migrations/008_conversation_version_repair.py` | `tests/test_r2_migration_008.py` (6 tests: fresh + repeated startup, `3401e55` + group orders + version preservation + legacy 4-col INSERT + CAS, `3401e55` with `007` + `fsm_effects` survival, remediated `007` → `008`, interrupted rollback, 4-process concurrent startup); `tests/test_migrations_remediation.py`; `tests/test_group_orders.py` |
 | **Rebase onto `9bece30`** | `07ea8c2`..`a24eab6` | `app/genie/agent.py`, `app/mcp_server.py`, `app/genie/tools.py` | Full integrated suite (3,338 passed, 0 failed across 53 files) |
 | **Nested MCP schema closure** | `c204427` | `app/mcp_server.py` (`_close_nested_object_schemas`) | `tests/test_r1_tool_context.py::test_r1_external_mcp_clients_still_face_strict_schemas`, `tests/test_mcp.py`, `tests/test_stage4_mcp_contracts.py` |
-| **Stage 1–4 cart adapter contract & review defects** (dormant, unwired) | `c204427` | `app/genie/cart_adapter.py`, `app/genie/intent_frame.py`, `tests/test_stage2_cart_adapter.py` | `tests/test_stage2_cart_adapter.py` (7 tests, including real registered Stage 0 `apply_cart_changes` over Streamable HTTP) |
+| **Stage 1–4 cart adapter contract & review defects** (dormant, unwired) | `c204427`, `dbec865` | `app/genie/cart_adapter.py`, `app/genie/intent_frame.py`, `tests/test_stage2_cart_adapter.py` | `tests/test_stage2_cart_adapter.py` (7 tests, including real registered Stage 0 `apply_cart_changes` over Streamable HTTP, bool cart qty, invalid `max_total`, `menu_dishes` non-mutation, and conflicting `quantity`+`relative_delta`) |
+| **R3 — Save-conflict wording after committed commerce action** | `dbec865` | `app/genie/agent.py` | `tests/test_r1_tool_context.py::test_r3_save_state_conflict_after_committed_cart_action_does_not_advise_blind_retry` |
+| **R2 `updated_at` timestamp regression on dual-version conflict** | `dbec865` | `app/migrations/008_conversation_version_repair.py` | `tests/test_r2_migration_008.py::test_r2_migration_008_preserves_newer_timestamp_when_existing_version_is_higher` + real `3401e55` subprocess upgrade probe |
 | **Stale shadow activation step** | `c204427` | `docs/architecture/STAGES_1_4_IMPLEMENTATION.md` | Verified by inspection (step 3 no longer instructs enabling inert `GENIE_INTENT_SHADOW=1`) |
 
 ---
@@ -157,9 +161,11 @@ All Stage 0 cart-correctness features remain intact: turn-level all-or-nothing p
 
 | Suite / Tree | Command / Scope | Result | Notes |
 |---|---|---|---|
-| **Integrated `c204427` — Batch 1 (`task-252`)** | 25 files: `test_stage[1-4]*.py`, `test_migrations_remediation.py`, `test_r1_tool_context.py`, `test_r2_migration_008.py`, `test_group_orders.py`, `test_cart_batch.py`, `test_cart_correctness.py`, `test_turn_plan.py`, `test_rules_atomicity.py`, `test_cart_meaning.py`, `test_stage0_{final,remediation,correctness}.py`, `test_mcp.py`, `test_agent.py`, `test_llm_planner.py`, `test_llm_anthropic.py` | **1,431 passed, 0 failed, 0 skipped** (1,042.91 s) | Real HTTP `/mcp` + SQLite + mocked providers; `NO_PROXY=127.0.0.1,localhost`, `-p no:cacheprovider -rfEsx`, no `-x`. |
-| **Integrated `c204427` — Batch 2 (`task-264`)** | Remaining 28 files: `test_api.py`, `test_audit*.py`, `test_ceiling_and_corrections.py`, `test_claude_cli.py`, `test_conversations.py`, `test_deployment.py`, `test_eval_{orders,scorer}.py`, `test_final_iteration.py`, `test_grounding.py`, `test_holdout_fixes.py`, `test_language.py`, `test_live_findings.py`, `test_llm_nvidia.py`, `test_locked_folder.py`, `test_opening_hours.py`, `test_order_accuracy.py`, `test_release_{final,gates}.py`, `test_restrictions.py`, `test_review{2,3}.py`, `test_runtime.py`, `test_statements.py`, `test_substitution.py`, `test_suggestions.py`, `test_voice.py` | **1,907 passed, 0 failed, 0 skipped** (1,985.78 s) | Same environment flags, no `-x`. |
-| **Integrated `c204427` — Combined Total** | All **53** test files (**3,338** collected tests) | **3,338 passed, 0 failed, 0 skipped, 0 errors** | Executed as two disjoint batches totalling 100% of collected tests. |
+| **Integrated `dbec865` — Targeted review re-verification** | 12 files: `test_r1_tool_context.py`, `test_r2_migration_008.py`, `test_stage2_cart_adapter.py`, `test_migrations_remediation.py`, `test_group_orders.py`, `test_stage4_mcp_contracts.py`, `test_stage4_security.py`, `test_cart_batch.py`, `test_cart_correctness.py`, `test_mcp.py`, `test_conversations.py`, `test_agent.py` | **516 passed, 0 failed, 0 skipped** (941.57 s) | Re-run after `dbec865` fixes (`R3` wording, `008` `updated_at` guard, `cart_adapter` validation, nested `apply_cart_changes` extra field rejection). |
+| **Integrated `dbec865` — Real `3401e55` subprocess DB upgrade probe** | Temp DB created by `E:\Twiggy\twiggy-genie-stages1234` (`3401e55`) with `version=11`, upgraded by integrated `db.migrate()` | **Passed** | Confirmed 4-col shape restored, `version=11` preserved, triggers installed, `save_state` bumped `11 → 12`, legacy 4-col INSERT bumped to `1`, zero FK errors. |
+| **Integrated `c204427` — Batch 1 (prior attempt, not rerun on `dbec865`)** | 25 files: `test_stage[1-4]*.py`, `test_migrations_remediation.py`, `test_r1_tool_context.py`, `test_r2_migration_008.py`, `test_group_orders.py`, `test_cart_batch.py`, `test_cart_correctness.py`, `test_turn_plan.py`, `test_rules_atomicity.py`, `test_cart_meaning.py`, `test_stage0_{final,remediation,correctness}.py`, `test_mcp.py`, `test_agent.py`, `test_llm_planner.py`, `test_llm_anthropic.py` | **1,431 passed, 0 failed, 0 skipped** (1,042.91 s) | Real HTTP `/mcp` + SQLite + mocked providers; `NO_PROXY=127.0.0.1,localhost`, `-p no:cacheprovider -rfEsx`, no `-x`. |
+| **Integrated `c204427` — Batch 2 (prior attempt, not rerun on `dbec865`)** | Remaining 28 files: `test_api.py`, `test_audit*.py`, `test_ceiling_and_corrections.py`, `test_claude_cli.py`, `test_conversations.py`, `test_deployment.py`, `test_eval_{orders,scorer}.py`, `test_final_iteration.py`, `test_grounding.py`, `test_holdout_fixes.py`, `test_language.py`, `test_live_findings.py`, `test_llm_nvidia.py`, `test_locked_folder.py`, `test_opening_hours.py`, `test_order_accuracy.py`, `test_release_{final,gates}.py`, `test_restrictions.py`, `test_review{2,3}.py`, `test_runtime.py`, `test_statements.py`, `test_substitution.py`, `test_suggestions.py`, `test_voice.py` | **1,907 passed, 0 failed, 0 skipped** (1,985.78 s) | Same environment flags, no `-x`. |
+| **Integrated `c204427` — Combined Total (prior attempt)** | All **53** test files (**3,338** collected tests) | **3,338 passed, 0 failed, 0 skipped, 0 errors** | Executed on `c204427`; only the 12 affected files above (516 tests) were re-run after `dbec865`. |
 | Standalone Stage 0 `9bece30` (historical, not rerun here) | Full pytest suite | 3,091 passed, 0 failed | From `CART_CORRECTNESS_CLOSURE_REPORT.md`. |
 | Standalone Stage 0 `9bece30` live eval (historical, not rerun here) | 193 exposed conversations (Claude CLI Haiku 5.5) | 188/193, 0 wrong orders, 0 safety violations | From `CART_CORRECTNESS_CLOSURE_REPORT.md`. |
 | Standalone Stage 1–4 `0432397` (historical, not rerun here) | Targeted 11 + 4 files | 257 + 61 passed | From `twiggy-stages1-4-remediation-review-0432397.md`. |
@@ -172,7 +178,7 @@ All Stage 0 cart-correctness features remain intact: turn-level all-or-nothing p
 
 - Stage 0's live outcome semantics are unchanged: `apply_cart_changes` distinguishes dry runs (`applied=False`, version unchanged) from committed writes (`applied=True`, version incremented), `INTERNAL_ERROR` does not claim "nothing was changed", order timeouts remain unknown rather than definite non-placement, and `CART_CHANGED` after a lost response does not assert that nothing changed.
 - **Unresolved dormant reply gap (`app/genie/replies.py:178`, out of scope for this integration):** passing `require_applied_flag=True` with a legacy `Tools.commit()` response (`{ok, cart}`, lacking `applied`) still reports `"staged and have NOT been saved yet"`. Also `CART_CHANGED` after a lost batch reply is rendered by `replies.py` as `"Nothing was changed"` even when the first send committed, and `{"ok": false}` without an error code says `"I did not place the order"`.
-- **Unresolved live race message (`R3`, `app/genie/agent.py`):** on a multi-process `OptimisticConcurrencyError` during `save_state()` after a cart write or order already committed, the user is still told `"please refresh and retry"`, which could encourage retrying an already-committed add.
+- **Resolved live race message (`R3`, `app/genie/agent.py`, commit `dbec865`):** on a multi-process `OptimisticConcurrencyError` during `save_state()` after a cart write or order action already committed, the error event no longer tells the user to retry blindly; it states `"This conversation changed concurrently after your cart or order was updated. Please refresh and check your cart or orders before trying again."` (Read-only turns still advise refresh and retry.)
 
 ---
 
@@ -215,29 +221,28 @@ Per Part 7, the following blockers from `twiggy-stages1-4-remediation-review-043
    - **Production requirement:** add client-supplied idempotency keys stored atomically inside the same SQLite transaction as the cart mutation and its serialized result, returning the stored result on retry.
 2. **Evaluation limits:** the 193-case Stage 0 suite consists of exposed regression cases, not unseen generalization evidence. No live run was executed on `c204427`.
 3. **Auth & SDK:** OAuth 2.1 remains design-only (`docs/security/OAUTH_2_1_DESIGN.md`). `mcp==1.30.0` is pinned because `_enforce_strict_tool_schemas()` accesses FastMCP internals (`_tool_manager`, `fn_metadata.arg_model`).
-4. **Single-process assumptions:** R3 (`save_state` version conflict message) and in-flight effect leasing remain unaddressed for multi-process deployments.
+4. **Single-process assumptions:** in-flight effect leasing remains unaddressed for multi-process deployments (R3's blind-retry error wording after a committed cart/order write was fixed in `dbec865`, though the underlying multi-process turn conflict itself still needs a higher-level UX/orchestration design).
 
 ---
 
 ## 13. Known Regressions & Unverified Behavior
 
-- **No regressions observed** in any of the 3,338 automated tests on `c204427`.
-- **Unverified on integrated `c204427`:**
+- **No regressions observed** in any of the 3,338 automated tests on `c204427` or the 516 targeted re-verification tests on `dbec865`.
+- **Unverified on integrated `dbec865`:**
+  - The remaining 41 test files not re-run after `dbec865` (they passed on `c204427` in the prior attempt; `dbec865` only modified `agent.py` conflict wording, `008` `updated_at` timestamp merge, `cart_adapter.py` validation, and 3 test files).
   - Live 193-case regression run with Claude CLI Haiku 5.5 (not run per no-live-provider rule).
   - Live API structured-output behavior across OpenAI, Anthropic, Gemini, Groq, OpenRouter, NVIDIA.
-  - Real `3401e55` worktree DB upgrade run directly via subprocess against `E:\Twiggy\twiggy-genie-stages1234` (R2 tests recreate the exact `3401e55` DDL & `005` migration in temporary SQLite DBs; they did not load the `3401e55` codebase itself).
-  - Multi-process `save_state` race UX (R3).
   - Grandchild subprocess cleanup on CLI timeouts.
 
 ---
 
 ## 14. Exact Next Steps for Independent Review
 
-1. Independently review branch `integration/stages1-4-on-stage0` (`c204427` + this report commit) against `9bece30`, focusing on:
+1. Independently review branch `integration/stages1-4-on-stage0` (`dbec865` + updated report commit) against `9bece30`, focusing on:
    - `bf9368a` (R1 argument normalization in `app/genie/tools.py`, `app/genie/planner_llm.py`, `tests/test_r1_tool_context.py`).
-   - `a24eab6` (R2 `app/db.py` Python migration runner + `app/migrations/008_conversation_version_repair.py` + `tests/test_r2_migration_008.py`).
-   - `c204427` (`app/genie/cart_adapter.py`, `app/genie/intent_frame.py`, `app/mcp_server.py`, `tests/test_stage2_cart_adapter.py`).
+   - `a24eab6` & `dbec865` (R2 `app/db.py` Python migration runner + `app/migrations/008_conversation_version_repair.py` + `tests/test_r2_migration_008.py`).
+   - `c204427` & `dbec865` (`app/genie/cart_adapter.py`, `app/genie/intent_frame.py`, `app/mcp_server.py`, `tests/test_stage2_cart_adapter.py`).
+   - `dbec865` (R3 save-conflict message in `app/genie/agent.py` after committed commerce actions).
    - Confirm `app/genie/agent.py` retains all `9bece30` behavior and zero live Stage 1–4 call sites.
 2. Run a controlled 193-case live evaluation on a `git archive` snapshot of `integration/stages1-4-on-stage0` (outside this task) to confirm live parity with standalone `9bece30`.
-3. Optionally test migration 008 against an actual DB created by `E:\Twiggy\twiggy-genie-stages1234` (`3401e55`) subprocess directly.
-4. Keep all four new flags at `0` until a separate remediation branch resolves P0-1, P0-2, P0-3, P1-9a/b, P1-11 wiring, reply gaps, R3, and telemetry/provider issues — and until client-supplied write idempotency keys are implemented for production.
+3. Keep all four new flags at `0` until a separate remediation branch resolves P0-1, P0-2, P0-3, P1-9a/b, P1-11 wiring, reply gaps, and telemetry/provider issues — and until client-supplied write idempotency keys are implemented for production.
