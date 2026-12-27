@@ -1,6 +1,6 @@
 # Requirements checklist
 
-Independent review results and open items: [SECURITY_AUDIT.md](SECURITY_AUDIT.md). Voice has not been tried with a physical microphone or speaker, and Docker has not been run locally.
+Independent review results and open items: [SECURITY_AUDIT.md](SECURITY_AUDIT.md). Voice has not been tried with a physical microphone or speaker, and Docker runs in CI and on Render, not locally.
 
 "Fails if" is the condition that would break the requirement.
 
@@ -37,7 +37,7 @@ Independent review results and open items: [SECURITY_AUDIT.md](SECURITY_AUDIT.md
 | No invented menu items | model names a dish that is not there | `genie/grounding.py` | `test_grounding.py`, `test_audit4.py` |
 | Order claims match events | tracking or history taken as proof | `genie/tools.py` events, `grounding.py` | `test_grounding.py` |
 | Browsing never changes the cart | "show me" adds a dish | `nlu.only_looking`, both planners | `test_statements.py`, scenarios, regressions in CI |
-| Deployment | not live | `render.yaml` | **not deployed** |
+| Deployment | not live | `render.yaml` | live demo, checked with `scripts/verify_deployment.py`; no lasting data on the free plan |
 | Public GitHub repo | | this repository | |
 
 ## Cart operations and confirmation (added 2026-12-23)

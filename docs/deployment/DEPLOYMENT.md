@@ -2,7 +2,7 @@
 
 One Docker image, one process, one SQLite file on a persistent disk. Any host that offers those works. Orders are simulated: no restaurant is contacted and no payment is taken.
 
-**Not verified by this release:** no container has been built from this branch (the release machine has no Docker), and nothing has been deployed. CI has a job that builds and checks the image; it runs when the branch is pushed. Everything below that does not need a container was run with real `python -m app` processes in `tests/test_deployment_ready.py`.
+The image runs on Render as the free demo in the README, checked from outside on 2026-12-27. **Not verified: a persistent disk on Render**, because the demo has none. Backup, restore and restart were checked with real `python -m app` processes in `tests/test_deployment_ready.py`; CI restarts the container and checks its volume.
 
 ## What it needs
 

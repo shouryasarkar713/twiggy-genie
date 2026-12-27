@@ -29,9 +29,11 @@ A production server without those two settings refuses both, on purpose.
 
 ## Before handing in
 
-- [ ] Push the branch and make the repository public. *Nothing has been pushed.*
+- [x] Public repository, branch `submission/2026-12-27`.
 - [ ] Let CI finish. It holds the only checks of the Docker image and of the browser pages on a clean machine.
-- [ ] If a live address is required: deploy, then run `python scripts/verify_deployment.py https://ADDRESS` between 10:00 and 23:00 IST.
-- [ ] Put a model key in the host's settings, and try three chat messages.
+- [x] Live at https://twiggy-genie-c39d.onrender.com, checked with `python scripts/verify_deployment.py URL` (needs 10:00 to 23:00 IST).
+- [ ] Open the live address shortly before it is graded: a free service sleeps, and wakes empty.
+- [x] A model key is set on the host, and a whole order was made in the chat.
+- [ ] After grading set `EVAL_TOKEN_ENABLED=0` and `REQUIRE_IDEMPOTENCY_KEY=1` on the host.
 - [ ] Walk through [DEMO_GUIDE.md](DEMO_GUIDE.md) once.
 - [ ] Check that no key is in the repository: `git grep -nE "nvapi-|sk-ant-|AIza"` should show only tests and patterns.

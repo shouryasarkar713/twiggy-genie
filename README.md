@@ -2,6 +2,10 @@
 
 Order food from any MCP-capable assistant, or from Twiggy's own AI chat.
 
+**Live demo: https://twiggy-genie-c39d.onrender.com** (MCP at `/mcp`)
+
+> The demo is on a free Render service **without a disk**. Accounts, carts and orders disappear at every restart, redeploy and idle sleep, and the first visit after a sleep takes about a minute. Restaurants take orders from 10:00 to 23:00 IST. Do not enter real personal details.
+
 | Piece | Where | What it does |
 |---|---|---|
 | Commerce API | `/api/...` | accounts, restaurants, menus, carts, orders, lifecycle simulator, group orders |
@@ -21,11 +25,11 @@ Also: **voice** ordering in English, Hindi and Hinglish, **group orders** from a
 - **Deterministic tests** (no model): pytest, browser tests and the offline planner; counts in the pull request.
 - **Manual checks** with a real microphone, speaker and two devices: not done.
 
-Multi-turn conversations are the weak point: expect to rephrase. See [docs/EVALUATION.md](docs/EVALUATION.md). Not deployed.
+Multi-turn conversations are the weak point: expect to rephrase. See [docs/EVALUATION.md](docs/EVALUATION.md).
 
 Features: [voice](docs/VOICE.md) · [group orders](docs/GROUP_ORDERS.md) · [suggestions](docs/RECOMMENDATIONS.md) · [migrations](docs/MIGRATIONS.md) · [manual checks](docs/MANUAL_TESTING.md)
 
-For reviewers: [demo guide](docs/submission/DEMO_GUIDE.md) · [submission checklist](docs/submission/SUBMISSION_CHECKLIST.md) · [deployment](docs/deployment/DEPLOYMENT.md)
+For reviewers: [demo guide](docs/submission/DEMO_GUIDE.md) · [submission checklist](docs/submission/SUBMISSION_CHECKLIST.md) · [submission and deployment report](docs/submission/RELEASE_READINESS_REPORT.md) · [deployment](docs/deployment/DEPLOYMENT.md)
 
 More: [ARCHITECTURE.md](ARCHITECTURE.md) · [WALKTHROUGH.md](WALKTHROUGH.md) · [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md) · [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) · [docs/AUDIT.md](docs/AUDIT.md)
 
@@ -86,7 +90,7 @@ python scripts/set_nvidia_key.py
 | `groq` | chat completions tool calling | `llama-3.3-70b-versatile` |
 | `openai`, `openrouter` | chat completions tool calling | set `LLM_MODEL` |
 
-NVIDIA (on earlier code) and Claude Haiku through the Claude Code CLI have been run for real. The OpenAI, Anthropic, Gemini, Groq and OpenRouter adapters are tested against stand-ins only. Without a key, or if the model fails, the chat says the assistant is unavailable; it never substitutes another planner. `GENIE_PLANNER=rules` selects an offline rule planner with no model, labelled "not AI" in the page.
+NVIDIA (the live demo) and Claude Haiku through the Claude Code CLI have been run for real. The OpenAI, Anthropic, Gemini, Groq and OpenRouter adapters are tested against stand-ins only. Without a key, or if the model fails, the chat says the assistant is unavailable; it never substitutes another planner. `GENIE_PLANNER=rules` selects an offline rule planner with no model, labelled "not AI" in the page.
 
 > NVIDIA's hosted endpoint is a free trial with rate limits, and its terms reportedly exclude production use. It suits a demo or an evaluation, not a real service.
 
@@ -152,6 +156,8 @@ curl -s -X POST http://127.0.0.1:8000/api/eval/token -H 'Content-Type: applicati
 ```
 
 The hidden tests use this endpoint, so it is on in development and in `render.yaml`. Any other production server has it off.
+
+On the live demo use `https://twiggy-genie-c39d.onrender.com/api/eval/token` and `https://twiggy-genie-c39d.onrender.com/mcp`.
 
 ## Connecting an MCP client
 
@@ -254,7 +260,7 @@ Settings, health checks, upgrades, backup and restore: **[docs/deployment/DEPLOY
 
 The production model is called through NVIDIA NIM with `NVIDIA_API_KEY`; no Anthropic key or Claude login is needed to run the app. Server speech transcription is optional and configured separately (`STT_PROVIDER`, `STT_API_KEY`). After deploying, `python scripts/nvidia_smoke.py` run against the same settings checks the model integration.
 
-**Not deployed yet.** SQLite suits one instance with a disk; more than one instance would need PostgreSQL.
+The demo above was made from this blueprint on 2026-12-27 and passed step 4: [report](docs/submission/RELEASE_READINESS_REPORT.md). SQLite suits one instance with a disk; more than one instance would need PostgreSQL.
 
 ## Known limitations
 
