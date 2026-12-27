@@ -31,12 +31,13 @@ def verify_password(password: str, stored: str | None) -> bool:
     return hmac.compare_digest(candidate, base64.b64decode(digest))
 
 
+ISSUER = AUDIENCE = "twiggy"
 _DUMMY_HASH = hash_password("timing-equaliser")
 
 
 def issue_token(user_id: str) -> str:
     now = int(time.time())
-    return jwt.encode({"sub": user_id, "iat": now, "exp": now + settings.jwt_ttl_seconds, "aud": "twiggy"},
+    return jwt.encode({"sub": user_id, "iat": now, "exp": now + settings.jwt_ttl_seconds, "aud": AUDIENCE, "iss": ISSUER},
                       settings.jwt_secret, algorithm="HS256")
 
 
@@ -45,8 +46,8 @@ def user_from_token(token: str | None) -> dict:
     if not token:
         raise unauthorized
     try:
-        claims = jwt.decode(token, settings.jwt_secret, algorithms=["HS256"], audience="twiggy",
-                            options={"require": ["exp", "sub", "aud"]})
+        claims = jwt.decode(token, settings.jwt_secret, algorithms=["HS256"], audience=AUDIENCE, issuer=ISSUER,
+                            options={"require": ["exp", "iat", "sub", "aud", "iss"]})
     except jwt.PyJWTError:
         raise unauthorized from None
     user = get_user(claims["sub"])

@@ -96,7 +96,8 @@ class Settings:
     require_idempotency_key = property(lambda self: env("REQUIRE_IDEMPOTENCY_KEY", "1" if self.hosted else "0") != "0")
     idempotency_retention_hours = property(lambda self: float(env("IDEMPOTENCY_RETENTION_HOURS", "48")))
     group_joins_per_minute = property(lambda self: int(env("GROUP_JOINS_PER_MINUTE", "30")))
-    eval_token_enabled = property(lambda self: env("EVAL_TOKEN_ENABLED", "1") != "0")
+    # hands out accounts without a sign-up, so a hosted server has it only when it is switched on by name
+    eval_token_enabled = property(lambda self: env("EVAL_TOKEN_ENABLED", "0" if self.hosted else "1") == "1")
     # Render provides the public hostname itself, so /mcp is locked to it without extra setup.
     allowed_hosts = property(lambda self: [h.strip() for h in env("MCP_ALLOWED_HOSTS", env("RENDER_EXTERNAL_HOSTNAME")).split(",") if h.strip()])
     # "llm" (default) uses the configured model; "rules" is the explicit offline planner, no model.
@@ -111,31 +112,27 @@ class Settings:
         return raw
     # Stage 2 deterministic conversation FSM (disabled by default until validated).
     fsm_enabled = property(lambda self: env("GENIE_FSM_ENABLED", "0") == "1")
-    # Stage 3 deterministic replies and SQLite telemetry (disabled by default until validated).
-    replies_enabled = property(lambda self: env("GENIE_REPLIES_ENABLED", "0") == "1")
+    # One row per chat turn, of categories only (docs/deployment/DEPLOYMENT.md). Off by default.
     telemetry_enabled = property(lambda self: env("GENIE_TELEMETRY_ENABLED", "0") == "1")
     telemetry_retention_days = property(lambda self: int(env("GENIE_TELEMETRY_RETENTION_DAYS", "30")))
 
     @property
-    def telemetry_hmac_secret(self) -> str:
-        """Server-held secret for keyed HMAC pseudonymization of `user_ref` (P2-6).
-
-        Stored outside the SQLite database file. Rotating this key intentionally breaks
-        historical trace correlation across old and new `user_ref` values.
-        """
-        value = env("TELEMETRY_HMAC_SECRET")
-        if value:
-            return value
-        path = self.db_path.parent / ".telemetry_secret"
-        if not path.exists():
-            path.parent.mkdir(parents=True, exist_ok=True)
+    def telemetry_hmac_secret(self) -> str | None:
+        """The key that turns an account id into a pseudonym, from TELEMETRY_HMAC_SECRET or the file named by
+        TELEMETRY_HMAC_SECRET_FILE. It is never made up and never read from beside the database, where one stolen volume
+        would give both. None: rows carry no user or chat reference."""
+        value = env("TELEMETRY_HMAC_SECRET").strip()
+        if not value and (name := env("TELEMETRY_HMAC_SECRET_FILE")):
+            path = Path(name).resolve()
+            if self.db_path.resolve().parent in path.parents:
+                return None
             try:
-                with open(path, "x", encoding="ascii") as handle:
-                    handle.write(secrets.token_urlsafe(48))
-                path.chmod(0o600)
-            except FileExistsError:
-                pass
-        return path.read_text(encoding="ascii").strip()
+                value = path.read_text(encoding="utf-8").strip()
+            except (OSError, UnicodeDecodeError):
+                return None
+        return value if len(value) >= 16 else None
+    # What one structured answer may cost in output tokens, thinking included. NIM has its own setting below.
+    structured_max_tokens = property(lambda self: int(env("LLM_STRUCTURED_MAX_TOKENS", "4096")))
     # the Claude Code CLI under your own subscription login: opt-in, and never on a hosted server
     local_claude = property(lambda self: env("TWIGGY_LOCAL_CLAUDE") == "1")
     hosted = property(lambda self: bool(env("RENDER")) or env("TWIGGY_ENV").lower() == "production")

@@ -132,6 +132,10 @@ def _load_python_migration(path: Path):
     return module.apply
 
 
+def migration_names() -> list[str]:
+    return sorted(p.name for p in MIGRATIONS.iterdir() if p.is_file() and p.suffix in (".sql", ".py") and not p.name.startswith("_"))
+
+
 def migrate() -> list[str]:
     """Apply any unapplied SQL or Python migrations in app/migrations, in name order.
 
@@ -157,11 +161,7 @@ def migrate() -> list[str]:
 
         _run_busy_retry(_ensure_table)
 
-        migration_files = sorted(
-            p for p in MIGRATIONS.iterdir()
-            if p.is_file() and p.suffix in (".sql", ".py") and not p.name.startswith("_")
-        )
-        for path in migration_files:
+        for path in (MIGRATIONS / name for name in migration_names()):
             def _apply_one(p: Path = path) -> bool:
                 conn.execute("BEGIN IMMEDIATE")
                 try:

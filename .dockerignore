@@ -1,8 +1,10 @@
-var/
-.env
-.venv/
-__pycache__/
-*.pyc
-.pytest_cache/
-.claude/
-.git/
+# everything stays out unless the image needs it
+*
+!requirements.txt
+!app/
+!data/
+!web/
+**/__pycache__/
+**/*.pyc
+**/.env*
+**/*.db*

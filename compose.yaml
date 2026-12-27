@@ -1,4 +1,5 @@
 # docker compose up --build   (secrets come from your shell or .env, never from this file)
+# JWT_SECRET is required: python -c "import secrets; print(secrets.token_urlsafe(48))"
 services:
   twiggy:
     build: .
@@ -6,17 +7,25 @@ services:
     environment:
       TWIGGY_ENV: ${TWIGGY_ENV:-production}
       TWIGGY_NOW: ${TWIGGY_NOW:-}
-      JWT_SECRET: ${JWT_SECRET:-}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET to at least 32 random characters}
       LLM_PROVIDER: ${LLM_PROVIDER:-nvidia}
       LLM_MODEL: ${LLM_MODEL:-}
       NVIDIA_API_KEY: ${NVIDIA_API_KEY:-}
       LLM_BASE_URL: ${LLM_BASE_URL:-}
       NVIDIA_BASE_URL: ${NVIDIA_BASE_URL:-}
       LLM_API_KEY: ${LLM_API_KEY:-}
-      MCP_ALLOWED_HOSTS: ${MCP_ALLOWED_HOSTS:-}
+      MCP_ALLOWED_HOSTS: ${MCP_ALLOWED_HOSTS:-localhost:8000,127.0.0.1:8000}
+      TWIGGY_SECRETS_KEY: ${TWIGGY_SECRETS_KEY:-}
+      EVAL_TOKEN_ENABLED: ${EVAL_TOKEN_ENABLED:-}
+      REQUIRE_IDEMPOTENCY_KEY: ${REQUIRE_IDEMPOTENCY_KEY:-}
+      TRUSTED_PROXY_HOPS: ${TRUSTED_PROXY_HOPS:-0}
+      GENIE_PLANNER: ${GENIE_PLANNER:-llm}
+      GENIE_TELEMETRY_ENABLED: ${GENIE_TELEMETRY_ENABLED:-0}
+      TELEMETRY_HMAC_SECRET: ${TELEMETRY_HMAC_SECRET:-}
       WEATHER_ENABLED: ${WEATHER_ENABLED:-1}
       STT_PROVIDER: ${STT_PROVIDER:-auto}
     volumes: ["twiggy-data:/srv/var"]
     restart: unless-stopped
+    stop_grace_period: 30s   # open chats may finish
 volumes:
   twiggy-data:

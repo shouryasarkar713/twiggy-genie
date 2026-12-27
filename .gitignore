@@ -1,5 +1,12 @@
 var/
 .env
+.env.*
+!.env.example
+*.db
+*.db-*
+*.db.lock
+*.log
+backups/
 .venv/
 __pycache__/
 *.pyc

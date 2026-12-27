@@ -13,10 +13,10 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import Field
 from starlette.routing import Route
 
-from . import ai_api, api, group_api, seed, voice_api
+from . import ai_api, api, db, group_api, preflight, seed, voice_api
 from .config import ROOT, settings
 from .errors import TwiggyError
-from .genie import agent, telemetry
+from .genie import agent, orchestrator, telemetry
 from .genie.model_config import server_default
 from .limits import BodyLimit, client_ip, limit_attempts
 from .local_only import is_local
@@ -65,6 +65,12 @@ def create_app() -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
+        if found := preflight.problems():  # also for a server started some other way than `python -m app`
+            raise RuntimeError("Twiggy will not start: " + " ".join(found))
+        for line in preflight.warnings():
+            log.warning(line)
+        if settings.hosted:
+            await asyncio.to_thread(preflight.hold_the_database)
         await asyncio.to_thread(seed.seed)
         settings.jwt_secret  # fail at startup, not on the first request, if misconfigured
         async with mcp.session_manager.run():
@@ -73,8 +79,11 @@ def create_app() -> FastAPI:
                 yield
             finally:
                 simulator.cancel()
+                await telemetry.drain()
 
-    app = FastAPI(title="Twiggy Commerce API", version="2.0.0", lifespan=lifespan)
+    # the generated API pages are for development
+    pages = {"docs_url": None, "redoc_url": None, "openapi_url": None} if settings.hosted else {}
+    app = FastAPI(title="Twiggy Commerce API", version="2.0.0", lifespan=lifespan, **pages)
 
     @app.exception_handler(TwiggyError)
     async def refused(request: Request, error: TwiggyError):
@@ -91,6 +100,8 @@ def create_app() -> FastAPI:
         response = await call_next(request)
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("Referrer-Policy", "no-referrer")
+        if settings.hosted:
+            response.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
         if request.url.path in ("/", "/group") or request.url.path.startswith("/web"):
             response.headers["Cache-Control"] = "no-cache"  # always revalidate, so a page never runs old scripts
             response.headers["Content-Security-Policy"] = "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
@@ -120,14 +131,32 @@ def create_app() -> FastAPI:
     async def chat(body: Chat, request: Request, user: dict = Depends(api.current_user)):
         limit_attempts(f"chat:{user['id']}", settings.chat_per_user_per_minute)
         async def stream():
-            async for event in agent.run_turn(user, body.conversation_id, body.message, client_ip(request), is_local(request)):
+            engine = orchestrator if settings.fsm_enabled else agent
+            async for event in engine.run_turn(user, body.conversation_id, body.message, client_ip(request), is_local(request)):
+                if event["type"] == "done":
+                    telemetry.note_turn(user["id"], event["conversation_id"], event)
                 yield f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
 
         return StreamingResponse(stream(), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
     @app.get("/health")
     def health():
+        """The process answers. It says nothing about the database: see /ready."""
         return {"status": "ok"}
+
+    @app.get("/ready")
+    def ready():
+        """The database can be read, has its data and is on this version's schema."""
+        try:
+            with db.read() as conn:
+                applied = {r["name"] for r in conn.execute("SELECT name FROM schema_migrations")}
+                stocked = conn.execute("SELECT 1 FROM dishes LIMIT 1").fetchone() is not None
+            waiting = [n for n in db.migration_names() if n not in applied]
+            state = "ready" if stocked and not waiting else "not ready"
+            return JSONResponse({"status": state, "migrations": {"applied": len(applied), "waiting": waiting}}, 200 if state == "ready" else 503)
+        except Exception:
+            log.exception("readiness check failed")
+            return JSONResponse({"status": "not ready"}, 503)
 
     app.router.routes.append(Route("/mcp", endpoint=endpoint, methods=["GET", "POST", "DELETE"]))
 

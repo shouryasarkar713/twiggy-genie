@@ -20,12 +20,12 @@ def test_token_validation_rejects_expired_wrong_aud_missing_claims(server, make_
     secret = "test-secret-that-is-long-enough-for-hs256-signing"
     now = int(time.time())
     bad_tokens = [
-        jwt.encode({"sub": uid, "aud": "twiggy", "exp": now - 10}, secret, algorithm="HS256"),
-        jwt.encode({"sub": uid, "aud": "wrong-aud", "exp": now + 600}, secret, algorithm="HS256"),
+        jwt.encode({"sub": uid, "aud": "twiggy", "iss": "twiggy", "iat": now - 60, "exp": now - 10}, secret, algorithm="HS256"),
+        jwt.encode({"sub": uid, "aud": "wrong-aud", "iss": "twiggy", "iat": now - 60, "exp": now + 600}, secret, algorithm="HS256"),
         jwt.encode({"sub": uid, "exp": now + 600}, secret, algorithm="HS256"),  # missing aud
-        jwt.encode({"aud": "twiggy", "exp": now + 600}, secret, algorithm="HS256"),  # missing sub
+        jwt.encode({"aud": "twiggy", "iss": "twiggy", "iat": now - 60, "exp": now + 600}, secret, algorithm="HS256"),  # missing sub
         jwt.encode({"sub": uid, "aud": "twiggy"}, secret, algorithm="HS256"),  # missing exp
-        jwt.encode({"sub": uid, "aud": "twiggy", "exp": now + 600}, "wrong-secret-012345678901234567890", algorithm="HS256"),
+        jwt.encode({"sub": uid, "aud": "twiggy", "iss": "twiggy", "iat": now - 60, "exp": now + 600}, "wrong-secret-012345678901234567890", algorithm="HS256"),
     ]
     for tok in bad_tokens:
         r_api = httpx.get(f"{server}/api/me", headers={"Authorization": f"Bearer {tok}"})
@@ -126,13 +126,10 @@ def test_unexpected_tool_arguments_rejected_and_secrets_not_leaked(make_user):
     r = client.http.post("/api/cart/items", json={"dish_id": "D0451", "quantity": 1, "user_id": "u_admin"})
     assert r.status_code == 422
 
-    # Telemetry never leaks secrets even if passed inside error text or tool args
-    clean = telemetry.redact_dict({
-        "authorization": "Bearer secret-jwt-1234567890",
-        "msg": "failed with nvapi-secret1234567890",
-    })
-    assert "secret-jwt" not in str(clean)
-    assert "nvapi-secret" not in str(clean)
+    # Telemetry keeps words from fixed lists only, so a secret has nowhere to go
+    trace = telemetry.build_trace(conversation_id="c", user_id="u", model="nvapi-secret1234567890", error_category="Bearer secret-jwt-1234567890",
+                                  ledger=[{"name": "add_to_cart", "ok": False, "code": "nvapi-secret1234567890"}])
+    assert "secret" not in str(trace) and trace.tools_invoked == ({"name": "add_to_cart", "ok": False, "code": None},)
 
 
 def test_p2_9_mcp_rejects_extra_arguments_and_sets_additional_properties_false(make_user):
