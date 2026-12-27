@@ -54,6 +54,16 @@ def clean_env(base: dict | None = None) -> dict:
     return env
 
 
+def temporary_folder(prefix: str) -> str:
+    return tempfile.mkdtemp(prefix=prefix)
+
+
+def remove_folder(path: str) -> None:
+    """Windows can hold the folder briefly after the CLI exits; it is then left in the temp directory. Not
+    TemporaryDirectory: on Python 3.11.0 its cleanup recurses until the stack runs out on a folder it cannot remove."""
+    shutil.rmtree(path, ignore_errors=True)
+
+
 def command() -> list[str]:
     override = os.environ.get("TWIGGY_CLAUDE_COMMAND")  # tests substitute a stand-in program
     if override:
@@ -182,14 +192,14 @@ class ClaudeCLIConversation:
         slot = _slot()
         await slot.acquire()
         self.slot = slot
-        self.work = tempfile.TemporaryDirectory(prefix="twiggy-claude-")  # empty folder: no project instructions
-        system = Path(self.work.name) / "system.txt"
+        self.work = temporary_folder("twiggy-claude-")  # empty folder: no project instructions
+        system = Path(self.work) / "system.txt"
         system.write_text(self.system, encoding="utf-8")
-        config = Path(self.work.name) / "mcp.json"
+        config = Path(self.work) / "mcp.json"
         config.write_text(await self.bridge.start(), encoding="utf-8")
         try:
             self.process = await asyncio.create_subprocess_exec(
-                *command(), *arguments(str(system), str(config), self.model, self.effort), cwd=self.work.name, env=clean_env(),
+                *command(), *arguments(str(system), str(config), self.model, self.effort), cwd=self.work, env=clean_env(),
                 stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
                 limit=2 ** 24)
         except OSError as error:
@@ -334,10 +344,7 @@ class ClaudeCLIConversation:
             self.slot.release()
             self.slot = None
         if self.work:
-            try:
-                self.work.cleanup()
-            except OSError:
-                pass  # Windows can hold a file briefly; the folder is in the temp directory
+            remove_folder(self.work)
 
 
 def _log(record: dict) -> None:

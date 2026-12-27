@@ -8,7 +8,6 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-import tempfile
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -144,16 +143,16 @@ async def _classify_cli(config: ModelConfig, prompt: str) -> ClassifyResult:
     started = time.perf_counter()
     if config.model not in claude_cli.MODELS:
         return ClassifyResult("AMBIGUOUS", error=f"unsupported model {config.model}")
-    work = tempfile.TemporaryDirectory(prefix="twiggy-confirm-")
+    work = claude_cli.temporary_folder("twiggy-confirm-")
     process = None
     try:
-        system_path = Path(work.name) / "system.txt"
+        system_path = Path(work) / "system.txt"
         system_path.write_text(SYSTEM_PROMPT, encoding="utf-8")
         async with claude_cli._slot():  # the same limit on CLI processes as the planner's
             process = await asyncio.create_subprocess_exec(
                 *claude_cli.command(),
                 *_cli_args(str(system_path), config.model),
-                cwd=work.name,
+                cwd=work,
                 env=claude_cli.clean_env(),
                 stdin=asyncio.subprocess.PIPE,
                 stdout=asyncio.subprocess.PIPE,
@@ -169,10 +168,7 @@ async def _classify_cli(config: ModelConfig, prompt: str) -> ClassifyResult:
     except (OSError, claude_cli.CLIError) as exc:  # CLIError: the claude command is not installed
         return ClassifyResult("AMBIGUOUS", latency_ms=round((time.perf_counter() - started) * 1000), error=type(exc).__name__)
     finally:
-        try:
-            work.cleanup()
-        except OSError:
-            pass
+        claude_cli.remove_folder(work)
     latency_ms = round((time.perf_counter() - started) * 1000)
     if process.returncode != 0:
         return ClassifyResult("AMBIGUOUS", latency_ms=latency_ms, error=f"exit_{process.returncode}")
