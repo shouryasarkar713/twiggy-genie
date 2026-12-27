@@ -33,8 +33,12 @@ MAX_ALLOWED_REPAIRS = 1
 _FENCE_RE = re.compile(r"```(?:json)?\s*(\{.*?\})\s*```", re.DOTALL | re.IGNORECASE)
 _SECRET_RE = re.compile(
     r"(?:Bearer\s+[A-Za-z0-9._\-+/=]+|"
-    r"(?:sk|nvapi|AIza|gsk|xai)[A-Za-z0-9._\-]{8,}|"
-    r"eyJ[A-Za-z0-9._\-]{10,})"
+    r"(?<![A-Za-z0-9])(?:sk[-_][A-Za-z0-9._\-]{8,}|"
+    r"nvapi[-_][A-Za-z0-9._\-]{8,}|"
+    r"AIza[A-Za-z0-9._\-]{8,}|"
+    r"gsk_[A-Za-z0-9._\-]{8,}|"
+    r"xai[-_][A-Za-z0-9._\-]{8,}|"
+    r"eyJ[A-Za-z0-9._\-]{10,}))"
 )
 
 
@@ -62,12 +66,74 @@ class StructuredResult(Generic[T]):
     completion_tokens: int = 0
 
 
-def _strip_titles(schema: object) -> object:
-    if isinstance(schema, dict):
-        return {k: _strip_titles(v) for k, v in schema.items() if not (k == "title" and isinstance(v, str))}
+_ANTHROPIC_UNSUPPORTED_KEYWORDS = frozenset({
+    "default",
+    "minimum",
+    "maximum",
+    "exclusiveMinimum",
+    "exclusiveMaximum",
+    "minLength",
+    "maxLength",
+    "maxItems",
+})
+
+
+def _prepare_openai_strict_schema(schema: object) -> object:
+    """Adapt a JSON Schema for OpenAI-style `strict: true` structured outputs.
+
+    Every object with `properties` must declare `additionalProperties: false` and list
+    every property key in `required`. Default values are stripped for strict compatibility.
+    Full validation (defaults, bounds, lengths) still runs locally via Pydantic.
+    """
     if isinstance(schema, list):
-        return [_strip_titles(item) for item in schema]
-    return schema
+        return [_prepare_openai_strict_schema(item) for item in schema]
+    if not isinstance(schema, dict):
+        return schema
+    out: dict = {}
+    for k, v in schema.items():
+        if k == "default":
+            continue
+        if k == "$defs" and isinstance(v, dict):
+            out[k] = {dn: _prepare_openai_strict_schema(dv) for dn, dv in v.items()}
+        else:
+            out[k] = _prepare_openai_strict_schema(v)
+    if isinstance(out.get("properties"), dict):
+        out["additionalProperties"] = False
+        out["required"] = sorted(out["properties"].keys())
+    return out
+
+
+def _prepare_anthropic_schema(schema: object) -> object:
+    """Strip JSON Schema keywords rejected by Anthropic's native structured-output parser.
+
+    Value bounds and length/item limits remain strictly enforced locally via Pydantic.
+    """
+    if isinstance(schema, list):
+        return [_prepare_anthropic_schema(item) for item in schema]
+    if not isinstance(schema, dict):
+        return schema
+    out: dict = {}
+    for k, v in schema.items():
+        if k in _ANTHROPIC_UNSUPPORTED_KEYWORDS:
+            continue
+        if k == "minItems" and v not in (0, 1):
+            continue
+        out[k] = _prepare_anthropic_schema(v)
+    return out
+
+
+def prepare_wire_schema(schema: dict, *, transport: str, mode: StructuredOutputMode) -> dict:
+    """Return a provider-compatible wire JSON Schema without weakening local Pydantic validation."""
+    cleaned = _strip_titles(schema)
+    assert isinstance(cleaned, dict)
+    if transport == "openai_compatible" and mode == "json_schema_strict":
+        prepared = _prepare_openai_strict_schema(cleaned)
+    elif transport in ("anthropic", "claude_cli") and mode in ("json_schema_strict", "cli_json_schema"):
+        prepared = _prepare_anthropic_schema(cleaned)
+    else:
+        prepared = cleaned
+    assert isinstance(prepared, dict)
+    return prepared
 
 
 def _extract_json_object(raw_text: str) -> tuple[object | None, str | None]:
@@ -117,6 +183,14 @@ def _parse_cli_events(output: str) -> list[dict]:
     return [e for e in (whole if isinstance(whole, list) else [whole]) if isinstance(e, dict)]
 
 
+def _strip_titles(schema: object) -> object:
+    if isinstance(schema, dict):
+        return {k: _strip_titles(v) for k, v in schema.items() if not (k == "title" and isinstance(v, str))}
+    if isinstance(schema, list):
+        return [_strip_titles(item) for item in schema]
+    return schema
+
+
 async def _call_anthropic(
     client: httpx.AsyncClient,
     config: ModelConfig,
@@ -144,16 +218,22 @@ async def _call_anthropic(
         code = "AUTH_ERROR" if response.status_code in (401, 403) else f"HTTP_{response.status_code}"
         return None, None, code, 0, 0, f"provider returned HTTP {response.status_code}"
     body = response.json()
-    used = body.get("usage") or {}
+    if not isinstance(body, dict):
+        return None, None, "INVALID_PROVIDER_RESPONSE", 0, 0, "provider response JSON was not an object"
+    used = body.get("usage") if isinstance(body.get("usage"), dict) else {}
     in_tok = int(used.get("input_tokens") or 0)
     out_tok = int(used.get("output_tokens") or 0)
     stop_reason = body.get("stop_reason")
+    model_actual = body.get("model") if isinstance(body.get("model"), str) else None
     if stop_reason == "refusal":
-        return None, body.get("model"), "PROVIDER_REFUSAL", in_tok, out_tok, "provider refused request"
+        return None, model_actual, "PROVIDER_REFUSAL", in_tok, out_tok, "provider refused request"
     if stop_reason not in (None, "end_turn"):
-        return None, body.get("model"), "TRUNCATED_RESPONSE", in_tok, out_tok, f"stopped early ({stop_reason})"
-    text = "".join(b.get("text", "") for b in body.get("content", []) if isinstance(b, dict) and b.get("type") == "text")
-    return text, body.get("model"), None, in_tok, out_tok, None
+        return None, model_actual, "TRUNCATED_RESPONSE", in_tok, out_tok, f"stopped early ({stop_reason})"
+    content = body.get("content")
+    if content is not None and not isinstance(content, list):
+        return None, model_actual, "INVALID_PROVIDER_RESPONSE", in_tok, out_tok, "provider content was not a list"
+    text = "".join(b.get("text", "") for b in (content or []) if isinstance(b, dict) and b.get("type") == "text")
+    return text, model_actual, None, in_tok, out_tok, None
 
 
 async def _call_openai_compat(
@@ -191,20 +271,28 @@ async def _call_openai_compat(
         code = "AUTH_ERROR" if response.status_code in (401, 403) else f"HTTP_{response.status_code}"
         return None, None, code, 0, 0, f"provider returned HTTP {response.status_code}"
     body = response.json()
-    choices = body.get("choices") or []
-    if not choices:
-        return None, body.get("model"), "EMPTY_RESPONSE", 0, 0, "provider returned no choices"
+    if not isinstance(body, dict):
+        return None, None, "INVALID_PROVIDER_RESPONSE", 0, 0, "provider response JSON was not an object"
+    model_actual = body.get("model") if isinstance(body.get("model"), str) else None
+    choices = body.get("choices")
+    if not isinstance(choices, list) or not choices:
+        return None, model_actual, "EMPTY_RESPONSE", 0, 0, "provider returned no choices"
     choice = choices[0]
-    used = body.get("usage") or {}
+    if not isinstance(choice, dict):
+        return None, model_actual, "INVALID_PROVIDER_RESPONSE", 0, 0, "provider choice was not an object"
+    used = body.get("usage") if isinstance(body.get("usage"), dict) else {}
     in_tok = int(used.get("prompt_tokens") or 0)
     out_tok = int(used.get("completion_tokens") or 0)
     finish_reason = choice.get("finish_reason")
     if finish_reason == "content_filter":
-        return None, body.get("model"), "PROVIDER_REFUSAL", in_tok, out_tok, "response blocked by content filter"
+        return None, model_actual, "PROVIDER_REFUSAL", in_tok, out_tok, "response blocked by content filter"
     if finish_reason not in (None, "stop"):
-        return None, body.get("model"), "TRUNCATED_RESPONSE", in_tok, out_tok, f"stopped early ({finish_reason})"
-    text = str((choice.get("message") or {}).get("content") or "")
-    return text, body.get("model"), None, in_tok, out_tok, None
+        return None, model_actual, "TRUNCATED_RESPONSE", in_tok, out_tok, f"stopped early ({finish_reason})"
+    message = choice.get("message")
+    if message is not None and not isinstance(message, dict):
+        return None, model_actual, "INVALID_PROVIDER_RESPONSE", in_tok, out_tok, "provider message was not an object"
+    text = str((message or {}).get("content") or "")
+    return text, model_actual, None, in_tok, out_tok, None
 
 
 async def _call_cli(
@@ -233,10 +321,15 @@ async def _call_cli(
                 limit=2 ** 20,
             )
             stdout, _ = await asyncio.wait_for(process.communicate(user_prompt.encode("utf-8")), timeout_seconds)
-    except asyncio.TimeoutError:
+    except (asyncio.TimeoutError, asyncio.CancelledError) as exc:
         if process and process.returncode is None:
-            process.kill()
-            await process.wait()
+            try:
+                process.kill()
+                await process.wait()
+            except ProcessLookupError:
+                pass
+        if isinstance(exc, asyncio.CancelledError):
+            raise
         return None, None, "TIMEOUT", 0, 0, "provider call timed out"
     except (OSError, claude_cli.CLIError) as exc:
         return None, None, "CLI_ERROR", 0, 0, redact_secrets(type(exc).__name__, config)
@@ -309,8 +402,7 @@ async def structured_call(
         )
 
     mode: StructuredOutputMode = mode_override or capability.structured_mode
-    schema = _strip_titles(model_cls.model_json_schema())
-    assert isinstance(schema, dict)
+    schema = prepare_wire_schema(model_cls.model_json_schema(), transport=capability.transport, mode=mode)
     effective_system = system_prompt
     if mode in ("json_object", "prompt_json"):
         effective_system = (
@@ -325,11 +417,12 @@ async def structured_call(
     total_out = 0
     model_actual: str | None = None
     prompt_now = user_prompt
+    deadline = time.monotonic() + max(0.05, timeout_seconds)
 
-    async def invoke(prompt: str) -> tuple[str | None, str | None, str | None, int, int, str | None]:
+    async def invoke(prompt: str, attempt_timeout: float) -> tuple[str | None, str | None, str | None, int, int, str | None]:
         if capability.transport == "claude_cli":
-            return await _call_cli(config, effective_system, prompt, schema, timeout_seconds)
-        async with httpx.AsyncClient(timeout=timeout_seconds, transport=transport) as client:
+            return await _call_cli(config, effective_system, prompt, schema, attempt_timeout)
+        async with httpx.AsyncClient(timeout=attempt_timeout, transport=transport) as client:
             if capability.transport == "anthropic":
                 return await _call_anthropic(client, config, effective_system, prompt, schema, mode, max_tokens)
             return await _call_openai_compat(client, config, effective_system, prompt, schema, schema_name, mode, max_tokens)
@@ -338,9 +431,13 @@ async def structured_call(
     last_msg = "structured extraction failed"
 
     for attempt in range(repairs_allowed + 1):
+        remaining = deadline - time.monotonic()
+        if remaining <= 0.01:
+            last_code, last_msg = "TIMEOUT", "structured extraction timed out"
+            break
         try:
             text, actual, err_code, in_tok, out_tok, err_msg = await asyncio.wait_for(
-                invoke(prompt_now), timeout=timeout_seconds
+                invoke(prompt_now, remaining), timeout=remaining
             )
         except asyncio.TimeoutError:
             last_code, last_msg = "TIMEOUT", "structured extraction timed out"
@@ -348,7 +445,7 @@ async def structured_call(
         except httpx.TimeoutException:
             last_code, last_msg = "TIMEOUT", "structured extraction timed out"
             break
-        except (httpx.HTTPError, ValueError, TypeError, llm.LLMError) as exc:
+        except (httpx.HTTPError, ValueError, TypeError, AttributeError, KeyError, IndexError, llm.LLMError) as exc:
             last_code, last_msg = "TRANSPORT_ERROR", redact_secrets(f"provider call failed ({type(exc).__name__})", config)
             log.warning("structured call failed (%s) for provider=%s", type(exc).__name__, config.provider)
             break

@@ -78,6 +78,8 @@ def load_fsm_state(user_id: str, conversation_id: str) -> tuple[ConversationStat
     if not row:
         return ConversationState(), 0
     blob = json.loads(row["state"])
+    if not isinstance(blob, dict):
+        blob = {}
     fsm_state = deserialize_state(blob.get("fsm"))
     return fsm_state, int(row["version"])
 
@@ -119,6 +121,8 @@ def save_fsm_state(
         if int(existing["version"]) != expected_version:
             raise OptimisticConcurrencyError(conversation_id, expected_version)
         blob = json.loads(existing["state"])
+        if not isinstance(blob, dict):
+            blob = {}
         blob["fsm"] = serialized
         cur = conn.execute(
             "UPDATE conversations SET state = ?, updated_at = ?, version = version + 1 "
@@ -195,7 +199,7 @@ async def execute_effects(
             )
         results.append(result)
         if not result.get("ok", True):
-            err = result.get("error") or {}
+            err = result.get("error") if isinstance(result.get("error"), dict) else {}
             return EffectExecutionSummary(
                 succeeded=tuple(succeeded),
                 failed_effect=effect,

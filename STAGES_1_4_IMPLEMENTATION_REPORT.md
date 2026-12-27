@@ -65,16 +65,11 @@
 
 All test commands in this Windows sandbox required `$env:NO_PROXY="127.0.0.1,localhost"` because the sandbox sets `http_proxy=http://127.0.0.1:55744`, which otherwise breaks loopback requests with HTTP 400.
 
-### Focused tests run and passed
+### Focused tests run and passed (after review hardening fixes)
 | Command / Test File | Result | Notes |
 |---|---|---|
-| `pytest tests/test_stage1_intent_shadow.py -v` | **44 passed** in 21.53s | Mocked HTTP transports + local server for shadow isolation |
-| `pytest tests/test_stage2_fsm.py -v` | **25 passed** in 26.46s | Pure FSM + adapter + real SQLite CAS & concurrent threads |
-| `pytest tests/test_stage3_replies_telemetry.py -v` | **12 passed** in 19.34s | Reply grounding + real SQLite traces, redaction, pruning, failure isolation |
-| `pytest tests/test_stage4_providers.py -v` | **13 passed** | Mocked HTTP transports + stand-in subprocess for `claude_cli` |
-| `pytest tests/test_stage4_mcp_contracts.py -v` | **5 passed** in 76.77s | Real Streamable HTTP MCP server + REST parity |
-| `pytest tests/test_stage4_security.py -v` | **7 passed** | Real HTTP/MCP auth, ownership, injection, restrictions |
-| `pytest tests/test_mcp.py -q` | **42 passed** | Existing MCP regression suite |
+| `pytest tests/test_stage1_intent_shadow.py tests/test_stage2_fsm.py tests/test_stage3_replies_telemetry.py tests/test_stage4_providers.py tests/test_stage4_security.py tests/test_stage4_mcp_contracts.py -v` | **126 passed** in 36.37s | Mocked HTTP transports + local server + end-to-end `run_turn` shadow timeout/error isolation + strict wire-schema sanitizers + FSM/reply/telemetry regressions |
+| `pytest tests/test_mcp.py tests/test_agent.py tests/test_group_orders.py tests/test_stage0_final.py -q` | **496 passed, 1 failed** in 290.80s | Only failure is `test_group_orders.py::test_upgrading_an_existing_database_keeps_its_data` (hardcoded migration list below) |
 
 ### Existing test failing (intentionally NOT modified)
 | Test | Result | Cause |
@@ -87,7 +82,7 @@ All test commands in this Windows sandbox required `$env:NO_PROXY="127.0.0.1,loc
 - `python -m pip check`: reported one pre-existing unrelated global-environment mismatch (`openai-agents 0.20.0 has requirement websockets<17,>=15.0, but you have websockets 13.1`). `openai-agents` is not in `requirements.txt`.
 
 ### Tests NOT run
-- Full pytest suite (462+ tests) was NOT run due to sandbox loopback latency (~1–2 min per small MCP test file) and avoiding contention while Stage 0 work may run concurrently.
+- Complete repository pytest suite (remaining files outside `test_stage1..4*`, `test_mcp.py`, `test_agent.py`, `test_group_orders.py`, `test_stage0_final.py`) was NOT run.
 - Live LLM provider calls (OpenAI, Anthropic, Gemini, Groq, OpenRouter, NVIDIA, Claude CLI) were NOT run; all provider tests are mocked / stand-in only.
 - Independent H19 blind evaluation set was NOT created, inspected, or run.
 

@@ -241,12 +241,22 @@ def transition(
     # Tighter constraints always invalidate a pending preview immediately.
     if kind == "CONSTRAINT_UPDATED":
         tighter = bool(event.get("tightens_constraints", False)) or context.has_tighter_constraint
+        lift_limit = bool(event.get("lift_limit", False))
+        changes_limit = bool(event.get("changes_limit", False))
         new_max = event.get("max_total")
         unresolved = event.get("has_unresolved_allergy")
+        next_max = state.active_max_total
+        if lift_limit:
+            next_max = None
+        elif isinstance(new_max, int) and not isinstance(new_max, bool) and new_max >= 0:
+            if next_max is None or changes_limit:
+                next_max = new_max
+            else:
+                next_max = min(next_max, new_max)
         updated = replace(
             state,
             has_unresolved_allergy=state.has_unresolved_allergy if unresolved is None else bool(unresolved),
-            active_max_total=int(new_max) if isinstance(new_max, int) and new_max >= 0 else state.active_max_total,
+            active_max_total=next_max,
         )
         effects: list[Effect] = []
         if phase in ("PREVIEW_PENDING", "AWAITING_RECONFIRMATION") and tighter:
@@ -417,7 +427,31 @@ def transition(
 
     if kind == "SHOW_PREVIEW_REQUESTED":
         if phase in ("PREVIEW_PENDING", "AWAITING_RECONFIRMATION"):
-            return _accept(state, event.event_id, (Effect(kind="RESHOW_PREVIEW"),))
+            expired = state.pending_expires_at is not None and context.now >= state.pending_expires_at
+            stale_cart = state.pending_cart_version is not None and state.pending_cart_version != context.cart_version
+            if not context.has_cart_items:
+                invalidated = replace(_clear_pending(state), phase="IDLE")
+                return TransitionResult(
+                    state=_record_event(invalidated, event.event_id),
+                    effects=(
+                        Effect(kind="INVALIDATE_PREVIEW", reason="empty_cart"),
+                        _reply_effect("clarification_request", reason="empty_cart"),
+                    ),
+                    accepted=False,
+                    rejection_code="EMPTY_CART",
+                    rejection_reason="Cannot show order preview for an empty cart.",
+                )
+            if not expired and not stale_cart:
+                return _accept(state, event.event_id, (Effect(kind="RESHOW_PREVIEW"),))
+            reason = "confirmation_expired" if expired else "cart_version_changed"
+            return _accept(
+                replace(_clear_pending(state), phase="EDITING_CART"),
+                event.event_id,
+                (
+                    Effect(kind="INVALIDATE_PREVIEW", reason=reason),
+                    _tool_effect("preview_order"),
+                ),
+            )
         if not context.has_cart_items:
             return _reject(
                 state,
@@ -590,9 +624,14 @@ def event_from_intent_frame(
     - Always prioritizes new/tighter dietary, allergy, or budget statements over confirmation.
     """
     is_weak_ack = nlu.is_acknowledgement(raw_message)
-    quoted = frame.contains_quoted_text or (nlu.never_confirms(raw_message) and not is_weak_ack)
+    is_question = "?" in raw_message or "\uff1f" in raw_message or "\u061f" in raw_message
+    quoted = frame.contains_quoted_text or bool(nlu._QUOTED.search(raw_message.lower()))
     has_tighter_diet = any(
         s.kind in ("allergy", "diet_restriction", "adverse_reaction") and not s.is_negated
+        for s in frame.dietary_statements
+    )
+    has_unresolved_allergy = any(
+        s.kind in ("allergy", "adverse_reaction") and not s.is_negated and s.is_uncertain
         for s in frame.dietary_statements
     )
     has_tighter_budget = bool(
@@ -606,6 +645,7 @@ def event_from_intent_frame(
     if frame.intent == "confirm_order" and current_phase in ("PREVIEW_PENDING", "AWAITING_RECONFIRMATION"):
         explicit_verified = (
             not is_weak_ack
+            and not is_question
             and not quoted
             and not has_tighter_constraint
             and not frame.is_negated
@@ -630,8 +670,21 @@ def event_from_intent_frame(
     # Priority 2: tighter safety/budget constraint must NEVER disappear during a pending preview
     if has_tighter_constraint:
         payload: dict[str, Any] = {"tightens_constraints": True}
-        if frame.budget and frame.budget.amount is not None:
+        if has_tighter_diet:
+            payload["dietary_statements"] = tuple(
+                tuple(sorted(s.model_dump(exclude_none=True).items()))
+                for s in frame.dietary_statements
+                if s.kind in ("allergy", "diet_restriction", "adverse_reaction") and not s.is_negated
+            )
+        if has_unresolved_allergy:
+            payload["has_unresolved_allergy"] = True
+        if has_tighter_budget and frame.budget is not None and frame.budget.amount is not None:
             payload["max_total"] = frame.budget.amount
+            payload["budget_kind"] = frame.budget.kind
+            if frame.budget.kind == "change_limit":
+                payload["changes_limit"] = True
+            if frame.budget.is_standing or frame.budget.kind == "set_ceiling":
+                payload["is_standing_ceiling"] = True
         return make_event(event_id, "CONSTRAINT_UPDATED", **payload), flags
 
     intent = frame.intent
@@ -662,6 +715,8 @@ def event_from_intent_frame(
     if intent == "get_suggestions":
         return make_event(event_id, "SUGGESTIONS_REQUESTED"), flags
     if intent == "cart_edit":
+        if not frame.cart_operations:
+            return make_event(event_id, "CLARIFICATION_NEEDED", reason="empty_cart_operations"), flags
         ops = tuple(tuple(sorted(op.model_dump(exclude_none=True).items())) for op in frame.cart_operations)
         return make_event(event_id, "CART_EDIT_REQUESTED", operations=ops), flags
     if intent == "track_order":
@@ -674,7 +729,13 @@ def event_from_intent_frame(
             reason=frame.cancel_reason or "",
         ), flags
     if intent == "set_constraint":
-        return make_event(event_id, "CONSTRAINT_UPDATED", tightens_constraints=False), flags
+        payload = {"tightens_constraints": False}
+        if frame.budget and frame.budget.kind == "lift_limit":
+            payload["lift_limit"] = True
+        elif frame.budget and frame.budget.kind == "refuse_amount":
+            # A refused amount is never stored as a budget limit (Stage 0 C4).
+            return make_event(event_id, "QUESTION_ASKED"), flags
+        return make_event(event_id, "CONSTRAINT_UPDATED", **payload), flags
     if intent == "question":
         return make_event(event_id, "QUESTION_ASKED"), flags
     return make_event(event_id, "CLARIFICATION_NEEDED", reason="unsupported_or_unknown"), flags

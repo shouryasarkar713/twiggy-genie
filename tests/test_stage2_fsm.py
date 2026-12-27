@@ -323,3 +323,105 @@ def test_execute_effects_halts_on_first_failure():
     assert called == ["step1", "fail_me"]
     assert summary.error_code == "BOOM"
     assert len(summary.succeeded) == 1
+
+
+# --- Regression tests for review findings -----------------------------------
+
+def test_adapter_question_not_mislabeled_as_quoted_text():
+    frame = IntentFrame(intent="confirm_order", confidence=0.9)
+    ev, flags = fsm.event_from_intent_frame(
+        frame, event_id="q1", raw_message="yes, place it?", current_phase="PREVIEW_PENDING"
+    )
+    assert flags["contains_quoted_text"] is False
+    assert flags["explicit_confirmation_verified"] is False
+    res = transition(_preview_state(), ev, _ctx(has_cart_items=True, cart_version=4, **flags))
+    assert not res.accepted and res.rejection_code == "UNVERIFIED_CONFIRMATION"
+
+
+def test_adapter_preserves_dietary_and_never_turns_refuse_amount_into_limit():
+    frame = IntentFrame(
+        intent="confirm_order",
+        dietary_statements=[DietaryStatement(kind="allergy", value="peanut", is_uncertain=True)],
+        budget=BudgetConstraint(kind="refuse_amount", amount=900, is_negated=True),
+        confidence=0.9,
+    )
+    ev, flags = fsm.event_from_intent_frame(
+        frame, event_id="c1", raw_message="I might be allergic to peanut, can't spend 900",
+        current_phase="PREVIEW_PENDING",
+    )
+    assert ev.kind == "CONSTRAINT_UPDATED"
+    assert "max_total" not in ev.as_dict()
+    assert ev.get("has_unresolved_allergy") is True
+    assert ev.get("dietary_statements")
+    res = transition(_preview_state(), ev, _ctx(has_cart_items=True, **flags))
+    assert res.accepted
+    assert res.state.has_unresolved_allergy is True
+    assert res.state.active_max_total is None
+
+
+def test_constraint_update_does_not_silently_raise_limit_and_handles_lift_limit():
+    s = ConversationState(phase="EDITING_CART", active_max_total=300)
+    r_raise = transition(s, make_event("u1", "CONSTRAINT_UPDATED", tightens_constraints=False, max_total=500), _ctx())
+    assert r_raise.accepted and r_raise.state.active_max_total == 300
+
+    r_bool = transition(s, make_event("u2", "CONSTRAINT_UPDATED", tightens_constraints=False, max_total=True), _ctx())
+    assert r_bool.accepted and r_bool.state.active_max_total == 300
+
+    r_change = transition(
+        s, make_event("u3", "CONSTRAINT_UPDATED", tightens_constraints=False, max_total=500, changes_limit=True), _ctx()
+    )
+    assert r_change.accepted and r_change.state.active_max_total == 500
+
+    lift_frame = IntentFrame(intent="set_constraint", budget=BudgetConstraint(kind="lift_limit"), confidence=0.9)
+    ev_lift, flags_lift = fsm.event_from_intent_frame(
+        lift_frame, event_id="u4", raw_message="no limit now", current_phase="EDITING_CART"
+    )
+    r_lift = transition(r_change.state, ev_lift, _ctx(**flags_lift))
+    assert r_lift.accepted and r_lift.state.active_max_total is None
+
+
+def test_adapter_empty_cart_edit_requests_clarification():
+    frame = IntentFrame(intent="cart_edit", cart_operations=[], confidence=0.8)
+    ev, _ = fsm.event_from_intent_frame(
+        frame, event_id="ec1", raw_message="change something", current_phase="PREVIEW_PENDING"
+    )
+    assert ev.kind == "CLARIFICATION_NEEDED"
+    res = transition(_preview_state(), ev, _ctx(has_cart_items=True))
+    assert res.accepted and res.state.pending_confirmation_id == "cnf_test123"
+
+
+def test_show_preview_invalidates_stale_or_expired_or_empty_preview():
+    expired = _preview_state(pending_expires_at=NOW - 1)
+    r_exp = transition(expired, make_event("sp1", "SHOW_PREVIEW_REQUESTED"), _ctx(has_cart_items=True, cart_version=4))
+    assert r_exp.accepted and r_exp.state.pending_confirmation_id is None
+    assert any(e.kind == "INVALIDATE_PREVIEW" for e in r_exp.effects)
+    assert any(e.tool_name == "preview_order" for e in r_exp.effects)
+
+    stale = _preview_state(pending_cart_version=2)
+    r_stale = transition(stale, make_event("sp2", "SHOW_PREVIEW_REQUESTED"), _ctx(has_cart_items=True, cart_version=9))
+    assert r_stale.accepted and r_stale.state.pending_confirmation_id is None
+    assert any(e.tool_name == "preview_order" for e in r_stale.effects)
+
+    r_empty = transition(_preview_state(), make_event("sp3", "SHOW_PREVIEW_REQUESTED"), _ctx(has_cart_items=False, cart_version=4))
+    assert not r_empty.accepted and r_empty.rejection_code == "EMPTY_CART"
+    assert r_empty.state.pending_confirmation_id is None
+
+
+def test_execute_effects_handles_non_dict_error_payload():
+    async def handler(effect: Effect) -> dict:
+        return {"ok": False, "error": "plain string error"}
+
+    summary = asyncio.run(fsm_store.execute_effects([Effect(kind="CALL_TOOL", tool_name="t1")], handler))
+    assert not summary.ok and summary.error_code == "EFFECT_FAILED"
+
+
+def test_legacy_save_state_bumps_conversation_version_for_cas(make_user):
+    alice = users.user_from_token(make_user().token)
+    convo = uuid.uuid4().hex
+    v1 = fsm_store.save_fsm_state(alice["id"], convo, ConversationState(phase="BROWSING"), expected_version=0)
+    assert v1 == 1
+    agent.save_state(alice["id"], convo, {"constraints": {"diet": "veg"}, "pending": None, "history": []})
+    with pytest.raises(fsm_store.OptimisticConcurrencyError):
+        fsm_store.save_fsm_state(alice["id"], convo, ConversationState(phase="CANCELLED"), expected_version=v1)
+    _, v_now = fsm_store.load_fsm_state(alice["id"], convo)
+    assert v_now == 2

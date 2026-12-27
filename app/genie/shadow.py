@@ -84,7 +84,10 @@ def _render_user_prompt(
             )
         )
     if history:
-        recent = [{"role": m.get("role"), "content": str(m.get("content", ""))[:200]} for m in history[-4:]]
+        recent = [
+            {"role": m.get("role"), "content": structured.redact_secrets(str(m.get("content", ""))[:200])}
+            for m in history[-4:]
+        ]
         parts.append("Recent turns (context only, JSON): " + json.dumps(recent, ensure_ascii=False))
     parts.append(f"Latest user message:\n{message}")
     return "\n\n".join(parts)

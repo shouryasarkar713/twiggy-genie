@@ -66,13 +66,37 @@ def cart_summary(cart_result: dict) -> ReplyResult:
         code, message, _ = _error_parts(cart_result)
         return ReplyResult(kind="cart_error", text=f"Could not read your cart ({code}): {message}", grounded=True, action_succeeded=False)
     cart = cart_result.get("cart")
-    if not isinstance(cart, dict) or not cart.get("items"):
+    if not isinstance(cart, dict) or not isinstance(cart.get("items"), list):
+        return ReplyResult(
+            kind="cart_unavailable",
+            text="Cart data was incomplete.",
+            grounded=False,
+            action_succeeded=False,
+        )
+    if not cart["items"]:
         return ReplyResult(kind="cart_summary", text="Your cart is empty.", grounded=True, action_succeeded=True)
-    restaurant = (cart.get("restaurant") or {}).get("name") or "your restaurant"
+    total = cart.get("total")
+    eta = cart.get("eta_minutes")
+    if total is None or eta is None:
+        return ReplyResult(
+            kind="cart_unavailable",
+            text="Cart data was incomplete.",
+            grounded=False,
+            action_succeeded=False,
+        )
+    restaurant_info = cart.get("restaurant") if isinstance(cart.get("restaurant"), dict) else {}
+    restaurant = restaurant_info.get("name") or "your restaurant"
     lines = [f"Your cart ({restaurant}):"]
     for item in cart["items"]:
+        if not isinstance(item, dict) or any(k not in item for k in ("quantity", "name", "line_total")):
+            return ReplyResult(
+                kind="cart_unavailable",
+                text="Cart data was incomplete.",
+                grounded=False,
+                action_succeeded=False,
+            )
         lines.append(f"• {item['quantity']} × {item['name']} = {money(item['line_total'])}")
-    lines.append(f"Total with fees and tax: {money(cart['total'])}, about {cart['eta_minutes']} minutes.")
+    lines.append(f"Total with fees and tax: {money(total)}, about {eta} minutes.")
     lines.extend(str(w) for w in (cart.get("warnings") or []))
     return ReplyResult(kind="cart_summary", text="\n".join(lines), grounded=True, action_succeeded=True)
 
@@ -91,6 +115,8 @@ def cart_change_result(cart_result: dict, *, change_description: str = "") -> Re
             action_succeeded=False,
         )
     summary = cart_summary(cart_result)
+    if not summary.grounded or not summary.action_succeeded:
+        return summary
     prefix = f"{change_description.strip()}\n" if change_description.strip() else "Cart updated.\n"
     return ReplyResult(kind="cart_updated", text=prefix + summary.text, grounded=True, action_succeeded=True)
 
@@ -117,9 +143,29 @@ def preview_summary(preview_result: dict) -> ReplyResult:
             action_succeeded=False,
         )
     cart = preview["cart"]
-    restaurant = (cart.get("restaurant") or {}).get("name") or "restaurant"
+    required_cart = ("subtotal", "delivery_fee", "platform_fee", "gst", "total", "eta_minutes")
+    if (
+        not isinstance(cart.get("items"), list)
+        or any(cart.get(k) is None for k in required_cart)
+        or not preview.get("delivery_address")
+    ):
+        return ReplyResult(
+            kind="preview_unavailable",
+            text="Order preview data was incomplete. Nothing is ordered.",
+            grounded=False,
+            action_succeeded=False,
+        )
+    restaurant_info = cart.get("restaurant") if isinstance(cart.get("restaurant"), dict) else {}
+    restaurant = restaurant_info.get("name") or "restaurant"
     lines = [f"Order preview from {restaurant}:"]
-    for item in cart.get("items") or []:
+    for item in cart["items"]:
+        if not isinstance(item, dict) or any(k not in item for k in ("quantity", "name", "unit_price", "line_total")):
+            return ReplyResult(
+                kind="preview_unavailable",
+                text="Order preview data was incomplete. Nothing is ordered.",
+                grounded=False,
+                action_succeeded=False,
+            )
         lines.append(f"• {item['quantity']} × {item['name']} @ {money(item['unit_price'])} = {money(item['line_total'])}")
     lines.append(
         f"Items {money(cart['subtotal'])} + delivery {money(cart['delivery_fee'])} "
@@ -141,7 +187,16 @@ def confirmation_request(pending: dict | None) -> ReplyResult:
             grounded=True,
             action_succeeded=None,
         )
-    total = money(int(pending["total"]))
+    try:
+        total_int = int(pending["total"])
+    except (TypeError, ValueError):
+        return ReplyResult(
+            kind="confirmation_unavailable",
+            text="Pending preview total was incomplete. Nothing is ordered.",
+            grounded=False,
+            action_succeeded=False,
+        )
+    total = money(total_int)
     if pending.get("reconfirmation_id"):
         return ReplyResult(
             kind="reconfirmation_request",
@@ -162,7 +217,7 @@ def order_placed(order_result: dict) -> ReplyResult:
         code, message, details = _error_parts(order_result)
         if code == "RECONFIRMATION_REQUIRED":
             reasons = " and ".join(str(r) for r in (details.get("reasons") or ["additional confirmation is required"]))
-            total = money(int(details["total"])) if details.get("total") is not None else "this"
+            total = money(int(details["total"])) if isinstance(details.get("total"), int) and not isinstance(details.get("total"), bool) else "this"
             return ReplyResult(
                 kind="reconfirmation_required",
                 text=f'Please confirm once more: {reasons}. Should I really place this {total} order? Say "yes, place it" to go ahead.',
@@ -183,7 +238,13 @@ def order_placed(order_result: dict) -> ReplyResult:
             action_succeeded=False,
         )
     order = order_result.get("order")
-    if not isinstance(order, dict) or not order.get("id") or not order.get("status"):
+    if (
+        not isinstance(order, dict)
+        or not order.get("id")
+        or not order.get("status")
+        or str(order.get("status")).upper() == "CANCELLED"
+        or any(order.get(k) is None for k in ("restaurant_name", "total", "eta_minutes"))
+    ):
         return ReplyResult(
             kind="order_status_unavailable",
             text="Order placement response was incomplete; please check your order history before retrying.",
@@ -207,7 +268,12 @@ def order_cancelled(order_result: dict) -> ReplyResult:
             action_succeeded=False,
         )
     order = order_result.get("order")
-    if not isinstance(order, dict) or order.get("status") != "CANCELLED":
+    if (
+        not isinstance(order, dict)
+        or order.get("status") != "CANCELLED"
+        or not order.get("id")
+        or not order.get("restaurant_name")
+    ):
         return ReplyResult(
             kind="cancel_unconfirmed",
             text="The backend did not confirm cancellation of the order.",
@@ -232,7 +298,12 @@ def order_tracking(order_result: dict) -> ReplyResult:
             action_succeeded=False,
         )
     order = order_result.get("order")
-    if not isinstance(order, dict) or not order.get("id") or not order.get("status"):
+    if (
+        not isinstance(order, dict)
+        or not order.get("id")
+        or not order.get("status")
+        or not order.get("restaurant_name")
+    ):
         return ReplyResult(
             kind="tracking_unavailable",
             text="Tracking information was incomplete.",
@@ -242,7 +313,7 @@ def order_tracking(order_result: dict) -> ReplyResult:
     remaining = order.get("minutes_remaining")
     eta_note = (
         f" Estimated {remaining} minutes remaining."
-        if isinstance(remaining, int) and order["status"] not in ("DELIVERED", "CANCELLED")
+        if isinstance(remaining, int) and not isinstance(remaining, bool) and order["status"] not in ("DELIVERED", "CANCELLED")
         else ""
     )
     return ReplyResult(

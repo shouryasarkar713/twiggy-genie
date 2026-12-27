@@ -251,3 +251,38 @@ def test_telemetry_prune_retention(server, monkeypatch):
     assert deleted >= 1
     remaining = {r["trace_id"] for r in telemetry.query_traces(conversation_id="c_prune")}
     assert "trc_fresh" in remaining and "trc_old" not in remaining
+
+
+# --- Regression tests for review findings -----------------------------------
+
+def test_reply_helpers_reject_missing_or_contradictory_payloads():
+    # Missing cart must NOT claim "Your cart is empty." with action_succeeded=True
+    missing_cart = replies.cart_summary({"ok": True})
+    assert missing_cart.grounded is False and missing_cart.action_succeeded is False
+    missing_chg = replies.cart_change_result({"ok": True})
+    assert missing_chg.grounded is False and missing_chg.action_succeeded is False
+
+    # Partial items/orders/previews must fail ungrounded cleanly without KeyError
+    assert replies.cart_summary({"ok": True, "cart": {"items": [{"name": "Dosa"}]}}).grounded is False
+    assert replies.preview_summary({"ok": True, "preview": {"cart": {"items": []}}}).grounded is False
+    assert replies.order_placed({"ok": True, "order": {"id": "o1", "status": "PLACED"}}).grounded is False
+    assert replies.order_placed({"ok": True, "order": {**SAMPLE_ORDER, "status": "CANCELLED"}}).action_succeeded is False
+    assert replies.order_cancelled({"ok": True, "order": {"status": "CANCELLED"}}).grounded is False
+    assert replies.order_tracking({"ok": True, "order": {"id": "o1", "status": "PLACED"}}).grounded is False
+    assert replies.confirmation_request({"total": "not-a-number"}).grounded is False
+
+
+def test_telemetry_redaction_preserves_normal_words_and_redacts_extra_keys():
+    dirty = {
+        "x-api-key": "secret-x-api",
+        "client_secret": "secret-client",
+        "delivery_address": "123 Main St",
+        "phone": "9999999999",
+        "error_category": "task-management-error",
+        "note": "risk_assessment_ok",
+    }
+    clean = telemetry.redact_dict(dirty)
+    for k in ("x-api-key", "client_secret", "delivery_address", "phone"):
+        assert clean[k] == "[REDACTED]"
+    assert clean["error_category"] == "task-management-error"
+    assert clean["note"] == "risk_assessment_ok"

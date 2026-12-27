@@ -25,15 +25,20 @@ from ..config import settings
 log = logging.getLogger("twiggy.genie.telemetry")
 
 _SENSITIVE_KEYS = frozenset({
-    "api_key", "apikey", "authorization", "auth", "bearer", "password", "passwd",
-    "secret", "secrets", "token", "access_token", "refresh_token", "cookie",
-    "set-cookie", "credential", "credentials", "prompt", "raw_prompt", "completion",
-    "raw_completion", "messages", "email", "address", "lat", "lng",
+    "api_key", "apikey", "x-api-key", "authorization", "proxy-authorization", "auth",
+    "bearer", "password", "passwd", "secret", "secrets", "client_secret", "token",
+    "access_token", "refresh_token", "id_token", "cookie", "set-cookie", "credential",
+    "credentials", "prompt", "raw_prompt", "completion", "raw_completion", "messages",
+    "raw_message", "email", "address", "delivery_address", "phone", "mobile", "lat", "lng",
 })
 _SECRET_VALUE_RE = re.compile(
     r"(?:Bearer\s+[A-Za-z0-9._\-+/=]+|"
-    r"(?:sk|nvapi|AIza|gsk|xai)[A-Za-z0-9._\-]{8,}|"
-    r"eyJ[A-Za-z0-9._\-]{10,})"
+    r"(?<![A-Za-z0-9])(?:sk[-_][A-Za-z0-9._\-]{8,}|"
+    r"nvapi[-_][A-Za-z0-9._\-]{8,}|"
+    r"AIza[A-Za-z0-9._\-]{8,}|"
+    r"gsk_[A-Za-z0-9._\-]{8,}|"
+    r"xai[-_][A-Za-z0-9._\-]{8,}|"
+    r"eyJ[A-Za-z0-9._\-]{10,}))"
 )
 
 

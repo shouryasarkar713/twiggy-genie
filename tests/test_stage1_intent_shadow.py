@@ -478,3 +478,224 @@ def test_shadow_failure_never_fails_user_turn(make_user, monkeypatch):
     turn = client.chat("show my cart", uuid.uuid4().hex)
     assert turn["done"]["planner"] in ("rules", "code")
     assert turn["error"] is None
+
+
+# --- Regression tests for review findings -----------------------------------
+
+def test_openai_strict_wire_schema_requires_every_property():
+    seen = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(json.loads(request.content))
+        return _openai_ok({"intent": "view_cart", "confidence": 0.9})
+
+    res = asyncio.run(
+        structured.structured_call(
+            _cfg("openai"),
+            system_prompt="parse",
+            user_prompt="cart",
+            model_cls=IntentFrame,
+            transport=_mock_transport(handler),
+        )
+    )
+    assert res.ok
+    wire = seen[0]["response_format"]["json_schema"]["schema"]
+
+    def assert_strict(node: dict, label: str) -> None:
+        if isinstance(node.get("properties"), dict):
+            assert node.get("additionalProperties") is False, label
+            assert set(node.get("required") or []) == set(node["properties"].keys()), label
+            assert "default" not in node, label
+            for pk, pv in node["properties"].items():
+                if isinstance(pv, dict):
+                    assert "default" not in pv, f"{label}.{pk}"
+
+    assert_strict(wire, "ROOT")
+    for def_name, def_schema in (wire.get("$defs") or {}).items():
+        assert_strict(def_schema, def_name)
+
+
+def test_anthropic_wire_schema_strips_unsupported_keywords():
+    seen = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(json.loads(request.content))
+        return _anthropic_ok({"intent": "view_cart", "confidence": 0.9})
+
+    res = asyncio.run(
+        structured.structured_call(
+            _cfg("anthropic", key="sk-ant-test-key-123456"),
+            system_prompt="parse",
+            user_prompt="cart",
+            model_cls=IntentFrame,
+            transport=_mock_transport(handler),
+        )
+    )
+    assert res.ok
+    wire = seen[0]["output_config"]["format"]["schema"]
+    forbidden = {"default", "minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "minLength", "maxLength", "maxItems"}
+
+    def assert_clean(node: object, path: str) -> None:
+        if isinstance(node, dict):
+            for k, v in node.items():
+                assert k not in forbidden, f"{path}.{k}"
+                if k == "minItems":
+                    assert v in (0, 1), f"{path}.minItems={v}"
+                assert_clean(v, f"{path}.{k}")
+        elif isinstance(node, list):
+            for idx, item in enumerate(node):
+                assert_clean(item, f"{path}[{idx}]")
+
+    assert_clean(wire, "ROOT")
+
+
+@pytest.mark.parametrize(
+    "bad_body",
+    [
+        [],
+        "oops",
+        {"choices": ["not-a-dict"]},
+        {"choices": [{"message": "not-a-dict"}]},
+    ],
+)
+def test_structured_call_malformed_openai_body_fails_closed(bad_body):
+    res = asyncio.run(
+        structured.structured_call(
+            _cfg("openai"),
+            system_prompt="parse",
+            user_prompt="hi",
+            model_cls=IntentFrame,
+            transport=_mock_transport(lambda r: httpx.Response(200, json=bad_body)),
+        )
+    )
+    assert not res.ok
+    assert res.error_code in ("INVALID_PROVIDER_RESPONSE", "EMPTY_RESPONSE")
+
+
+def test_structured_call_malformed_anthropic_body_fails_closed():
+    for bad_body in ([], {"content": "not-a-list"}):
+        res = asyncio.run(
+            structured.structured_call(
+                _cfg("anthropic", key="sk-ant-test-key-123456"),
+                system_prompt="parse",
+                user_prompt="hi",
+                model_cls=IntentFrame,
+                transport=_mock_transport(lambda r, b=bad_body: httpx.Response(200, json=b)),
+            )
+        )
+        assert not res.ok
+        assert res.error_code == "INVALID_PROVIDER_RESPONSE"
+
+
+def test_structured_call_total_timeout_budget_shared_with_repair():
+    import time as _time
+
+    calls = []
+
+    async def slow_invalid(request: httpx.Request) -> httpx.Response:
+        calls.append(1)
+        await asyncio.sleep(0.18)
+        return _openai_ok("not json")
+
+    started = _time.monotonic()
+    res = asyncio.run(
+        structured.structured_call(
+            _cfg("openai"),
+            system_prompt="parse",
+            user_prompt="hi",
+            model_cls=IntentFrame,
+            max_repairs=1,
+            timeout_seconds=0.25,
+            transport=_mock_transport(slow_invalid),
+        )
+    )
+    elapsed = _time.monotonic() - started
+    assert not res.ok and res.error_code == "TIMEOUT"
+    assert elapsed < 0.45
+
+
+def test_redact_secrets_avoids_false_positives_on_normal_words():
+    assert structured.redact_secrets("task-management-tool") == "task-management-tool"
+    assert structured.redact_secrets("risk_assessment_v2") == "risk_assessment_v2"
+    assert structured.redact_secrets("asked_confirmation_1") == "asked_confirmation_1"
+    for secret in (
+        "sk-proj1234567890",
+        "nvapi-1234567890ab",
+        "gsk_1234567890abcd",
+        "AIza1234567890abcd",
+        "xai-1234567890abcd",
+        "Bearer abcdefghijklmnop",
+        "eyJhbGciOiJIUzI1NiJ9.abc",
+    ):
+        assert secret not in structured.redact_secrets(f"err {secret}")
+
+
+def test_run_turn_shadow_enabled_failing_or_slow_never_breaks_turn(make_user, monkeypatch):
+    """End-to-end run_turn with GENIE_INTENT_SHADOW=1 and a hanging shadow extraction."""
+    import time as _time
+    from app.genie import agent
+
+    client = make_user("veg", [], 1000)
+    user = users.user_from_token(client.token)
+    cart_svc.add(user, "D0451", 1)
+    before_cart = client.get("/api/cart")
+
+    monkeypatch.setenv("GENIE_PLANNER", "rules")
+    monkeypatch.setenv("GENIE_INTENT_SHADOW", "1")
+    monkeypatch.setenv("GENIE_INTENT_SHADOW_TIMEOUT", "0.1")
+
+    called = []
+
+    async def slow_shadow_call(*args, **kwargs):
+        called.append(True)
+        await asyncio.sleep(5.0)
+        raise RuntimeError("should have timed out")
+
+    monkeypatch.setattr(structured, "structured_call", slow_shadow_call)
+
+    async def run():
+        events = []
+        async for ev in agent.run_turn(user, uuid.uuid4().hex, "show my cart", address="127.0.0.1"):
+            events.append(ev)
+        return events
+
+    started = _time.monotonic()
+    events = asyncio.run(run())
+    elapsed = _time.monotonic() - started
+
+    assert called == [True]
+    assert elapsed < 3.0
+    assert any(e.get("type") == "done" for e in events)
+    assert not any(e.get("type") == "error" for e in events)
+    assert client.get("/api/cart") == before_cart
+    assert client.get("/api/orders")["orders"] == []
+
+
+def test_run_turn_shadow_hook_exception_does_not_drop_done_event(make_user, monkeypatch):
+    from app.genie import agent
+
+    client = make_user("veg", [], 1000)
+    user = users.user_from_token(client.token)
+    monkeypatch.setenv("GENIE_PLANNER", "rules")
+    monkeypatch.setenv("GENIE_INTENT_SHADOW", "1")
+
+    def boom(msg):
+        raise RuntimeError("unexpected parser crash")
+
+    real_parse = nlu.parse
+    calls = {"n": 0}
+
+    def flaky_parse(msg):
+        calls["n"] += 1
+        if calls["n"] >= 2:
+            return boom(msg)
+        return real_parse(msg)
+
+    monkeypatch.setattr(nlu, "parse", flaky_parse)
+
+    async def run():
+        return [ev async for ev in agent.run_turn(user, uuid.uuid4().hex, "show my cart", address="127.0.0.1")]
+
+    events = asyncio.run(run())
+    assert any(e.get("type") == "done" for e in events)
+    assert not any(e.get("type") == "error" for e in events)
