@@ -5,6 +5,7 @@ Does NOT replace the backend's single-use, ownership, expiry, and cart-version c
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
 from . import nlu
@@ -18,6 +19,20 @@ class ConfirmationEligibility:
     is_weak_ack: bool = False
     asked_elsewhere_blocked: bool = False
     id_mismatch: bool = False
+
+
+_PORTION_TALK = re.compile(r"\b(?:plates?|portions?|kar do|kardo|kar dijiye|just|only|sirf|bas|more)\b")
+
+
+def asks_for_change(pending_items: list, message: str) -> bool:
+    """The user's own words ask for an edit, or count food differently from what the preview holds: the preview no
+    longer answers this message. Quoted words, questions and numbers that count nothing change nothing."""
+    if nlu.asks_to_edit(message):
+        return True
+    parsed = nlu.parse(nlu.own_words(message))
+    held = [quantity for _, quantity in pending_items]
+    return (parsed.quantity is not None and parsed.quantity != sum(held) and parsed.quantity not in held
+            and bool(parsed.dishes or _PORTION_TALK.search(parsed.text)))
 
 
 def bare_yes_to_something_else(pending: dict | bool | None, message: str) -> bool:
@@ -55,7 +70,7 @@ def verify_confirmation_eligibility(
             is_weak_ack=is_weak,
             id_mismatch=True,
         )
-    if provided_confirmation_id is not None and provided_confirmation_id != expected_confirmation_id:
+    if provided_confirmation_id != expected_confirmation_id:
         return ConfirmationEligibility(
             eligible=False,
             reason="confirmation_id_mismatch",
@@ -73,6 +88,8 @@ def verify_confirmation_eligibility(
         return ConfirmationEligibility(eligible=False, reason="quoted_text", quoted=True, is_weak_ack=is_weak)
     if is_weak:
         return ConfirmationEligibility(eligible=False, reason="weak_ack", quoted=False, is_weak_ack=True)
+    if asks_for_change(pending_items or [], message):  # "yes and make it three": the preview on screen is not what they want
+        return ConfirmationEligibility(eligible=False, reason="asks_for_change", quoted=False, is_weak_ack=False)
     if nlu.never_confirms(message):
         return ConfirmationEligibility(eligible=False, reason="never_confirms", quoted=False, is_weak_ack=False)
     if bare_yes_to_something_else(asked_elsewhere, message):

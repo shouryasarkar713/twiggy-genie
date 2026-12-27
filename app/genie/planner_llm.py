@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from .. import db, pricing
 from ..config import settings
 from ..services import catalog, orders, users
-from . import cart_commands, cart_intent, grounding, llm, nlu
+from . import cart_commands, cart_intent, grounding, llm, nlu, outcomes
 from .planner_rules import preview_text
 
 SYSTEM = """You are Genie, the ordering assistant of Twiggy, a food delivery app. You act only through the tools, and every
@@ -467,6 +467,9 @@ class LLMPlanner:
         self.awaiting: list[Part] | None = None
         self.closed, self.owed, self.replans, self.blocked_preview = False, 0, 0, False
         self.batch_failed, self.asked_part_refused = False, False
+        self.never_attempted = False
+        self.kept_beside: list[tuple[str, int]] = []  # what a change put in after its removals were left out
+        self.change_calls = 0  # responses in which the model tried to change the cart
         self.unrequested_whys: set[str] = set()
         cart = await self.tools.peek_cart()
         if cart["items"]:
@@ -522,6 +525,7 @@ class LLMPlanner:
                 changes = [c for c in calls if c.name in _CART_CALLS]
                 outcome = None
                 if changes:
+                    self.change_calls += 1
                     outcome, why = await self._change(changes, message)
                     if outcome.get("ok"):
                         done = {k for k in done if k[0] != "view_cart"}  # the cart changed: looking again is fine
@@ -640,7 +644,8 @@ class LLMPlanner:
         if not succeeded:
             refusals += slips
         if refusals:
-            head = "Part of that was not done" if succeeded else "I did not change anything"
+            unknown = any(e["code"] in ("UNKNOWN_OUTCOME", "INTERNAL_ERROR") and e["name"] in _CHANGES for e in self.tools.ledger)
+            head = "This is not certain" if unknown else "Part of that was not done" if succeeded else "I did not change anything"
             if not succeeded:
                 text = without_success_claims("".join(from_model))
                 reply = "\n\n".join(x for x in (text, *written_by_code) if x)
@@ -675,9 +680,49 @@ class LLMPlanner:
             await self.emit({"type": "replace", "text": reply})
         if not reply.strip():  # some models end a turn with tool calls and no words
             await say("I could not find anything that fits that. Try another dish, cuisine or limit.")
+        if self.tools.preview is None and (truth := await self._from_the_record("".join(from_model), written_by_code)) is not None:
+            reply = truth
+            await self.emit({"type": "replace", "text": reply})
         history += [{"role": "user", "content": message}, {"role": "assistant", "content": reply}]
         del history[:-16]
         return reply
+
+    async def _from_the_record(self, prose: str, written_by_code: list[str]) -> str | None:
+        """The final text of a turn that tried, or was asked, to change something and ends without a preview: what the
+        record says, with only the model's questions and options beside it. None: the reply may stand."""
+        cart = await self.tools.peek_cart()
+        after = {i["dish_id"]: i["quantity"] for i in cart["items"]}
+        turn = outcomes.collect(self.tools.ledger, self.cart_before, after, self.tools.events)
+        facts = [f"Order {e['order_id']} is cancelled." for e in self.tools.events if e["type"] == "order_cancelled"]
+        if self.change_calls:
+            kept = outcomes.questions(prose, lead=not turn.changed)
+            facts = [*facts, outcomes.cart_line(cart, turn.changed)]
+        elif turn.operations:  # a cancellation, done or refused
+            kept = prose if facts else outcomes.questions(prose)
+        elif self.never_attempted:
+            kept, facts = without_success_claims(prose), [f"I have not made that change. {outcomes.cart_line(cart, False)}"]
+        elif not turn.changed and any(_SAYS_DONE.search(s) and not _SAYS_NOT.search(s) for s in re.split(r"(?<=[.!?।])\s+|\n+", prose)):
+            kept, facts = prose, [f"Nothing was changed by this message. {outcomes.cart_line(cart, False)}"]
+        else:
+            return None
+        return "\n\n".join(dict.fromkeys(x.strip() for x in (kept, *written_by_code, *facts) if x.strip()))
+
+    def _asks_for_a_change(self, message: str) -> bool:
+        """An instruction to change the cart, in the user's own words, that the cart does not already answer."""
+        text = self.parsed.text
+        if nlu.only_others_ask(message) or nlu.forbids_adding(message) or _NOT_TAKING.search(text) or _NOT_AN_INSTRUCTION.search(text):
+            return False
+        if re.search(r"[?？]", message) and not nlu._ASKS_US_TO.search(text):
+            return False
+        swap, removal = cart_commands.is_swap_instruction(self.swap_words), bool(_TOLD_TO_REMOVE.search(text))
+        if not (swap or removal or nlu.asks_to_edit(message)) and (nlu.is_remark(text) or nlu.only_looking(message)):
+            return False
+        if not (swap or removal or nlu.asks_to_edit(message) or (_ADDING.search(text) and self.parsed.dishes)):
+            return False
+        if swap or removal:
+            return True
+        there = [_dish_name(d) for d in self.cart_before]  # "add the dosa" when it is already there leaves nothing undone
+        return not (self.parsed.dishes and all(any(_covers(d, nlu.base_name(n)) for n in there) for d in self.parsed.dishes))
 
     def _note_refused_quantity(self, call: llm.Call, result: dict) -> None:
         if call.name in ("add_to_cart", "update_cart_item") and (result.get("error") or {}).get("code") == "NOT_REQUESTED":
@@ -767,9 +812,14 @@ class LLMPlanner:
             return refused("NOT_REQUESTED", why)
         carried = self._wanted_quantity(str(args.get("dish_id"))) if adds and not swapping else None
         if carried:  # the user's number, not the model's
+            wanted = self.state["wanted"]["items"]
+
+            def answers(name: str) -> bool:  # a "mutton biryani" line is not the "biryani" asked for beside it
+                matching = [d for d in wanted if _covers(d, nlu.base_name(name))]
+                return bool(matching) and max(matching, key=len) == carried[0]
+
             held = sum(i["quantity"] for i in (await self.tools.peek_cart())["items"]
-                       if i["dish_id"] not in self.cart_before and i["dish_id"] != args.get("dish_id")
-                       and _covers(carried[0], nlu.base_name(i["name"])))
+                       if i["dish_id"] not in self.cart_before and i["dish_id"] != args.get("dish_id") and answers(i["name"]))
             here = next((i["quantity"] for i in (await self.tools.peek_cart())["items"] if i["dish_id"] == args.get("dish_id")), 0)
             need = carried[1] - held - (here if call.name == "add_to_cart" else 0)
             if need < 1:
@@ -853,6 +903,15 @@ class LLMPlanner:
         unbalanced = None
         if ops is not None:
             before = {i["dish_id"]: i["quantity"] for i in (await self.tools.peek_cart())["items"]}
+            again_added = [(str(a.get("dish_id")), _whole(a.get("quantity", 1))) for n, a in ops if n == "add_to_cart"]
+            if len(again_added) == len(ops) and again_added and all(x in self.kept_beside for x in again_added):
+                return {"ok": True, "cart": await self.tools.peek_cart(), "note": "That was already added by your last call."}, None
+            asked, ops = ops, self._keep_what_stays(ops, before)
+            if len(ops) < len(asked):
+                self.kept_beside = [(str(a.get("dish_id")), _whole(a.get("quantity", 1))) for n, a in ops if n == "add_to_cart"]
+            if not ops:
+                return {"ok": True, "cart": await self.tools.peek_cart(), "note": "Nothing to take out: \"instead\" stands for "
+                        "a dish that never got into the cart. The rest of the cart stays."}, None
             ops, unbalanced = self._check_swap(ops, before)
             size = len(ops)
         again = self.awaiting is not None  # this is the one reattempt
@@ -1149,6 +1208,18 @@ class LLMPlanner:
         return ({d: n - after.get(d, 0) for d, n in before.items() if after.get(d, 0) < n},
                 {d: n - before.get(d, 0) for d, n in after.items() if n > before.get(d, 0)})
 
+    def _keep_what_stays(self, ops: list[tuple[str, dict]], now: dict[str, int]) -> list[tuple[str, dict]]:
+        """"X instead", after another dish was refused, puts X beside what is there. A line the user did not name is not
+        what X stands in for, so the model's removal of it is left out; the rest of its change goes ahead."""
+        if not self.state.get("instead_of_gone") or self._swap_requested():
+            return ops
+        adding = {str(a.get("dish_id")) for n, a in ops if n == "add_to_cart"} | {o["dish_id"] for o in self.tools.staged if o["op"] == "add"}
+        if not any(cart_intent.names_it(_dish_name(d), self.parsed.text) for d in adding):
+            return ops
+        return [(n, a) for n, a in ops if not (
+            n == "update_cart_item" and _whole(a.get("quantity")) == 0 and str(a.get("dish_id")) in self.cart_before
+            and str(a.get("dish_id")) in now and not cart_intent.names_it(_dish_name(str(a.get("dish_id"))), self.parsed.text))]
+
     def _check_swap(self, ops: list[tuple[str, dict]], now: dict[str, int]) -> tuple[list[tuple[str, dict]], str | None]:
         """A swap of some plates is one operation: what leaves and what comes in must both be the user's numbers, however
         many responses the model takes over it. `now` is the cart with this turn's earlier changes."""
@@ -1312,8 +1383,13 @@ class LLMPlanner:
         ordered = not (re.search(r"[?？]", message) or nlu.is_remark(text) or nlu.only_looking(message))
         not_done = committed is False or (asked and self.batch_failed and self.asked_part_refused) \
             or bool(missing and not committed and ordered)
-        if not_done:
+        # asked for, and the model never even tried: it may have asked something back, or only talked
+        self.never_attempted = not self.change_calls and not self.tools.events and self._asks_for_a_change(message)
+        if not_done or self.never_attempted:
             self.state["unfulfilled"] = message.strip()[:100]
+            # a request to add that was answered with a question is settled by whatever is then chosen
+            self.state["unfulfilled_open"] = self.never_attempted and not (
+                cart_commands.is_swap_instruction(self.swap_words) or _REMOVING.search(text))
 
     def _remember_quantity(self, message: str) -> None:
         """"Teen vada pav", then a question: the three still stand when the dish is finally added."""

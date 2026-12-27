@@ -1354,6 +1354,35 @@ def asks_to_edit(message: str) -> bool:
     return False
 
 
+def lifts_once(message: str) -> bool:
+    """"remove the limit for this order": the rule for every order comes back after it."""
+    return bool(re.search(r"\b(?:this|today'?s|is) (?:order|time|baar|one)\b|\bjust (?:once|today)\b|\bonly today\b|\baaj ke liye\b", normalise(message)))
+
+
+_POLITELY = r"(?:(?:please|pls|plz|kindly|ok|okay|yes|yeah|haan|and|also|then|now|no|actually|hey|just|so|aur|phir|ab|bhai|yaar|zara|instead) )*"
+_EDIT_VERB = (r"(?:add|remove|delete|drop|swap|replace|change|make|put|get me|take (?:out|off|away)|take \w+ (?:\w+ )?(?:out|off)|"
+              r"i(?:'ll| will) (?:have|take)|i want|(?:can|could|will|would) you (?:please )?(?:add|remove|change|swap|replace|drop|make))")
+_STARTS_AS_AN_INSTRUCTION = re.compile(rf"{_POLITELY}{_EDIT_VERB}\b")
+_ENDS_AS_AN_INSTRUCTION = re.compile(r"\b(?:add|remove|delete|swap|replace|change|hata|nikal|nikaal|daal|dal|jod|jor|badal|kam|badha)\w* "
+                                     r"(?:do|karo|kar do|kardo|kar dijiye|dijiye|dena|kar dena|de)(?: (?:please|na|yaar|bhai))*$|"
+                                     r"\b(?:daalo|dalo|hatao|nikalo|jodo|badlo)(?: (?:please|na|yaar|bhai))*$")
+_NOT_NOW_OR_NOT_SURE = re.compile(r"\b(?:if|unless|when|whenever|once|agar|jab|tab|usually|always|often|sometimes|hamesha|aksar|maybe|perhaps|"
+                                  r"shayad|might|should|was going to|were going to|wanted to|thinking|later|tomorrow|kal|baad)\b")
+
+
+def instructs_edit(message: str) -> bool:
+    """A clause that is itself an order to change the cart, now. Stricter than asks_to_edit, which only withholds a preview:
+    a question, a habit ("I usually add two naan"), a condition or a report gives no permission to change anything."""
+    if only_others_ask(message) or forbids_adding(message):
+        return False
+    if re.search(r"[?？]", message) and not _ASKS_US_TO.search(normalise(own_words(message))):
+        return False
+    clauses = [c.strip() for c in re.split(r"[.,;!]|\b(?:and|aur|but|lekin|par)\b", normalise(own_words(message))) if c.strip()]
+    if any(_NOT_NOW_OR_NOT_SURE.search(c) for c in clauses):
+        return False
+    return any(_STARTS_AS_AN_INSTRUCTION.match(c) or _ENDS_AS_AN_INSTRUCTION.search(c) for c in clauses)
+
+
 def only_others_ask(message: str) -> bool:
     """There is an instruction in it, but only in words quoted, reported or supposed."""
     own = own_words(message)

@@ -370,7 +370,7 @@ def test_a_guest_of_a_group_order_can_retry_an_add(make_user, food):
     key = {"Idempotency-Key": _key()}
     for _ in range(2):
         added = host.http.post(f"/api/group-orders/{group}/items", json={"dish_id": food, "quantity": 2}, headers=key)
-        assert added.status_code == 200, added.text
+        assert added.status_code == 201, added.text
     assert _q("SELECT SUM(quantity) FROM group_lines WHERE group_id = ?", group) == [(2,)]
 
 

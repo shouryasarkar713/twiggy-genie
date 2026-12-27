@@ -14,7 +14,7 @@ from ..config import settings
 from ..errors import TwiggyError
 from ..limits import limit_attempts
 from ..services import ai_connections, idempotency
-from . import cart_commands, cart_intent, confirm_classifier, confirm_gate, conflicts, nlu, tools as mcp_tools
+from . import cart_commands, cart_intent, confirm_classifier, confirm_gate, conflicts, nlu, outcomes, tools as mcp_tools
 from .model_config import ModelConfig, server_default
 from .llm import LLMError
 from .planner_llm import LLMPlanner
@@ -135,7 +135,8 @@ def absorb_constraints(state: dict, p: nlu.Parsed, message: str) -> None:
     elif new_request:
         state.pop("asked_quantity", None)
     if p.lift_limit:
-        state.pop("ceiling", None)
+        if not nlu.lifts_once(message):
+            state.pop("ceiling", None)
         constraints.pop("max_total", None)
     stated = p.max_total
     if stated is not None and p.negated_limit and constraints.get("max_total"):
@@ -181,6 +182,8 @@ async def _confirm(tools, state: dict) -> str:
         reasons = " and ".join(error["details"]["reasons"])
         return f"Please confirm once more: {reasons}. Should I really place this ₹{error['details']['total']} order? Say \"yes, place it\" to go ahead."
     state["pending"] = None
+    if error["code"] == mcp_tools.UNKNOWN:
+        return error["message"]
     if error["code"] == "CONFIRMATION_ALREADY_USED" and (error.get("details") or {}).get("order_id"):
         return f"Your order {error['details']['order_id']} was already placed. I did not place a duplicate."
     said = re.sub(r"\s*Call preview_order[^.]*\.", " Ask me to show the order again.", error["message"])  # not tool talk
@@ -244,16 +247,10 @@ _CHANGE_WORDS = re.compile(r"\b(?:change|swap|replace|remove|add|instead|quantit
 
 
 _AGREES_OR_ORDERS = re.compile(r"\b(?:yes|yeah|ok|okay|sure|haan|order|place|confirm|send|go ahead)\b")
-_PORTION_TALK = re.compile(r"\b(?:plates?|portions?|kar do|kardo|kar dijiye|just|only|sirf|bas|more)\b")
+
+
 def _asks_for_change(pending: dict, message: str) -> bool:
-    """The user's own words ask for an edit, or count food differently from what the preview holds: the preview no
-    longer answers this message. Quoted words, questions and numbers that count nothing change nothing."""
-    if nlu.asks_to_edit(message):
-        return True
-    parsed = nlu.parse(nlu.own_words(message))
-    held = [quantity for _, quantity in pending.get("items") or []]
-    return (parsed.quantity is not None and parsed.quantity != sum(held) and parsed.quantity not in held
-            and bool(parsed.dishes or _PORTION_TALK.search(parsed.text)))
+    return confirm_gate.asks_for_change(pending.get("items") or [], message)
 
 
 def _note_what_left(state: dict, before: set[str], after: set[str], events: list[dict]) -> None:
@@ -273,6 +270,7 @@ def _left_out(state: dict) -> str:
 
 def _forget_undone(state: dict) -> None:
     state.pop("unfulfilled", None)
+    state.pop("unfulfilled_open", None)
     state.pop("unfulfilled_meta", None)
 
 
@@ -281,7 +279,7 @@ def _settled(state: dict, before: dict[str, int], after: dict[str, int], names: 
     user has already had the warning under a preview and has moved on."""
     words = nlu.normalise(state["unfulfilled"])
     changed = {d for d in {*before, *after} if before.get(d) != after.get(d)}
-    return bool((state.get("unfulfilled_meta") or {}).get("shown")) \
+    return bool((state.get("unfulfilled_meta") or {}).get("shown") or state.get("unfulfilled_open")) \
         or any(cart_intent.names_it(names[d], words) for d in changed)
 
 
@@ -344,6 +342,7 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
                 await queue.put(event)
 
             planner, calls, reply, actions, filtered, ledger = "rules", 0, "", [], [], []
+            outcome = None
             current_tools = None
             config, answered_by = None, None
             charged = False
@@ -596,7 +595,8 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
                                 if streamed:
                                     await emit({"type": "text", "delta": reminder})
                                 reply = (reply or "").rstrip() + reminder
-                    cart_now = (await tools.peek_cart())["items"]
+                    cart_end = await tools.peek_cart()
+                    cart_now, cart_total = cart_end["items"], cart_end["total"]
                     held_now = {i["dish_id"]: i["quantity"] for i in cart_now}
                     dish_names |= {i["dish_id"]: i["name"] for i in cart_now}
                     _note_what_left(state, set(held_before), set(held_now), tools.events)
@@ -616,6 +616,15 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
                             reply = (reply or "").rstrip() + note
                         state["unfulfilled_meta"] = meta
                     calls, actions, ledger = tools.calls, tools.events, tools.ledger
+                    outcome = outcomes.collect(ledger, held_before, held_now, actions, unfulfilled=state.get("unfulfilled"),
+                                               requested=message.strip()[:200] if nlu.asks_to_edit(message) else None)
+                    if outcome.any("unknown"):  # no planner's wording may settle what the record could not
+                        state["pending"] = None
+                        reply = outcomes.unknown_text(outcome, {"items": cart_now, "total": cart_total})
+                        if streamed:
+                            await emit({"type": "replace", "text": reply})
+                        if planner == "llm" and state.get("history"):
+                            state["history"][-1] = {"role": "assistant", "content": reply}
                 if planner == "code":  # the model must know what happened while it was not asked
                     state["history"] = [*state.get("history", []), {"role": "user", "content": message},
                                         {"role": "assistant", "content": reply}][-16:]
@@ -626,7 +635,12 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
                     calls, actions, ledger = current_tools.calls, current_tools.events, current_tools.ledger
                 log.exception("chat turn failed")
                 state["pending"] = None  # the user may not have seen the preview, so a yes must not count
-                await queue.put({"type": "error", "message": "Something went wrong. No order was placed by this message unless shown above."})
+                outcome = outcomes.collect(ledger, {}, {}, actions)
+                if outcome.any("unknown") or outcome.any("committed"):
+                    failed = "Something went wrong after a change was sent. Please check your cart and your orders before trying again."
+                else:
+                    failed = "Something went wrong. No order was placed by this message unless shown above."
+                await queue.put({"type": "error", "message": failed})
             if abandoned:
                 state["pending"] = None
             save_ok = True
@@ -667,6 +681,7 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
                              "awaiting_confirmation": bool(state["pending"]) and save_ok, "usage": usage,
                              "actions": actions,  # orders actually placed or cancelled by this message
                              "ledger": ledger,    # every tool call attempted, with what became of it
+                             "outcome": outcome.to_dict() if outcome else None,  # what the record says was done, and what was not
                              "filtered": filtered,  # model sentences removed as unverified
                              "latency_ms": round((time.perf_counter() - started) * 1000),
                              "provider": config.provider if planner == "llm" else None,
