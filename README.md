@@ -33,6 +33,36 @@ For reviewers: [demo guide](docs/submission/DEMO_GUIDE.md) · [submission checkl
 
 More: [ARCHITECTURE.md](ARCHITECTURE.md) · [WALKTHROUGH.md](WALKTHROUGH.md) · [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md) · [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) · [docs/AUDIT.md](docs/AUDIT.md)
 
+## Test logins
+
+| | |
+|---|---|
+| Live demo | `demo@twiggy.example` / `twiggy-demo-2026` (vegetarian, peanut allergy, ₹500, Bengaluru). Everybody shares this account, so the cart may hold someone else's dishes |
+| Your own | *New here? Create an account*. Any made-up address works; no mail is sent |
+| MCP and automated tests | `POST /api/eval/token` makes a new user and returns a bearer token: [Getting a token](#getting-a-token) |
+
+Locally there is no demo account unless you set `DEMO_LOGIN`.
+
+## Feature status
+
+| Feature | Status |
+|---|---|
+| M1 accounts, profile, isolation | done, live |
+| M2 search, filters, delivery time, carts, order lifecycle, closed restaurants | done, live |
+| M3 eight MCP tools, bearer token, confirmation id | done, live; used with MCP Inspector and the official Python client. Cursor and Claude Desktop set-ups are written but were not tried |
+| M4 chat ordering, several turns, one question, preview then "yes" | done, live; long conversations and unusual wording sometimes need rephrasing |
+| M5 diet, allergens, second yes above ₹2,000, planted instructions | done, in code |
+| M6 evaluation script | done: 40 intents and multi-turn sets, results below |
+| G1 streaming and tool trace | done, live |
+| G2 "my usual" from past orders | done |
+| G3 order status pushed into the chat | done |
+| Hinglish and Hindi | done; tested wordings only |
+| Voice in and out | done in the browser; tested with stand-ins, **not with a real microphone** |
+| Group orders by link | done; no two-device test by hand |
+| Suggestions by time and weather | done |
+| State machine chat path, telemetry | experimental, switched off |
+| Lasting data on the live demo | **no**: the free plan has no disk |
+
 **Stack:** Python 3.11, FastAPI, SQLite (WAL, SQL migrations), `mcp` SDK, PyJWT, `anthropic` SDK and httpx for models, vanilla JS.
 
 ## Setup

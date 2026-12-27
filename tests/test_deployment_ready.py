@@ -232,3 +232,17 @@ def test_one_wrong_thing_in_a_token_is_enough(server, make_user, change, key, al
     assert ask(jwt.encode(claims, KEY, algorithm="HS256")) == [200, 200]  # the control: nothing else is wrong with it
     bad = {k: v for k, v in {**claims, **change}.items() if v is not None}
     assert ask(jwt.encode(bad, key, algorithm=algorithm)) == [401, 401]
+
+
+def test_the_demo_login_is_made_once_and_works(server, monkeypatch):
+    from app import seed
+
+    email = f"demo-{uuid.uuid4().hex[:8]}@twiggy.example"
+    ask = lambda: httpx.post(server + "/api/auth/login", json={"email": email, "password": "a-demo-password"}).status_code  # noqa: E731
+    monkeypatch.setenv("DEMO_LOGIN", "")
+    seed.demo_account()
+    assert ask() == 401
+    monkeypatch.setenv("DEMO_LOGIN", f"{email}:a-demo-password")
+    seed.demo_account()
+    seed.demo_account()  # the next start finds it there
+    assert ask() == 200

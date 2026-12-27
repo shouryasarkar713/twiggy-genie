@@ -96,6 +96,7 @@ class Settings:
     require_idempotency_key = property(lambda self: env("REQUIRE_IDEMPOTENCY_KEY", "1" if self.hosted else "0") != "0")
     idempotency_retention_hours = property(lambda self: float(env("IDEMPOTENCY_RETENTION_HOURS", "48")))
     group_joins_per_minute = property(lambda self: int(env("GROUP_JOINS_PER_MINUTE", "30")))
+    demo_login = property(lambda self: env("DEMO_LOGIN"))  # a public test account, "email:password"; empty: none
     # hands out accounts without a sign-up, so a hosted server has it only when it is switched on by name
     eval_token_enabled = property(lambda self: env("EVAL_TOKEN_ENABLED", "0" if self.hosted else "1") == "1")
     # Render provides the public hostname itself, so /mcp is locked to it without extra setup.

@@ -26,6 +26,9 @@ services:
         value: "1"
       - key: REQUIRE_IDEMPOTENCY_KEY
         value: "0"
+      # The public test login in the README. It protects nothing: orders are simulated.
+      - key: DEMO_LOGIN
+        value: demo@twiggy.example:twiggy-demo-2026
       - key: LLM_PROVIDER
         value: nvidia
       - key: LLM_BASE_URL

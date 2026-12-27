@@ -72,6 +72,7 @@ def create_app() -> FastAPI:
         if settings.hosted:
             await asyncio.to_thread(preflight.hold_the_database)
         await asyncio.to_thread(seed.seed)
+        await asyncio.to_thread(seed.demo_account)
         settings.jwt_secret  # fail at startup, not on the first request, if misconfigured
         async with mcp.session_manager.run():
             simulator = asyncio.create_task(_simulate())

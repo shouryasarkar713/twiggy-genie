@@ -8,6 +8,8 @@ import json
 
 from . import db
 from .config import settings
+from .errors import TwiggyError
+from .services import users
 
 VEG_TYPES = {"veg", "egg", "nonveg"}
 
@@ -47,6 +49,18 @@ def seed() -> tuple[int, int]:
             )
             conn.executemany("INSERT INTO dish_allergens VALUES (?,?)", [(d["id"], a) for a in d["allergens"]])
     return len(restaurants), len(dishes)
+
+
+def demo_account() -> None:
+    """The shared test login from DEMO_LOGIN ("email:password"), made again whenever the database starts empty."""
+    email, _, password = settings.demo_login.partition(":")
+    if not email or len(password) < 8:
+        return
+    try:
+        users.create_user(email=email, password=password, name="Demo user", diet="veg", allergens=["peanut"], budget=500, city="Bengaluru")
+    except TwiggyError as error:
+        if error.code != "EMAIL_TAKEN":
+            raise
 
 
 if __name__ == "__main__":
