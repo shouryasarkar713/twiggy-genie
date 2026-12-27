@@ -490,7 +490,11 @@ def test_adapter_negated_cancel_order_never_cancels_or_invalidates(phase, order_
         assert res.state.phase == phase
         assert res.state.pending_confirmation_id == "cnf_test123"
     else:
+        assert res.state.phase == "ORDER_COMPLETED"
         assert res.state.last_order_id == "ord_123"
+        follow_up = transition(res.state, make_event("neg_co_no", "USER_DECLINED"), _ctx())
+        assert not follow_up.accepted and follow_up.rejection_code == "INVALID_TRANSITION"
+        assert follow_up.state.phase == "ORDER_COMPLETED"
     assert not any(e.tool_name == "cancel_order" for e in res.effects)
     assert not any(e.kind == "INVALIDATE_PREVIEW" for e in res.effects)
 
@@ -563,4 +567,48 @@ def test_adapter_raw_message_quote_detected_even_if_frame_flag_false():
     assert flags["explicit_confirmation_verified"] is False
     res = transition(_preview_state(), ev, _ctx(has_cart_items=True, cart_version=4, **flags))
     assert not res.accepted and res.rejection_code == "QUOTED_CONFIRMATION"
+    assert not any(e.tool_name == "place_order" for e in res.effects)
+
+
+@pytest.mark.parametrize(
+    "frame_negated,budget_negated",
+    [(False, True), (True, False), (True, True)],
+)
+def test_adapter_negated_change_limit_never_raises_budget(frame_negated, budget_negated):
+    state = _preview_state(active_max_total=300)
+    frame = IntentFrame(
+        intent="set_constraint",
+        is_negated=frame_negated,
+        budget=BudgetConstraint(kind="change_limit", amount=1000, is_negated=budget_negated),
+        confidence=0.9,
+    )
+    ev, flags = fsm.event_from_intent_frame(
+        frame, event_id="neg_chg1", raw_message="don't raise my limit to 1000", current_phase="PREVIEW_PENDING"
+    )
+    assert ev.kind == "CLARIFICATION_NEEDED"
+    assert ev.get("reason") == "negated_change_limit"
+    assert flags["has_tighter_constraint"] is False
+    res = transition(state, ev, _ctx(has_cart_items=True, cart_version=4, **flags))
+    assert res.accepted
+    assert res.state.active_max_total == 300
+    assert res.state.phase == "PREVIEW_PENDING"
+    assert res.state.pending_confirmation_id == "cnf_test123"
+
+
+def test_adapter_negated_confirm_with_change_limit_never_raises_or_orders():
+    state = _preview_state(active_max_total=300)
+    frame = IntentFrame(
+        intent="confirm_order",
+        is_negated=True,
+        budget=BudgetConstraint(kind="change_limit", amount=1000, is_negated=False),
+        confidence=0.9,
+    )
+    ev, flags = fsm.event_from_intent_frame(
+        frame, event_id="neg_cf_chg", raw_message="don't confirm or raise my limit to 1000", current_phase="PREVIEW_PENDING"
+    )
+    assert flags["explicit_confirmation_verified"] is False
+    assert flags["has_tighter_constraint"] is False
+    res = transition(state, ev, _ctx(has_cart_items=True, cart_version=4, **flags))
+    assert not res.accepted and res.rejection_code == "UNVERIFIED_CONFIRMATION"
+    assert res.state.active_max_total == 300
     assert not any(e.tool_name == "place_order" for e in res.effects)

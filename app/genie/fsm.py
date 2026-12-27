@@ -555,8 +555,12 @@ def transition(
     if kind == "CLARIFICATION_NEEDED":
         reason = str(event.get("reason") or "needs_clarification")
         kind_tag = str(event.get("clarification_kind") or "ambiguous")
-        # Preserve pending preview if user merely gave an unclear remark while previewing.
-        next_phase = phase if phase in ("PREVIEW_PENDING", "AWAITING_RECONFIRMATION") else "AWAITING_CLARIFICATION"
+        # Preserve pending preview or completed order state on clarification remarks.
+        next_phase = (
+            phase
+            if phase in ("PREVIEW_PENDING", "AWAITING_RECONFIRMATION", "ORDER_COMPLETED")
+            else "AWAITING_CLARIFICATION"
+        )
         return _accept(
             replace(state, phase=next_phase, clarification_reason=reason, clarification_kind=kind_tag),
             event.event_id,
@@ -638,6 +642,7 @@ def event_from_intent_frame(
         frame.budget
         and frame.budget.kind in ("set_limit", "set_ceiling", "change_limit")
         and not frame.budget.is_negated
+        and not (frame.budget.kind == "change_limit" and frame.is_negated)
     )
     has_tighter_constraint = has_tighter_diet or has_tighter_budget
 
@@ -738,6 +743,8 @@ def event_from_intent_frame(
         ), flags
     if intent == "set_constraint":
         payload = {"tightens_constraints": False}
+        if frame.budget and frame.budget.kind == "change_limit" and (frame.budget.is_negated or frame.is_negated):
+            return make_event(event_id, "CLARIFICATION_NEEDED", reason="negated_change_limit"), flags
         if frame.budget and frame.budget.kind == "lift_limit":
             if frame.budget.is_negated or frame.is_negated:
                 return make_event(event_id, "CLARIFICATION_NEEDED", reason="negated_lift_limit"), flags

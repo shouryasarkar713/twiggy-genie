@@ -20,12 +20,12 @@
 - `tests/test_stage1_intent_shadow.py` — 55 tests.
 
 ### Stage 2 — Pure Deterministic FSM & Optimistic Concurrency (Commit `e2c1f26`)
-- `app/genie/fsm.py` — Pure, immutable `transition(state, event, context) -> TransitionResult` with 9 phases, 22 event kinds, bounded duplicate-event detection (32 IDs), explicit confirmation security gates, unresolved-allergy blocking, tighter-constraint invalidation, error/recovery handling, and `event_from_intent_frame()` delegating confirmation eligibility to `app.genie.nlu` (and routing negated `cart_edit`, `cancel_order`, `decline_order`, `postpone_order`, and negated `lift_limit` safely to `CLARIFICATION_NEEDED`).
+- `app/genie/fsm.py` — Pure, immutable `transition(state, event, context) -> TransitionResult` with 9 phases, 22 event kinds, bounded duplicate-event detection (32 IDs), explicit confirmation security gates, unresolved-allergy blocking, tighter-constraint invalidation, error/recovery handling, preserving `ORDER_COMPLETED` on `CLARIFICATION_NEEDED`, and `event_from_intent_frame()` delegating confirmation eligibility to `app.genie.nlu` (and routing negated `cart_edit`, `cancel_order`, `decline_order`, `postpone_order`, `lift_limit`, and `change_limit` safely to `CLARIFICATION_NEEDED`).
 - `app/genie/fsm_store.py` — `load_fsm_state`, `save_fsm_state` with atomic CAS (`WHERE id = ? AND user_id = ? AND version = ?`) raising `OptimisticConcurrencyError` (HTTP 409), `recover_interrupted()` failing closed on interrupted transitions, and sequential `execute_effects()` halting on first error.
 - `app/migrations/005_conversation_version.sql` — Additive `ALTER TABLE conversations ADD COLUMN version INTEGER NOT NULL DEFAULT 0`.
 - `app/genie/agent.py` — Updated `save_state()` to use explicit column names `(id, user_id, state, updated_at)` and increment `version = conversations.version + 1` on `ON CONFLICT (id) DO UPDATE` (scoped by `WHERE conversations.user_id = excluded.user_id`) so legacy writes remain compatible with `conversations.version` and invalidate stale CAS writers.
 - `app/config.py` — Added `GENIE_FSM_ENABLED` (default `"0"`).
-- `tests/test_stage2_fsm.py` — 44 tests.
+- `tests/test_stage2_fsm.py` — 48 tests.
 
 ### Stage 3 — Deterministic Replies & SQLite Telemetry (Commit `89159f2`)
 - `app/genie/replies.py` — Plain Python response helpers (`ReplyResult`) grounded strictly in authoritative handler results; never invents prices, totals, ETAs, order IDs, or statuses; never claims success on `ok=False` or incomplete payloads.
@@ -34,7 +34,7 @@
 - `app/config.py` — Added `GENIE_REPLIES_ENABLED` (default `"0"`), `GENIE_TELEMETRY_ENABLED` (default `"0"`), and `GENIE_TELEMETRY_RETENTION_DAYS` (default `"30"`).
 - `tests/test_stage3_replies_telemetry.py` — 14 tests.
 
-### Stage 4 — Hardening Groundwork & Documentation (this commit)
+### Stage 4 — Hardening Groundwork & Documentation (Commit `0ed7a1b`)
 - `tests/test_stage4_providers.py` — 13 mocked provider capability/contract tests across all 7 providers.
 - `tests/test_stage4_mcp_contracts.py` — 5 MCP contract, input-validation, error-envelope, confirmation, REST/MCP parity, and non-invasive `apply_cart_changes` Stage 0 dependency scaffold tests.
 - `tests/test_stage4_security.py` — 7 security tests (JWT validation, cross-user ownership isolation, confirmation expiry/reuse, chat prompt injection, restaurant description exclusion, allergy/diet/budget enforcement, unexpected args & secret redaction).
@@ -49,7 +49,7 @@
 
 ### Modified existing files (minimal, surgical edits)
 - `app/config.py` (+9 lines: 6 opt-in properties, all disabled by default)
-- `app/genie/agent.py` (+29/-4 lines: disabled-by-default shadow hook after `save_state`, explicit column list in `save_state`)
+- `app/genie/agent.py` (+33/-4 lines: disabled-by-default shadow hook after `save_state`, explicit column list in `save_state` incrementing `version = conversations.version + 1` on `ON CONFLICT (id) DO UPDATE`)
 
 ### New migrations (all additive)
 - `app/migrations/004_intent_shadow.sql`
@@ -68,7 +68,7 @@ All test commands in this Windows sandbox required `$env:NO_PROXY="127.0.0.1,loc
 ### Focused tests run and passed (after review hardening fixes)
 | Command / Test File | Result | Notes |
 |---|---|---|
-| `pytest tests/test_stage1_intent_shadow.py tests/test_stage2_fsm.py tests/test_stage3_replies_telemetry.py tests/test_stage4_providers.py tests/test_stage4_security.py tests/test_stage4_mcp_contracts.py -v` | **138 passed** in 31.01s | Mocked HTTP transports + local server + end-to-end `run_turn` shadow timeout/error isolation (mocked under `GENIE_PLANNER=rules`) + strict wire-schema sanitizers + FSM negation/safety gates + reply/telemetry regressions |
+| `pytest tests/test_stage1_intent_shadow.py tests/test_stage2_fsm.py tests/test_stage3_replies_telemetry.py tests/test_stage4_providers.py tests/test_stage4_security.py tests/test_stage4_mcp_contracts.py -v` | **142 passed** in 27.70s | Mocked HTTP transports + local server + end-to-end `run_turn` shadow timeout/error isolation (mocked under `GENIE_PLANNER=rules`) + strict wire-schema sanitizers + FSM negation/safety gates (incl. negated `change_limit` and `ORDER_COMPLETED` preservation) + reply/telemetry regressions |
 | `pytest tests/test_mcp.py tests/test_agent.py tests/test_group_orders.py tests/test_stage0_final.py -q` | **496 passed, 1 failed** in 290.80s | Only failure is `test_group_orders.py::test_upgrading_an_existing_database_keeps_its_data` (hardcoded migration list below) |
 
 ### Existing test failing (intentionally NOT modified)

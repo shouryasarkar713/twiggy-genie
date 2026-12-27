@@ -99,7 +99,7 @@ Frozen schema version: `1.0.0` (`INTENT_FRAME_SCHEMA_VERSION = "1.0.0"`), all mo
 ### Persistence & Optimistic Concurrency
 
 - Migration `app/migrations/005_conversation_version.sql` adds `conversations.version INTEGER NOT NULL DEFAULT 0`.
-- `app/genie/agent.py::save_state` updated to use explicit column names so legacy writes remain compatible.
+- `app/genie/agent.py::save_state` updated to use explicit column names `(id, user_id, state, updated_at)` and increment `version = conversations.version + 1` on `ON CONFLICT (id) DO UPDATE` (scoped by `WHERE conversations.user_id = excluded.user_id`) so legacy writes remain compatible and invalidate stale CAS writers.
 - `fsm_store.save_fsm_state()` uses atomic CAS (`WHERE id = ? AND user_id = ? AND version = ?`) and raises `OptimisticConcurrencyError` (HTTP 409) on conflict.
 - No DB transaction is held open across LLM or network calls.
 - `fsm_store.execute_effects()` runs effects sequentially through an injected handler and halts immediately on the first failure without splitting multi-op cart writes.
