@@ -100,6 +100,8 @@ class Settings:
     # Stage 1 shadow-mode IntentFrame interpreter (disabled by default; never mutates state).
     intent_shadow_enabled = property(lambda self: env("GENIE_INTENT_SHADOW", "0") == "1")
     intent_shadow_timeout_seconds = property(lambda self: float(env("GENIE_INTENT_SHADOW_TIMEOUT", "15")))
+    # Stage 2 deterministic conversation FSM (disabled by default until validated).
+    fsm_enabled = property(lambda self: env("GENIE_FSM_ENABLED", "0") == "1")
     # the Claude Code CLI under your own subscription login: opt-in, and never on a hosted server
     local_claude = property(lambda self: env("TWIGGY_LOCAL_CLAUDE") == "1")
     hosted = property(lambda self: bool(env("RENDER")) or env("TWIGGY_ENV").lower() == "production")

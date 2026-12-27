@@ -48,9 +48,12 @@ def load_state(user_id: str, conversation_id: str) -> dict:
 
 def save_state(user_id: str, conversation_id: str, state: dict) -> None:
     with db.write() as conn:
-        conn.execute("INSERT INTO conversations VALUES (?,?,?,?) ON CONFLICT (id) DO UPDATE SET state = excluded.state, "
-                     "updated_at = excluded.updated_at WHERE conversations.user_id = excluded.user_id",
-                     (conversation_id, user_id, json.dumps(state), time.time()))
+        conn.execute(
+            "INSERT INTO conversations (id, user_id, state, updated_at) VALUES (?,?,?,?) "
+            "ON CONFLICT (id) DO UPDATE SET state = excluded.state, "
+            "updated_at = excluded.updated_at WHERE conversations.user_id = excluded.user_id",
+            (conversation_id, user_id, json.dumps(state), time.time()),
+        )
 
 
 def absorb_constraints(state: dict, p: nlu.Parsed, message: str) -> None:
