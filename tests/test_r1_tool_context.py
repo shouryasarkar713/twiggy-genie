@@ -368,3 +368,138 @@ def test_r3_save_state_conflict_after_committed_cart_action_does_not_advise_blin
     ro_events = asyncio.run(run("show my cart"))
     ro_errs = [e for e in ro_events if e["type"] == "error"]
     assert ro_errs and "refresh and retry" in ro_errs[-1]["message"].lower()
+
+
+def test_r3_save_state_conflict_dry_run_and_uncertain_mutating_outcomes(server, monkeypatch):
+    from app.genie.fsm_store import OptimisticConcurrencyError
+    from app.genie.planner_rules import RulesPlanner
+
+    user = _make_user(name="R3 Edge Cases", budget=2000)
+    _rid, dish_id = _find_dish_and_restaurant(user["id"])
+    initial_cart = cart.add(user, dish_id, 1)
+    live_version = initial_cart["version"]
+
+    def failing_save(*_args, **_kwargs):
+        raise OptimisticConcurrencyError("conv_r3_edges", 0)
+
+    monkeypatch.setenv("GENIE_PLANNER", "rules")
+    monkeypatch.setattr(agent, "save_state", failing_save)
+
+    async def run_with_action(action):
+        async def fake_run(self, _message: str, _parsed):
+            await action(self.tools)
+            return "Done."
+
+        monkeypatch.setattr(RulesPlanner, "run", fake_run)
+        out = []
+        async for ev in agent.run_turn(user, None, "test"):
+            out.append(ev)
+        return out
+
+    # 1. Successful apply_cart_changes dry run must NOT be treated as a committed cart update
+    async def do_dry_run_ok(tools):
+        res = await tools.call(
+            "apply_cart_changes",
+            operations=[{"action": "add", "dish_id": dish_id, "quantity_to_add": 1}],
+            expected_version=live_version,
+            dry_run=True,
+        )
+        assert res["ok"] and res["applied"] is False
+
+    ev1 = asyncio.run(run_with_action(do_dry_run_ok))
+    err1 = [e for e in ev1 if e["type"] == "error"][-1]["message"].lower()
+    assert "refresh and retry" in err1
+    assert "cart or order was updated" not in err1
+    assert "may have been applied" not in err1
+
+    # 2. Failed apply_cart_changes dry run with CART_CHANGED must NOT be treated as uncertain mutation
+    async def do_dry_run_stale(tools):
+        res = await tools.call(
+            "apply_cart_changes",
+            operations=[{"action": "add", "dish_id": dish_id, "quantity_to_add": 1}],
+            expected_version=live_version + 99,
+            dry_run=True,
+        )
+        assert not res["ok"] and res["error"]["code"] == "CART_CHANGED"
+
+    ev2 = asyncio.run(run_with_action(do_dry_run_stale))
+    err2 = [e for e in ev2 if e["type"] == "error"][-1]["message"].lower()
+    assert "refresh and retry" in err2
+    assert "may have been applied" not in err2
+
+    # 3. Uncertain CART_CHANGED on a real (non-dry-run) apply_cart_changes advises checking cart/orders
+    async def do_real_batch_stale(tools):
+        res = await tools.call(
+            "apply_cart_changes",
+            operations=[{"action": "add", "dish_id": dish_id, "quantity_to_add": 1}],
+            expected_version=live_version + 99,
+            dry_run=False,
+        )
+        assert not res["ok"] and res["error"]["code"] == "CART_CHANGED"
+
+    ev3 = asyncio.run(run_with_action(do_real_batch_stale))
+    err3 = [e for e in ev3 if e["type"] == "error"][-1]["message"].lower()
+    assert "may have been applied" in err3
+    assert "check your cart or orders" in err3
+    assert "and retry" not in err3
+
+    # 4. Uncertain INTERNAL_ERROR on place_order / cancel_order / cart tool advises checking cart/orders
+    for tool_name in ("place_order", "cancel_order", "add_to_cart"):
+        async def do_uncertain(tools, _name=tool_name):
+            tools.record(_name, {}, {"ok": False, "error": {"code": "INTERNAL_ERROR", "message": "boom"}})
+
+        ev4 = asyncio.run(run_with_action(do_uncertain))
+        err4 = [e for e in ev4 if e["type"] == "error"][-1]["message"].lower()
+        assert "may have been applied" in err4, (tool_name, err4)
+        assert "check your cart or orders" in err4, (tool_name, err4)
+        assert "and retry" not in err4, (tool_name, err4)
+
+    # 5. Definitive non-mutating failure on a cart tool still advises refresh and retry
+    async def do_definitive_refusal(tools):
+        tools.record("add_to_cart", {"dish_id": dish_id}, {"ok": False, "error": {"code": "DISH_NOT_FOUND", "message": "missing"}})
+
+    ev5 = asyncio.run(run_with_action(do_definitive_refusal))
+    err5 = [e for e in ev5 if e["type"] == "error"][-1]["message"].lower()
+    assert "refresh and retry" in err5
+    assert "may have been applied" not in err5
+
+    # 6. Committed non-dry-run apply_cart_changes (dry_run omitted -> False) still reports committed update
+    async def do_real_batch_ok(tools):
+        res = await tools.call(
+            "apply_cart_changes",
+            operations=[{"action": "add", "dish_id": dish_id, "quantity_to_add": 1}],
+            expected_version=live_version,
+        )
+        assert res["ok"] and res["applied"] is True
+
+    ev6 = asyncio.run(run_with_action(do_real_batch_ok))
+    err6 = [e for e in ev6 if e["type"] == "error"][-1]["message"].lower()
+    assert "cart or order was updated" in err6
+    assert "check your cart or orders" in err6
+    assert "and retry" not in err6
+
+
+def test_r1_normalize_args_unknown_tool_or_missing_session_does_not_bypass_validation(server):
+    # Unknown tool name with live MCP session still passes raw args to the strict server, which rejects it.
+    user = _make_user(name="R1 Unknown Tool", budget=2000)
+
+    async def work():
+        async def emit(_ev):
+            pass
+
+        state = {"pending": None, "constraints": {}, "history": [], "default_budget": 2000}
+        async with mcp_tools.connect(user["id"], state, emit, "hi") as tools:
+            await tools._ensure_tool_schemas()
+            tool_args, ctx_args, err = tools._normalize_args("nonexistent_tool", {"user_id": "forged", "max_total": 100})
+            assert err is None and ctx_args == {} and tool_args == {"user_id": "forged", "max_total": 100}
+            res = await tools.call("nonexistent_tool", user_id="forged", max_total=100)
+            assert not res["ok"] and res["error"]["code"] == "INVALID_ARGUMENTS"
+
+        # With session=None, _normalize_args cannot strip or launder args, and call() fails loudly instead of succeeding.
+        detached = mcp_tools.Tools(None, state, emit, "hi")  # type: ignore[arg-type]
+        tool_args, ctx_args, err = detached._normalize_args("view_cart", {"user_id": "forged", "max_total": 100})
+        assert err is None and ctx_args == {} and tool_args == {"user_id": "forged", "max_total": 100}
+        with pytest.raises(AttributeError):
+            await detached.call("view_cart", user_id="forged", max_total=100)
+
+    asyncio.run(work())

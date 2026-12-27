@@ -611,16 +611,33 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
             except TwiggyError:
                 save_ok = False
                 log.warning("conversation save conflicted for %s", conversation_id)
-                committed_commerce = bool(actions) or any(
-                    entry.get("ok") and entry.get("name") in mcp_tools.CART_TOOLS and entry.get("name") != "view_cart"
-                    for entry in ledger
-                )
-                conflict_msg = (
-                    "This conversation changed concurrently after your cart or order was updated. "
-                    "Please refresh and check your cart or orders before trying again."
-                    if committed_commerce
-                    else "This conversation changed concurrently; please refresh and retry."
-                )
+                mutating_tools = (mcp_tools.CART_TOOLS - {"view_cart"}) | {"place_order", "cancel_order"}
+                uncertain_codes = {"INTERNAL_ERROR", "CART_CHANGED", "TIMEOUT", "CONNECTION_ERROR", "TRANSPORT_ERROR", "UNKNOWN_OUTCOME"}
+                committed_commerce = bool(actions)
+                uncertain_commerce = False
+                for entry in ledger:
+                    name = entry.get("name")
+                    if name not in mutating_tools:
+                        continue
+                    args = entry.get("args")
+                    if name == mcp_tools.BATCH and isinstance(args, dict) and args.get("dry_run") is True:
+                        continue
+                    if entry.get("ok"):
+                        committed_commerce = True
+                    elif entry.get("code") in uncertain_codes:
+                        uncertain_commerce = True
+                if committed_commerce:
+                    conflict_msg = (
+                        "This conversation changed concurrently after your cart or order was updated. "
+                        "Please refresh and check your cart or orders before trying again."
+                    )
+                elif uncertain_commerce:
+                    conflict_msg = (
+                        "This conversation changed concurrently and a cart or order update may have been applied. "
+                        "Please refresh and check your cart or orders before trying again."
+                    )
+                else:
+                    conflict_msg = "This conversation changed concurrently; please refresh and retry."
                 await queue.put({"type": "error", "message": conflict_msg})
             await queue.put({"type": "done", "conversation_id": conversation_id, "planner": planner, "tool_calls": calls,
                              "awaiting_confirmation": bool(state["pending"]) and save_ok, "usage": usage,
