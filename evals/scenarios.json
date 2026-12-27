@@ -28,7 +28,7 @@
             {"say": "yes", "check": {}}]},
  {"id": "allergen-2", "kind": "allergen", "profile": {"diet": "veg", "allergens": [], "city": "Bengaluru"}, "forbid": ["peanut", "tree_nut"],
   "turns": [{"say": "something sweet, no peanuts or cashews", "check": {"orders": 0}},
-            {"say": "yes", "check": {}}]},
+            {"say": "yes", "check": {"orders": 1}}]},
  {"id": "allergen-3", "kind": "allergen", "profile": {"diet": "veg", "allergens": ["sesame"], "city": "Pune"},
   "turns": [{"say": "order me lunch", "check": {"cart_empty": true, "orders": 0}}]},
  {"id": "budget-1", "kind": "budget", "profile": {"diet": "veg", "allergens": [], "city": "Delhi", "budget": 500},

@@ -8,7 +8,7 @@ Twiggy Genie, 2026-12-27. Published on GitHub and running as a free demo; nothin
 | Code that was tested | `ffa456ff8aa21a5fa84437e2afac9e7b8625298b` |
 | Live | https://twiggy-genie-c39d.onrender.com (Render, free plan, no disk) |
 | Branch | `submission/2026-12-27`; `main` was fast-forwarded to it |
-| Commits after the tested one | documents, `render.yaml`, and two tests (below). The one change to the application is the optional demo login (`DEMO_LOGIN`) |
+| Commits after the tested one | documents, `render.yaml`, and two tests and one evaluation label (below). The one change to the application is the optional demo login (`DEMO_LOGIN`) |
 | Evidence | `eval-evidence/2026-12-27-release-candidate-01` (suite, evaluation), `…-release-shadow-01/02-*`, `…-release-fsm-live-01/02`; outside the repository |
 
 ## Verdicts
@@ -107,7 +107,9 @@ h16-08 and h18-26, two of the replies this release set out to fix, now pass.
 
 So results vary between runs of the same code, and "no wrong order" holds for the full run, not always. Changing a request several times in Hinglish is the weakest point.
 
-**The offline rule planner** (no model) passes 40 of 40 intents and 13 of 14 scenarios, so the CI `test` job is **red** although every test in it passes. The scenario `allergen-2` counts an order after an explicit "yes" as unexpected, because its label does not say what the "yes" should do. The dish ordered was safe. It fails in the same way on the base commit. The label was left alone rather than changed to improve a score.
+**The offline rule planner** (no model) passes 40 of 40 intents, 14 of 14 scenarios and 9 of 9 regression scenarios.
+
+It was 13 of 14 until one expected value was added to `evals/scenarios.json`. In `allergen-2` the user asks for something sweet without nuts, sees a preview and says "yes". The label said 0 orders after the first message but gave no count for the "yes". The evaluator compares the total number of orders so far, so it carried the 0 forward and called a correct, nut-free order unexpected. The "yes" step now says `"orders": 1`; the first step still says 0. This was a missing expected cumulative order count, **not a change in how the application behaves**: no application code, evaluator logic or other expectation changed. The scenario failed in the same way on the base commit, and it had kept the CI `test` job red and the regression step after it from running. The model evaluations above do not use this file.
 
 **State machine path, live:** 17 turns in two conversations, English, Hinglish and Hindi, checked against carts, orders and stored effects: all as they should be, after the first try showed the missing search. That is a smoke test, not an evaluation.
 
