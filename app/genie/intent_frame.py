@@ -107,8 +107,10 @@ class CartOperation(_StrictModel):
         elif self.action == "set":
             if not has_target and not self.is_ambiguous:
                 raise ValueError("set operation requires a target (item_name, dish_id, or reference) or is_ambiguous=True")
-            if self.quantity is None and not self.is_ambiguous:
-                raise ValueError("set operation requires total quantity or is_ambiguous=True")
+            if self.relative_delta == 0 and self.quantity is None:
+                raise ValueError("set operation cannot have relative_delta 0 without quantity")
+            if self.quantity is None and self.relative_delta is None and not self.is_ambiguous:
+                raise ValueError("set operation requires total quantity or relative_delta or is_ambiguous=True")
         elif self.action == "remove":
             if not has_target and not self.is_ambiguous:
                 raise ValueError("remove operation requires a target (item_name, dish_id, or reference) or is_ambiguous=True")

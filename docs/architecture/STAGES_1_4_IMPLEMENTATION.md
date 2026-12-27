@@ -155,11 +155,11 @@ No tool accepts `user_id`. Identity comes solely from the verified bearer token.
 
 ## 8. Integration Sequence
 
-1. Stage 0 remediation is independently reviewed and accepted.
-2. Rebase `feat/stages-1-4-foundation` onto accepted Stage 0 commit; reconcile `apply_cart_changes` MCP contract test scaffold.
-3. Enable `GENIE_INTENT_SHADOW=1` and `GENIE_TELEMETRY_ENABLED=1` in staging; evaluate parity against legacy path (and independent H19 outside this implementation track).
-4. Wire Stage 2 FSM behind `GENIE_FSM_ENABLED=1` with canonical MCP effect handlers.
-5. Enable `GENIE_REPLIES_ENABLED=1` after checking reply parity.
+1. Stage 0 development milestone (`9bece30`) is integrated cleanly with R1 and R2 fixes.
+2. Independent review of the integrated branch (`integration/stages1-4-on-stage0`) passes.
+3. Remediate all outstanding dormant FSM, effect-ledger, cart-adapter, reply, provider, and telemetry activation blockers (P0-1, P0-2, P0-3, P1-9a/b, P1-11, P2-4..P2-6) and implement a new non-blocking shadow design — **do NOT enable `GENIE_INTENT_SHADOW=1` today; its live hook is removed and it is inert**.
+4. Only after those blockers pass independent review and H19 evaluation, wire Stage 2 FSM behind `GENIE_FSM_ENABLED=1` with canonical MCP effect handlers and idempotency keys.
+5. Enable `GENIE_REPLIES_ENABLED=1` after checking reply parity (including committed `change_cart` vs staged/dry-run outcomes).
 6. Only after all gates pass, plan legacy cleanup.
 
 ## 9. Legacy Cleanup Inventory (Candidates Only — Nothing Deleted Yet)

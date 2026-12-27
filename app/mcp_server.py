@@ -201,13 +201,30 @@ def build_mcp() -> FastMCP:
     return mcp
 
 
+def _close_nested_object_schemas(node) -> None:
+    if not isinstance(node, dict):
+        return
+    if (node.get("type") == "object" or "properties" in node) and "additionalProperties" not in node:
+        node["additionalProperties"] = False
+    for key, value in node.items():
+        if key in ("$defs", "properties") and isinstance(value, dict):
+            for child in value.values():
+                _close_nested_object_schemas(child)
+        elif key == "items" and isinstance(value, dict):
+            _close_nested_object_schemas(value)
+        elif key in ("anyOf", "oneOf", "allOf") and isinstance(value, list):
+            for branch in value:
+                _close_nested_object_schemas(branch)
+
+
 def _enforce_strict_tool_schemas(mcp: FastMCP) -> None:
-    """Reject unexpected extra arguments on every registered MCP tool (P2-9)."""
+    """Reject unexpected extra arguments on every registered MCP tool and nested object schema (P2-9)."""
     for tool in mcp._tool_manager.list_tools():
         arg_model = tool.fn_metadata.arg_model
         arg_model.model_config["extra"] = "forbid"
         arg_model.model_rebuild(force=True)
         tool.parameters["additionalProperties"] = False
+        _close_nested_object_schemas(tool.parameters)
 
 
 class MCPEndpoint:
