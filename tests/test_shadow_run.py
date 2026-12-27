@@ -45,3 +45,7 @@ def test_the_grades_tell_a_wrong_number_from_a_wrong_dish(server):
 def test_the_prompt_names_only_fields_its_schema_has(provider, has, lacks):
     prompt = shadow.system_prompt(ModelConfig(provider, "m", "k"))
     assert has in prompt and lacks not in prompt and "%FIELDS%" not in prompt
+
+
+def test_a_hindi_dish_name_is_the_same_dish():
+    assert shadow_run._name("मसाला डोसा") == "masala dosa" and shadow_run._name("Masala-Dosa!") == "masala dosa"

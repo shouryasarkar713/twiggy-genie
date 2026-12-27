@@ -13,11 +13,11 @@ import asyncio
 import hashlib
 import json
 import os
-import re
 import statistics
 import subprocess
 import tempfile
 import time
+import unicodedata
 from pathlib import Path
 
 CASES = Path(__file__).with_name("intent_cases.json")
@@ -26,7 +26,7 @@ _NAMES = {"मसाला डोसा": "masala dosa"}
 
 
 def _name(text: str | None) -> str | None:
-    text = " ".join(re.sub(r"[^\w\s]", " ", (text or "").lower()).split())
+    text = " ".join("".join(c if unicodedata.category(c)[0] in "LMN" else " " for c in (text or "").lower()).split())  # M: Hindi vowel signs
     return _NAMES.get(text, text) or None
 
 
