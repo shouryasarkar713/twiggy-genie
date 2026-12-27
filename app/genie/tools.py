@@ -28,6 +28,9 @@ SEARCHING = {"search_restaurants", "get_menu", "get_suggestions"}
 BATCH = "apply_cart_changes"
 RESTRICTED = SEARCHING | {"add_to_cart", "update_cart_item", "replace_cart_item", BATCH, "preview_order"}
 CART_TOOLS = {"add_to_cart", "update_cart_item", "replace_cart_item", BATCH, "clear_cart", "view_cart"}
+# Explicit allow-list of turn-level context metadata keys that the planner may pass on tools whose
+# registered MCP schema does not define them. All other unknown keys remain strictly rejected.
+TURN_CONTEXT_KEYS = frozenset({"max_total", "max_eta_minutes"})
 # Genie's code calls these itself after reading the user's instruction; a planner's model is not offered them.
 CODE_ONLY = {"place_order", "replace_cart_item", "clear_cart", BATCH}
 # The model changes the cart through one operation only, so that everything one message asks for is one transaction.
@@ -153,10 +156,65 @@ class Tools:
         self._staged_entries: list[dict] = []
         self._base_version: int | None = None
         self._base_held: set[str] = set()
+        self._tool_schemas: dict[str, set[str]] = {}
+
+    def _record_tool_schemas(self, listed_tools) -> None:
+        self._tool_schemas = {
+            t.name: set((t.inputSchema or {}).get("properties", {}).keys())
+            for t in listed_tools
+        }
+
+    async def _ensure_tool_schemas(self) -> dict[str, set[str]]:
+        if not self._tool_schemas and self.session is not None:
+            listed = await self.session.list_tools()
+            self._record_tool_schemas(listed.tools)
+        return self._tool_schemas
+
+    @staticmethod
+    def _is_nullish(value) -> bool:
+        return value in (None, "", []) or (isinstance(value, str) and value.strip().lower() in ("none", "null"))
+
+    def _normalize_args(self, name: str, raw_args: dict) -> tuple[dict, dict, dict | None]:
+        """Separate registered tool arguments from allow-listed turn-level context metadata.
+
+        - Recognized turn-context keys not present in the tool's schema are validated and moved
+          into `context_args` (never forwarded to the strict MCP server).
+        - All other unknown arguments are rejected with INVALID_ARGUMENTS before mutating turn state.
+        """
+        allowed = self._tool_schemas.get(name)
+        if allowed is None:
+            return dict(raw_args), {}, None
+
+        unexpected = sorted(k for k in raw_args if k not in allowed and k not in TURN_CONTEXT_KEYS)
+        if unexpected:
+            return {}, {}, _failed(
+                "INVALID_ARGUMENTS",
+                f"Unexpected argument(s) for {name}: {', '.join(unexpected)}.",
+                {"tool": name, "unexpected_arguments": unexpected},
+            )
+
+        tool_args: dict = {}
+        context_args: dict = {}
+        for key, value in raw_args.items():
+            if key in allowed:
+                tool_args[key] = value
+                continue
+            # key is in TURN_CONTEXT_KEYS and not in this tool's registered schema
+            if self._is_nullish(value):
+                continue
+            if not isinstance(value, int) or isinstance(value, bool) or value <= 0:
+                return {}, {}, _failed(
+                    "INVALID_ARGUMENTS",
+                    f"Invalid {key}: must be a positive integer.",
+                    {"tool": name, "argument": key},
+                )
+            context_args[key] = value
+        return tool_args, context_args, None
 
     async def definitions(self) -> list[dict]:
         """The server's own tool list and schemas, without place_order, and with change_cart for the cart writes."""
         listed = await self.session.list_tools()
+        self._record_tool_schemas(listed.tools)
         tools = [{"name": t.name, "description": t.description or "", "schema": t.inputSchema}
                  for t in listed.tools if t.name not in CODE_ONLY | PRIMITIVES]
         # A model that calls a primitive anyway is staged through the same transaction, so it gains nothing by it.
@@ -195,12 +253,18 @@ class Tools:
 
     async def stage(self, name: str, /, **args) -> dict:
         """One of the model's cart changes, checked now together with the earlier ones and written only by commit()."""
+        await self._ensure_tool_schemas()
+        raw_args = dict(args)
+        args, context_args, invalid = self._normalize_args(name, raw_args)
+        if invalid:
+            self.record(name, raw_args, invalid)
+            return invalid
         if blocked := await self._avoided(name, args):
             self.record(name, args, blocked)
             return blocked
         if nlu.is_ingredient_question(self.message):
             args.pop("require_diet", None)
-        self._note_turn(name, args)
+        self._note_turn(name, args, context_args)
         args = self._restrict(name, args)
         self.calls += 1
         await self.emit({"type": "tool_call", "name": name, "args": args})
@@ -306,29 +370,42 @@ class Tools:
             return {k: (v if k in ("cart", "preview", "order", "orders") else self._without_avoided(v)) for k, v in value.items()}
         return value
 
-    def _note_turn(self, name: str, args: dict) -> None:
+    def _note_turn(self, name: str, args: dict, context_args: dict | None = None) -> None:
         """Keep what the planner passed for the rest of this turn, so a later call cannot forget it."""
-        if name not in RESTRICTED:
+        ctx = context_args or {}
+        if name not in RESTRICTED and not ctx:
             return
-        if "exclude_allergens" in args:
-            args["exclude_allergens"] = [a for a in rules.normalize_allergens(args["exclude_allergens"]) if self._believable(a)]
-            self.turn["allergens"] = sorted(set(self.turn.get("allergens", [])) | set(args["exclude_allergens"]))
-        # Only latch model-supplied require_diet from search/suggestion calls; per-dish add_to_cart calls must not
-        # leak a dish's diet (e.g. Bhel Puri = veg) onto another dish in the same turn (e.g. Chicken Kathi Roll).
-        if name in SEARCHING and args.get("require_diet") in rules.DIETS:
-            self.turn["diet"] = rules.stricter_diet(self.turn.get("diet", "nonveg"), args["require_diet"])
+        if name in RESTRICTED:
+            if "exclude_allergens" in args:
+                args["exclude_allergens"] = [a for a in rules.normalize_allergens(args["exclude_allergens"]) if self._believable(a)]
+                self.turn["allergens"] = sorted(set(self.turn.get("allergens", [])) | set(args["exclude_allergens"]))
+            # Only latch model-supplied require_diet from search/suggestion calls; per-dish add_to_cart calls must not
+            # leak a dish's diet (e.g. Bhel Puri = veg) onto another dish in the same turn (e.g. Chicken Kathi Roll).
+            if name in SEARCHING and args.get("require_diet") in rules.DIETS:
+                self.turn["diet"] = rules.stricter_diet(self.turn.get("diet", "nonveg"), args["require_diet"])
         # A model often passes the account's default budget as max_total. That budget has its own, softer rule (ask,
         # then allow), so preview_order does not receive it as a hard limit.
-        default = (args.get("max_total") is not None and args["max_total"] == self.state.get("default_budget")
+        raw_total = args.get("max_total") if "max_total" in args else ctx.get("max_total")
+        default = (raw_total is not None and raw_total == self.state.get("default_budget")
                    and "max_total" not in self.state["constraints"])
-        if default and name == "preview_order":
+        if default and name == "preview_order" and "max_total" in args:
             del args["max_total"]
         for key, argument in (("max_total", "max_total"), ("max_eta", "max_eta_minutes")):
-            # Keep a search-only max_total filter scoped to searches unless user-stated in state["constraints"].
-            if key == "max_total" and name in SEARCHING and "max_total" not in self.state["constraints"]:
+            from_ctx = argument in ctx
+            # Keep a search/suggestion per-portion max_total filter scoped to that call unless user-stated
+            # in state["constraints"]. Turn-context metadata (e.g. get_menu/view_cart max_total) is captured
+            # so it is never silently discarded.
+            if (
+                key == "max_total"
+                and not from_ctx
+                and name in ("search_restaurants", "get_suggestions")
+                and "max_total" not in self.state["constraints"]
+            ):
                 continue
-            value = None if default and key == "max_total" else args.get(argument)
-            if isinstance(value, int) and value > 0:
+            value = ctx.get(argument) if from_ctx else args.get(argument)
+            if default and key == "max_total":
+                value = None
+            if isinstance(value, int) and not isinstance(value, bool) and value > 0:
                 self.turn[key] = min(value, self.turn.get(key, value))
 
     async def reshow_preview(self) -> bool:
@@ -429,7 +506,14 @@ class Tools:
     async def call(self, name: str, /, **args) -> dict:
         if name == "place_order" and not args.pop("_confirmed_by_user", False):
             return {"ok": False, "error": {"code": "CONFIRMATION_REQUIRED", "message": "Only the user's explicit yes can place an order.", "details": {}}}
+        await self._ensure_tool_schemas()
+        raw_args = dict(args)
+        args, context_args, invalid = self._normalize_args(name, raw_args)
+        if invalid:
+            self.record(name, raw_args, invalid)
+            return invalid
         if name == "view_cart" and self._staged_view is not None:
+            self._note_turn(name, args, context_args)
             result = {"ok": True, "cart": self._staged_view, "note": "Includes the changes of this turn; they are saved when you finish."}
             self.record(name, {}, result)
             return result
@@ -438,7 +522,7 @@ class Tools:
             return blocked
         if name not in SEARCHING and nlu.is_ingredient_question(self.message):
             args.pop("require_diet", None)  # "is it jain?" asks about a dish; it does not restrict the order
-        self._note_turn(name, args)
+        self._note_turn(name, args, context_args)
         args = self._restrict(name, args)
         self.calls += 1
         await self.emit({"type": "tool_call", "name": name, "args": args})
