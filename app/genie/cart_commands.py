@@ -110,6 +110,7 @@ class Command:
     last: bool = False
     new: str | None = None         # the dish asked for instead, for change
     was: int | None = None         # the number being corrected ("teen nahi"), which says which line is meant
+    counts: tuple = (None, None)   # for change: plates out and plates in, when said
     dropped: bool = False          # "drop one": taking the last one out is what was said
 
 
@@ -192,7 +193,8 @@ def parse(message: str) -> Command | None:
         old = _CORRECTED.search(nlu.normalise(message))
         was = old and (old["a"] or old["b"])
         was = None if not was else int(was) if was.isdigit() else _NUMBERS.get(was)
-        return Command(kind, n, target, attr, bool(groups.get("last")), new, was, bool(groups.get("drop")))
+        counts = swap_counts(message) if kind == "change" else (None, None)
+        return Command(kind, n, target, attr, bool(groups.get("last")), new, was, counts, bool(groups.get("drop")))
     return None
 
 
@@ -226,6 +228,55 @@ def sounds_like_replacement(message: str, held: list[str]) -> bool:
     return not what or any(what & _words(name) for name in held)
 
 
+_SWAP_SIDES = (re.compile(r"\b(?:swap|replace|change|switch|trade)\b(?P<old>.*?)\b(?:for|with)\b(?P<new>.*)"),
+               re.compile(r"(?P<new>.*?)\binstead of\b(?P<old>[^.,;]*)"),
+               re.compile(r"(?P<old>[^.,;]*?)\b(?:ki jagah|ke badle)\b(?P<new>.*)"))
+_HOW_MANY = r"\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|ek|do|teen|chaar|char|paanch"
+# "that one", "the first one" and "kar do" hold no number
+_NOT_A_COUNT = re.compile(r"\b(?:that|this|the|which|first|second|third|last|another|cheaper|milder) one\b|\b(?:kar|de|daal|laga|add kar|rakh) do\b")
+
+
+def names_a_new_dish(message: str) -> bool:
+    """A swap that says what comes in, not only what goes."""
+    text = nlu.normalise(message)
+    return any((m := shape.search(text)) and _words(m["new"]) - {"please", "it", "that"} for shape in _SWAP_SIDES)
+
+
+def swap_counts(message: str) -> tuple[int | None, int | None]:
+    """(plates to take off the old line, plates of the new dish) as the user says them; None: not said, which for the
+    old line means all of it and for the new dish the same number. "a chicken biryani" is one of those held; "a mutton
+    biryani" coming in only names the dish."""
+    text = _NOT_A_COUNT.sub(" ", nlu.normalise(message))
+    for shape in _SWAP_SIDES:
+        if not (match := shape.search(text)):
+            continue
+        counts = []
+        for side, words in (("old", _HOW_MANY + "|a|an"), ("new", _HOW_MANY)):
+            segment = match[side]
+            if side == "old" and re.search(r"\b(?:both|dono)\b", segment):
+                counts.append(2)
+                continue
+            said = re.search(rf"\b(?:{words})\b", segment)
+            word = said and said[0]
+            counts.append(None if not word else int(word) if word.isdigit() else _NUMBERS[word] if word != "an" else 1)
+        return counts[0], counts[1]
+    return None, None
+
+
+def swap_operations(line: dict, new_id: str, old_count: int | None, new_count: int | None) -> list[dict] | None:
+    """The batch that moves `old_count` plates of this line to the new dish. None: more than the line holds."""
+    moved = line["quantity"] if old_count is None else old_count
+    coming = moved if new_count is None else new_count
+    if not 0 < moved <= line["quantity"]:
+        return None
+    if moved == line["quantity"] == coming:
+        return [{"action": "replace", "dish_id": line["dish_id"], "new_dish_id": new_id}]
+    left = line["quantity"] - moved
+    first = {"action": "set_total", "dish_id": line["dish_id"], "total_quantity": left} if left else \
+        {"action": "remove", "dish_id": line["dish_id"]}
+    return [first, {"action": "add", "dish_id": new_id, "quantity_to_add": coming}]
+
+
 def is_swap_instruction(message: str) -> bool:
     """The whole message is one of a few ways of saying "this instead of that". Only then does code take a line out."""
     # not _clean: it drops a trailing "instead", which here is the instruction
@@ -236,7 +287,8 @@ def is_swap_instruction(message: str) -> bool:
         text = re.sub(rf"\b{re.escape(name)}s?\b", "DISH", text)
     word = "|".join(sorted({w for n in names for w in n.split()}, key=len, reverse=True))
     one = rf"(?:(?:a|an|the|one|ek) )?(?:DISH|(?:{word})s?)(?: (?:DISH|(?:{word})s?))*"
-    old = rf"(?:it|this|that|this one|that one|{one})"
+    some = rf"(?:{_HOW_MANY}) (?:plates? )?of (?:those|these|them|the (?:DISH|(?:{word})s?)s?)"
+    old = rf"(?:{some}|it|this|that|this one|that one|{one})"
     mild = rf"something (?:{_MILD}|cheaper|else)"
     lead = r"(?:(?:get me|add|send me|i want|i'?ll have|make it|give me) )?"
     do = r"(?: (?:do|de do|dedo|lagao|add karo|kar do|chahiye|rakho|rakhiye|rakh do|daalo|daalo do))?"
@@ -319,7 +371,8 @@ async def execute(command: Command, tools, state: dict, user: dict, preview_text
         return "Your cart is now empty. Nothing is ordered." if result["ok"] else result["error"]["message"]
 
     if command.target:
-        matches = lines_named(items, command.target)
+        target = re.sub(rf"^(?:{_HOW_MANY})(?: (?:plates?|portions?))?(?: of)?(?: the)? ", "", command.target)
+        matches = lines_named(items, target)
         if not matches:
             return None
     else:
@@ -334,7 +387,7 @@ async def execute(command: Command, tools, state: dict, user: dict, preview_text
     if command.kind == "replace":
         return await _replace(command, tools, state, user, cart, line, preview_text)
     if command.kind == "change":
-        return await _change(command, tools, state, user, cart, line, preview_text)
+        return await _change(command, tools, state, user, cart, line, preview_text, tuple(command.counts))
     if command.kind == "dec_unknown":
         return f"How many {line['name']} should there be? You have {line['quantity']} now. Your cart is unchanged."
     quantity = {"set": command.n, "remove": 0, "inc": line["quantity"] + (command.n or 1),
@@ -428,7 +481,8 @@ async def _replace(command: Command, tools, state: dict, user: dict, cart: dict,
     return await swap(tools, state, line, related[0]["id"], preview_text)
 
 
-async def _change(command: Command, tools, state: dict, user: dict, cart: dict, line: dict, preview_text) -> str:
+async def _change(command: Command, tools, state: dict, user: dict, cart: dict, line: dict, preview_text,
+                  counts: tuple[int | None, int | None] = (None, None)) -> str:
     """"swap the noodles for veg manchurian": the named dish, from the same restaurant, in the same number."""
     menu = await tools.call("get_menu", restaurant_id=cart["restaurant"]["id"], only_safe=True)
     if not menu["ok"]:
@@ -439,7 +493,19 @@ async def _change(command: Command, tools, state: dict, user: dict, cart: dict, 
         return (f"{cart['restaurant']['name']} has no {command.new} that is safe for you. Your cart is unchanged. "
                 "Say which dish to take instead.")
     best = min(found, key=lambda d: (len(_words(d["name"]) - wanted), d["price"]))
-    return await swap(tools, state, line, best["id"], preview_text)
+    changes = swap_operations(line, best["id"], *counts)
+    if changes is None:
+        return f"You have {line['quantity']} × {line['name']}, not {counts[0]}. Your cart is unchanged."
+    if changes[0]["action"] == "replace":
+        return await swap(tools, state, line, best["id"], preview_text)
+    result = await tools.apply(changes)
+    if not result["ok"]:
+        return f"I did not change your cart. {result['error']['message']} Your cart is unchanged."
+    held = {i["dish_id"]: i for i in result["cart"]["items"]}
+    stays = held.get(line["dish_id"])
+    said = (f"Swapped: {best['name']} × {held[best['id']]['quantity']} is in, and "
+            + (f"{line['name']} is now {stays['quantity']} (it was {line['quantity']})." if stays else f"{line['name']} is out."))
+    return f"{said}\n{await _show(tools, state, preview_text)}"
 
 
 async def swap(tools, state: dict, line: dict, new_id: str, preview_text) -> str:

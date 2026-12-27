@@ -34,7 +34,7 @@ DATA = ROOT / "data"
 OUT = ROOT / "evals" / "reports"  # never the folder that holds input cases
 CLOCK = "2026-01-15T13:00:00"  # frozen lunch time, so opening hours do not change results between runs
 SPEED_KMPH = 25
-EVAL_VERSION = "8"  # raise when cases or scoring change; results from different versions are not comparable
+EVAL_VERSION = "9"  # raise when cases or scoring change; results from different versions are not comparable
 # 8: what was ordered is checked against the database, the approved preview and ground truth (evals/orders.py); a
 #    missing ledger is UNKNOWN; every wrong cart counts as one, not only those whose message held "quantity"
 DATABASES: dict[str, Path] = {}  # server URL -> its database, for servers this process started

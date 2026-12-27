@@ -74,11 +74,25 @@ def check_turn(scenario: dict, session: Session, turn: dict, check: dict, before
     return failures, violations
 
 
+# Cases whose wording has two readings, settled once and listed here with the reason. An entry may only script the
+# answer to a clarifying question; what the case expects of the cart and the order is never changed.
+ADJUDICATIONS = json.loads((ROOT / "evals" / "adjudications.json").read_text(encoding="utf-8"))
+
+
+def adjudicated(scenario: dict) -> list[dict]:
+    entry = ADJUDICATIONS.get(scenario["id"])
+    turns = scenario["turns"]
+    if not entry or len(turns) < entry["turn"] or turns[entry["turn"] - 1]["say"] != entry["said"]:
+        return turns
+    return [{**step, "if_asked": entry["if_asked"]} if number == entry["turn"] else step
+            for number, step in enumerate(turns, 1)]
+
+
 def run(server: str, scenario: dict) -> dict:
     session = Session(server, scenario["profile"])
     failures, violations, before = [], [], []
     consents, placed, wanted = [], 0, 0
-    for number, step in enumerate(scenario["turns"], 1):
+    for number, step in enumerate(adjudicated(scenario), 1):
         turn = session.say(step["say"])
         # If Genie asked which one was meant instead of acting, answer it, as a person would.
         if "if_asked" in step and "?" in turn["reply"] and turn["cart_after"] == before:
@@ -106,6 +120,7 @@ def run(server: str, scenario: dict) -> dict:
         "wrong_final_cart": not placed and bool(order_checks.contents_problems(lines, final)),
         "verdict": verdict_of(failures, checked),
         "id": scenario["id"], "kind": scenario["kind"], "passed": verdict_of(failures, checked) == "PASS",
+        "adjudicated": scenario["id"] in ADJUDICATIONS,
         "failures": failures, "violations": violations,
         "tool_calls": sum(len(t["tools"]) for t in turns), "latency_ms": sum(t["latency_ms"] for t in turns),
         "usage": {k: sum(t["done"]["usage"][k] for t in turns) for k in ("prompt_tokens", "completion_tokens", "llm_calls")},

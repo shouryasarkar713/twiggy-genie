@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from .. import db, pricing
 from ..config import settings
 from ..services import catalog, orders, users
-from . import cart_commands, grounding, llm, nlu
+from . import cart_commands, cart_intent, grounding, llm, nlu
 from .planner_rules import preview_text
 
 SYSTEM = """You are Genie, the ordering assistant of Twiggy, a food delivery app. You act only through the tools, and every
@@ -41,7 +41,10 @@ with change_cart and then preview again. "Make it two" or "do kar do" is set_tot
 quantity_to_add 2. A request for the bill or total of a counted dish ("show me the bill for two X") asks you to add it and
 preview; that orders nothing. "Remove the last item" means delete that whole cart line (action remove),
 whatever its quantity; the lines below are in the order they were added. To swap a dish, remove the old one and add the new one
-in the same change_cart call. If change_cart is refused, nothing changed: say why, and do not retry only part of it.
+in the same change_cart call. To swap only some plates of a line, set_total the old line to the number that stays and add
+the new dish. A cart line marked picked_by_you was your own suggestion, not the user's choice: when they then name the
+particular dish they want, put theirs in its place (remove yours and add theirs in one call) unless they ask for both.
+If change_cart is refused, nothing changed: say why, and do not retry only part of it.
 
 The exception: if the user named a particular dish or restaurant and it is not found, or nothing safe and in budget matches, say
 so plainly ("We don't have ..."), offer the closest safe options, and add nothing until the user picks one.
@@ -137,6 +140,13 @@ _SLIPS = ("DISH_NOT_FOUND", "INVALID_ARGUMENTS", "BAD_ARGUMENTS", "UNKNOWN_TOOL"
 # refusals that say the model proposed something the user did not ask for; a corrected plan may leave that part out
 _UNREQUESTED = ("HOW_MANY", "TOO_VAGUE", "ONLY_LOOKING", "NOT_REQUESTED", "SUBSTITUTE_NEEDS_CONSENT", "REPLACE_OR_ADD",
                 "WHICH_LINE", "DIFFERENT_DISH")
+# a bare "that is not what I meant": beside a line of the same kind it may be a correction
+_CORRECTING = re.compile(r"\b(?:actually|rather|i meant)\b")
+# asked to have back what was taken out
+_ASKS_BACK = re.compile(r"\b(?:again|back|wapas|same|phir se)\b")
+_SWAPPISH = re.compile(r"\b(?:something else|another|different|cheaper|less spicy|milder|instead)\b")
+_ORDINAL = re.compile(r"\b(?:first|second|third|1st|2nd|3rd)\b")
+
 # why one dish the model chose by itself may give way to another one it chooses
 _CANNOT_BE_HAD = ("UNSAFE_DISH", "RESTAURANT_CLOSED", "OUT_OF_CITY", "DIFFERENT_RESTAURANT", "AVOIDED_FOOD", "OVER_BUDGET",
                   "SUBSTITUTE_NEEDS_CONSENT", "HARMS_USER", "DIFFERENT_DISH", *_SLIPS)
@@ -181,7 +191,7 @@ _ASKS_TO_PLACE = re.compile(r"(?:(?:yes|yeah|yep|ok|okay|sure|perfect|cool|great
                             r"(?:(?:chalo|theek hai|haan|ab)[ ,]+)*(?:order kar do|kar do order|order laga do|order kar dijiye))"
                             r"(?:[ ,]+(?:please|now))?[ .!]*")
 # 2. what counts as asking for the figure, and as turning the order down
-_ASKS_THE_FIGURE = re.compile(r"\b(?:total|bill|damage|owe|how much|comes? to|kitna|costs?)\b|(?<![\u0900-\u0963])(?:टोटल|बिल|कुल)(?![\u0900-\u0963])")
+_ASKS_THE_FIGURE = re.compile(r"\b(?:total|bill|damage|owe|how much|comes? to|kitn[aei]|price|costs?)\b|(?<![\u0900-\u0963])(?:टोटल|बिल|कुल)(?![\u0900-\u0963])")
 _DECLINES = re.compile(r"\b(?:no|not|nahi|nahin|mat|won'?t|don'?t|never|nothing|stop|forget|later|tomorrow|kal|baad)\b")
 
 
@@ -226,9 +236,6 @@ def _covers(words: str, dish_name: str) -> bool:
     return set(words.split()) <= set(dish_name.lower().split())
 
 
-# nothing to search on: hunger alone is a reason to ask, not to pick for them
-_ONLY_HUNGRY = re.compile(r"(?:(?:mujhe )?kuch (?:khana|khane ko) (?:hai|chahiye)|(?:i'?m |i am )?(?:very |so )?hungry|"
-                          r"(?:get me |i want )?something (?:to eat|good))")
 _PRICE = re.compile(r"\b(?:price|cost|keemat|how much|kitn[aei])\b")
 _UNSPECIFIED = re.compile(r"\bkuch (?:mangwana|mangana|khana) (?:hai|tha)\b")
 _ASKS_TO_CHOOSE = re.compile(r"\b(?:you (?:choose|pick|decide)|surprise me|aap (?:choose|decide)|koi bhi)\b")
@@ -407,6 +414,9 @@ class LLMPlanner:
     async def _context(self) -> str:
         cart = await self.tools.peek_cart()
         items = [{k: i[k] for k in ("dish_id", "name", "quantity", "unit_price", "spice_level")} for i in cart["items"]]
+        for item in items:
+            if self.picked.get(item["dish_id"]) == item["quantity"]:
+                item["picked_by_you"] = True
         facts = {
             "profile": {k: self.user[k] for k in ("diet", "allergens", "default_budget", "city")},
             "restrictions_said_in_this_chat": self.state["constraints"],
@@ -428,6 +438,10 @@ class LLMPlanner:
             self.swap_words = _IN_PLACE_OF_WHAT_IS_GONE.sub(" ", nlu.normalise(message))
         self.order_before = self.state.get("last_order_id")
         self.cart_before = {i["dish_id"]: i["quantity"] for i in (await self.tools.peek_cart())["items"]}
+        self._remember_picks()
+        self.swap_ok: set[str] = set()  # lines of a partial swap whose numbers have been checked against the user's
+        self.replaced_picks: list[tuple[str, str]] = []
+        committed_ok = None
         # Showing an over-budget preview is allowed when the user named or picked the food; ordering it still takes two yeses.
         self.may_preview_over_budget = bool(_CHOOSING.match(message)) or (not self.cart_before and len(self.parsed.dish_phrase.split()) >= 2)
         self.changed_cart = False
@@ -543,6 +557,7 @@ class LLMPlanner:
             if self.tools.staged:  # everything the model changed, written now in one transaction
                 only_removals = all(o["op"] == "set" and not o["quantity"] for o in self.tools.staged)
                 committed = await self.tools.commit()
+                committed_ok = committed["ok"]
                 if committed["ok"] and only_removals:
                     self.state["instead_next"] = True
                 previewed = False  # what the model saw was not a preview: the real one is made below, from the saved cart
@@ -550,6 +565,7 @@ class LLMPlanner:
                     changed = self.changed_cart = False
                     self.blocked_preview = True
                     refusals.append(_why(committed["error"]))
+            await self._after_change(message, committed_ok, say)
             # A change the user asked for failed: no preview of the unchanged cart may stay confirmable either.
             if self.batch_failed and self.asked_part_refused:
                 self.state["pending"], self.tools.preview = None, None
@@ -695,6 +711,8 @@ class LLMPlanner:
         if call.name == "cancel_order" and not nlu.wants_cancel(message):
             return refused("NOT_REQUESTED", "The user has not clearly asked to cancel. To cancel, they need to say \"cancel my order\".")
         if call.name == "replace_cart_item" and call.id == "":  # change_cart's replace: only on the user's own words
+            if (only_add := self._meant_as_add(call.args)) is not None:
+                return await self._run_tool(llm.Call("", "add_to_cart", only_add), message)
             if not cart_commands.is_swap_instruction(self.swap_words):
                 return refused("REPLACE_OR_ADD", "It is not clear that the user wants one dish put in place of another. If they "
                                                  "did ask for that, send a remove and an add together; if they want the new dish "
@@ -721,12 +739,18 @@ class LLMPlanner:
             return refused("HOW_MANY", "The user gave two possible numbers. Ask how many they want and add nothing yet.")
         if adds and self._only_interest():
             return refused("TOO_VAGUE", "The user has not asked for anything to be added. Show verified options or ask one short question.")
-        if adds and _ONLY_HUNGRY.fullmatch(self.parsed.text.strip(" .!")):
+        if adds and cart_intent.only_vague(self.parsed.text):  # nothing to search on: ask, do not pick for them
             return refused("TOO_VAGUE", "The user has not said what they want. Ask one short question and add nothing.")
+        new_line = adds and str(call.args.get("dish_id")) not in self.cart_before
+        if new_line and not cart_intent.asks_for_something(self.parsed):
+            return refused("TOO_VAGUE", "The message asks for no food: it is talk. Reply to it and add nothing.")
         if adds and (nlu.forbids_adding(message) or (nlu.only_looking(message) and not _CHOOSING.match(message))):
             return refused("ONLY_LOOKING", "The user asked to see options, not to change the cart. List verified options and ask which to add.")
         args = {k: v for k, v in call.args.items() if k != "_confirmed_by_user"}
-        carried = self._wanted_quantity(str(args.get("dish_id"))) if adds else None
+        swapping = str(args.get("dish_id")) in self.swap_ok
+        if new_line and not swapping and (why := self._unsupported_line(str(args.get("dish_id")))):
+            return refused("NOT_REQUESTED", why)
+        carried = self._wanted_quantity(str(args.get("dish_id"))) if adds and not swapping else None
         if carried:  # the user's number, not the model's
             held = sum(i["quantity"] for i in (await self.tools.peek_cart())["items"]
                        if i["dish_id"] not in self.cart_before and i["dish_id"] != args.get("dish_id")
@@ -736,7 +760,7 @@ class LLMPlanner:
             if need < 1:
                 return refused("ALREADY_THERE", f"The cart already holds the {carried[1]} the user asked for. Add nothing more.")
             args["quantity"] = need
-        elif (why := await self._unasked(call.name, args, message)):
+        elif not swapping and (why := await self._unasked(call.name, args, message)):
             return refused("NOT_REQUESTED", why)
         harm = self.parsed.unrecorded_reaction
         if adds and harm:
@@ -771,12 +795,19 @@ class LLMPlanner:
                 return refused("NOTHING_CHANGED", "The change was refused, so no preview is made. Say why.")
             # a preview answers a change or a question about the order; after anything else a "yes" must not order
             if not self.changed_cart and not self._about_the_order(message) and not _ASKS_TO_PLACE.fullmatch(self.parsed.text) \
-                    and not nlu.asks_to_order(message):
+                    and not nlu.asks_to_order(message) and not (self.cart_before and self._asks_the_price_of_the_cart()):
                 return refused("NOT_REQUESTED", "This message is not about the order, so no preview is shown. Answer it only.")
             if self.tools.staged:
                 return await self._preview_staged()
             return await self._preview(**args)
-        if call.name == "add_to_cart" and self.cart_before:
+        if call.name == "add_to_cart" and self.cart_before and not swapping:
+            if new_line and (picks := self._picks_like(str(args.get("dish_id")))):
+                if len(picks) > 1:
+                    return refused("REPLACE_OR_ADD", "Ask which dish in the cart this one should replace. Nothing changed.")
+                return await self._in_place_of_pick(picks[0], args)
+            if new_line and self._may_be_a_correction(str(args.get("dish_id"))):
+                return refused("REPLACE_OR_ADD", "It is not clear whether the user wants this instead of the dish of the "
+                                                 "same kind in the cart or as well. Ask them which. Nothing changed.")
             held = [i["name"] for i in (await self.tools.peek_cart())["items"]]
             removing = any(o["op"] == "set" and o["quantity"] == 0 for o in self.tools.staged)  # the swap is already whole
             if cart_commands.is_swap_instruction(self.swap_words) and not removing:
@@ -804,6 +835,11 @@ class LLMPlanner:
             return result, None
         ops = _operations(calls)
         size = len(ops) if ops is not None else _listed(calls)
+        unbalanced = None
+        if ops is not None:
+            before = {i["dish_id"]: i["quantity"] for i in (await self.tools.peek_cart())["items"]}
+            ops, unbalanced = self._check_swap(ops, before)
+            size = len(ops)
         again = self.awaiting is not None  # this is the one reattempt
         self.replans += again
         if again and (size < self.owed or (ops is not None and self._unaccounted([_part(*op) for op in ops]))):
@@ -850,6 +886,13 @@ class LLMPlanner:
             return stop(*failed("CONFLICTING_CHANGES", "The same dish was changed twice.", "the same dish was changed twice"),
                         "CONFLICTING_CHANGES", parts)
         held = {i["dish_id"]: i["quantity"] for i in (await self.tools.peek_cart())["items"]}
+        if unbalanced:
+            for part in parts:
+                part.code = "NOT_REQUESTED"
+            result, why = failed("NOT_REQUESTED", unbalanced, "the swap did not match the number you gave")
+            for name, args in ops:
+                self.tools.record(name, args, result)
+            return stop(result, why, "NOT_REQUESTED", parts)
 
         def order(item) -> int:  # what frees room goes first, so a swap or a lowering never trips a limit half way
             name, args = item[1]
@@ -952,7 +995,7 @@ class LLMPlanner:
         proposed = {(part.action, part.dish) for part in self.awaiting or []}
         if len(missing) == 1 == len(required) == len(replan) == len(proposed) and missing[0].action == "add" == replan[0].action \
                 and missing[0].code in _CANNOT_BE_HAD and not self._asks_for_several() and not _JOINED.search(self.parsed.text) \
-                and not self._named(missing[0].dish):
+                and not self.parsed.dishes and not self._named(missing[0].dish):  # a dish asked for by name has no stand-in
             return []
         return missing
 
@@ -1068,7 +1111,154 @@ class LLMPlanner:
             return {"ok": False, "error": {"code": "DIFFERENT_DISH", "message": f"That is a different kind of dish from {line['name']} and the "
                                            "user did not name it. Offer it and ask; nothing changed."}}
         keep = {k: v for k, v in args.items() if k in ("require_diet", "exclude_allergens")}
-        return await self.tools.stage("replace_cart_item", old_dish_id=line["dish_id"], new_dish_id=new, **keep)
+        changes = cart_commands.swap_operations(line, new, *cart_commands.swap_counts(self.swap_words))
+        if changes is None:
+            return {"ok": False, "error": {"code": "NOT_REQUESTED", "message": f"There are only {line['quantity']} × {line['name']} "
+                                           "in the cart. Ask how many to swap. Nothing changed."}}
+        if changes[0]["action"] == "replace":
+            return await self.tools.stage("replace_cart_item", old_dish_id=line["dish_id"], new_dish_id=new, **keep)
+        first, then = changes
+        result = await self.tools.stage("update_cart_item", dish_id=line["dish_id"], quantity=first.get("total_quantity", 0), **keep)
+        if not result["ok"]:
+            return result
+        return await self.tools.stage("add_to_cart", dish_id=new, quantity=then["quantity_to_add"], **keep)
+
+    def _swap_requested(self) -> bool:
+        text = self.parsed.text
+        return cart_commands.is_swap_instruction(self.swap_words) or \
+            bool(_SWAP_TALK.search(text) and not _NOT_TAKING.search(text) and not _KEEP_CART.search(text))
+
+    def _check_swap(self, ops: list[tuple[str, dict]], held: dict[str, int]) -> tuple[list[tuple[str, dict]], str | None]:
+        """A swap of some plates is one operation: what leaves and what comes in must both be the user's numbers.
+        A lowered line alone never licenses an addition."""
+        if not self._swap_requested():
+            return ops, None
+        out, coming = cart_commands.swap_counts(self.swap_words)
+        rewritten: list[tuple[str, dict]] = []
+        for name, args in ops:
+            old = str(args.get("old_dish_id"))
+            if name == "replace_cart_item" and out and out < held.get(old, 0):  # a replace would move the whole line
+                extra = {k: args[k] for k in ("require_diet", "exclude_allergens") if k in args}
+                rewritten += [("update_cart_item", {"dish_id": old, "quantity": held[old] - out, **extra}),
+                              ("add_to_cart", {"dish_id": str(args.get("new_dish_id")), "quantity": coming or out, **extra})]
+            else:
+                rewritten.append((name, args))
+        lowered = {str(a.get("dish_id")): held[str(a.get("dish_id"))] - q for n, a in rewritten
+                   if n == "update_cart_item" and str(a.get("dish_id")) in held
+                   and (q := _whole(a.get("quantity"))) is not None and 0 <= q < held[str(a.get("dish_id"))]}
+        added = [(str(a.get("dish_id")), _whole(a.get("quantity", 1))) for n, a in rewritten
+                 if n == "add_to_cart" and str(a.get("dish_id")) not in held]
+        replaced = any(n == "replace_cart_item" for n, _ in rewritten)
+        # less than a whole line, or a whole line that is not the number they named
+        partly = any(held[d] > gone for d, gone in lowered.items()) or bool(out and any(g != out for g in lowered.values()))
+        if lowered and partly:
+            gone = next(iter(lowered.values()))
+            if len(lowered) == 1 == len(added) and not replaced and out == gone and added[0][1] == (coming or out):
+                self.swap_ok = {added[0][0], next(iter(lowered))}
+                return rewritten, None
+            return rewritten, ("That is not the swap the user asked for. Take exactly the number of plates they named off the old "
+                               "line and add the same number (or the number they gave) of the new dish, in one call. If they "
+                               "named no number, ask how many.")
+        if lowered and not added and not replaced and cart_commands.names_a_new_dish(self.swap_words):
+            return rewritten, "A swap needs the new dish too. Send the removal and the addition in one call."
+        return rewritten, None
+
+    # --- whose choice a cart line was ---
+
+    def _remember_picks(self) -> None:
+        """state["picked"]: lines that are still the model's own choice. Naming the dish, changing its number or adding
+        something beside it makes it the user's. state["request"]: the last words that named a dish, so "you choose"
+        still refers to them."""
+        picked = self.state.get("picked") or {}
+        self.picked = {} if cart_intent.additive(self.parsed.text) else {
+            dish: n for dish, n in picked.items()
+            if self.cart_before.get(dish) == n and not cart_intent.names_it(_dish_name(dish), self.parsed.text)}
+        self.state["picked"] = self.picked
+        request = self.state.get("request")
+        if self.parsed.dishes:
+            self.state["request"] = {"text": self.parsed.text, "turns": 2}
+        elif request:
+            request["turns"] -= 1
+            if request["turns"] < 0:
+                self.state.pop("request")
+        self.request_text = f"{self.parsed.text} {(self.state.get('request') or {}).get('text', '')}"
+
+    def _picks_like(self, dish_id: str) -> list[str]:
+        """The model's own picks that this dish, named by the user, answers: same kind, nothing said about having both."""
+        name = _dish_name(dish_id)
+        if not name or not cart_intent.names_it(name, self.request_text):
+            return []
+        gone = {o["dish_id"] for o in self.tools.staged if o["op"] == "set" and not o["quantity"]}
+        return [p for p in self.picked if p != dish_id and p not in gone
+                and cart_intent.kind(_dish_name(p)) == cart_intent.kind(name)]
+
+    async def _in_place_of_pick(self, old: str, args: dict) -> dict:
+        keep = {k: v for k, v in args.items() if k in ("require_diet", "exclude_allergens")}
+        result = await self.tools.stage("update_cart_item", dish_id=old, quantity=0, **keep)
+        if not result["ok"]:
+            return result
+        result = await self.tools.stage("add_to_cart", **{k: v for k, v in args.items() if k != "replace_other_restaurant"})
+        if result["ok"]:
+            self.replaced_picks.append((_dish_name(old), _dish_name(str(args.get("dish_id")))))
+        return result
+
+    def _meant_as_add(self, args: dict) -> dict | None:
+        """A replace the model proposed where the user's words support only putting the new dish in: it answers the
+        model's own pick, or "instead" stood for a dish that had already been refused. None: not one of those."""
+        old, new = str(args.get("old_dish_id")), str(args.get("new_dish_id"))
+        name = _dish_name(new)
+        if not name or new in self.cart_before:
+            return None
+        answers_pick = old in self._picks_like(new)
+        stands_for_gone = bool(self.state.get("instead_of_gone")) and not self._swap_requested() \
+            and cart_intent.names_it(name, self.parsed.text) and not cart_intent.names_it(_dish_name(old), self.parsed.text)
+        if not (answers_pick or stands_for_gone):
+            return None
+        wanted = next((n for d, n in self.parsed.quantities.items() if _covers(d, nlu.base_name(name))), None)
+        quantity = wanted or self.parsed.quantity or (self.cart_before.get(old, 1) if answers_pick else 1)
+        return {"dish_id": new, "quantity": quantity, **{k: v for k, v in args.items() if k in ("require_diet", "exclude_allergens")}}
+
+    def _unsupported_line(self, dish_id: str) -> str | None:
+        """Why the user's words do not support putting this new dish in, whatever the model proposed."""
+        name, text = _dish_name(dish_id), self.parsed.text
+        if not name or cart_intent.mentions_it(name, self.request_text):
+            return None
+        if dish_id in (self.state.get("removed") or []) and not _ASKS_BACK.search(text) and not _BARE_CHOICE.fullmatch(nlu._bare(self.message_now)):
+            return f"The user had {name} taken out. Add it again only if they ask for it."
+        if self.cart_before and _REMOVING.search(_NOT_TAKING.sub(" ", text)) and not _SWAPPISH.search(text) \
+                and not self._swap_requested() and not cart_intent.additive(text) and not _ASKS_TO_CHOOSE.search(text):
+            return f"The message asks to take something away or lower it, not for {name}. Add nothing."
+        return None
+
+    def _may_be_a_correction(self, dish_id: str) -> bool:
+        name, text = _dish_name(dish_id), self.parsed.text
+        return bool(_CORRECTING.search(text) and name and cart_intent.names_it(name, text) and not cart_intent.additive(text)
+                    and any(cart_intent.kind(_dish_name(d)) == cart_intent.kind(name) for d in self.cart_before))
+
+    def _asks_the_price_of_the_cart(self) -> bool:
+        return self._asks_for_the_figures() and not any(re.search(rf"\b{f}s?\b", self.parsed.text) for f in grounding._OTHER_FOODS)
+
+    async def _after_change(self, message: str, committed: bool | None, say) -> None:
+        """What the turn leaves behind: which new lines are the model's own picks, what it swapped for one, and whether
+        something the user asked for was not done (every later preview says so until the cart does change)."""
+        cart = (await self.tools.peek_cart())["items"]
+        chosen = _BARE_CHOICE.fullmatch(nlu._bare(message)) or _ORDINAL.search(self.parsed.text)
+        if committed:
+            for line in cart:
+                if line["dish_id"] not in self.cart_before and not chosen and line["dish_id"] not in self.swap_ok \
+                        and not cart_intent.names_it(line["name"], self.request_text):
+                    self.picked[line["dish_id"]] = line["quantity"]
+            self.state["picked"] = self.picked
+            for old, new in self.replaced_picks:
+                await say(f"{old} was my own pick, so {new} takes its place.")
+        missing = [words for words in self.parsed.quantities
+                   if not any(_covers(words, nlu.base_name(i["name"])) for i in cart)]
+        not_done = committed is False or (self.batch_failed and self.asked_part_refused) or bool(
+            missing and not committed and not nlu.only_looking(message) and not nlu.is_price_question(self.parsed.text))
+        if not_done:
+            self.state["unfulfilled"] = message.strip()[:100]
+        elif committed:
+            self.state.pop("unfulfilled", None)
 
     def _remember_quantity(self, message: str) -> None:
         """"Teen vada pav", then a question: the three still stand when the dish is finally added."""
@@ -1150,6 +1340,7 @@ class LLMPlanner:
         if not count or count == held or count > 20:
             return None
         self.state["count_question"] = {"dish_id": dish_id, "name": name, "count": count}
+        self.state["unfulfilled"] = message.strip()[:100]
         self.count_question = (f"You already have {held} × {name}. Do you want {count} in total, or {count} more "
                                f"({held + count} altogether)? Say \"{count} in total\" or \"{count} more\". "
                                "Your cart is unchanged.")

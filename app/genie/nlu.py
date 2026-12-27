@@ -1404,7 +1404,7 @@ def is_postponement(message: str) -> bool:
 
 
 _CANCEL = re.compile(
-    r"(?:(?:yes|ok|okay|please|pls|no|actually|hey|oh|sorry|wait|something came up|change of plans?|plans? changed) )*(?:i want to |can you |go ahead and )?cancel(?: (?:it|that|this|(?:(?:my|the|this|that) )?(?:last )?order(?: ord_[a-z0-9]+)?))?"
+    r"(?:(?:yes|ok|okay|please|pls|no|actually|hey|oh|sorry|wait|something came up|change of plans?|plans? changed) )*(?:i want to |can you |go ahead and |do )?cancel(?: (?:it|that|this|(?:(?:my|the|this|that) )?(?:last )?order(?: ord_[a-z0-9]+)?))?"
     r"(?: (?:please|pls|now))*(?: (?:because|as|since) (?:it(?: i|')s (?:late|taking too long)|plans? (?:have )?changed|i changed my mind|i ordered (?:it )?(?:twice|by mistake)|i(?: a|')m (?:not hungry|leaving|busy)))?"
     r"|(?:(?:arre|arey|please|pls|haan|acha|achha) )*(?:(?:mera|meri|woh|wo|vo|yeh|ye|is|that|my) )*order (?:ko )?(?:cancel|raddh?) "
     r"(?:kar do|karo|kardo|kar dijiye|kar dena|karna hai)(?: (?:please|na|yaar))*(?: plan (?:badal|change) (?:ho )?gaya(?: hai)?)?"
@@ -1517,6 +1517,9 @@ def only_looking(message: str) -> bool:
     if _DONT_ADD.search(text) or _FORBIDS_ADDING.search(text):
         return True
     if orders_and_asks_total(text):
+        return False
+    # "let's say one millet khichdi" is the choice; what follows it is what to show
+    if re.match(r"(?:(?:ok|okay|so|then) )*let'?s (?:say|go with) (?:a|an|one|two|three|four|\d)\b", text) and not re.search(r"[?？]", message):
         return False
     if _SETS_A_NUMBER.search(text) and not re.search(r"[?？]|\b(?:how much|kitn\w*|if|agar|later|kal)\b", text):
         return False

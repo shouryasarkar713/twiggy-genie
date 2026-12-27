@@ -198,6 +198,21 @@ def _asks_for_change(pending: dict, message: str) -> bool:
             and bool(parsed.dishes or _PORTION_TALK.search(parsed.text)))
 
 
+def _note_what_left(state: dict, before: set[str], after: set[str], events: list[dict]) -> None:
+    """state["removed"]: dishes the user has had taken out; a model may not quietly bring one back. An order or an empty
+    cart starts afresh."""
+    if not after or any(e["type"] == "order_placed" for e in events):
+        state.pop("removed", None)
+    else:
+        state["removed"] = sorted((set(state.get("removed") or []) | (before - after)) - after)
+
+
+def _left_out(state: dict) -> str:
+    """Under a preview that follows a change the user asked for and did not get: it is their old cart, and they are told."""
+    return (f"\n\nPlease check before you say yes: what you asked for with \"{state['unfulfilled']}\" was not done, so this "
+            "order does not include it.")
+
+
 async def _show_pending(tools, state: dict, user: dict) -> str:
     """The waiting preview again, from the server's own figures. A new one is made only if it no longer holds."""
     if await tools.reshow_preview():
@@ -251,6 +266,8 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
                 parsed = nlu.parse(message)
                 async with mcp_tools.connect(user["id"], state, emit, message) as tools:
                     pending_before = dict(state["pending"]) if state["pending"] else None
+                    held_before = {i["dish_id"]: i["quantity"] for i in (await tools.peek_cart())["items"]}
+                    undone_before = state.get("unfulfilled")
                     conditional_pending = False
                     handled_pending = False
                     refusal = None
@@ -416,6 +433,8 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
                         if done_by_code:
                             state["question"] = None
                             planner, reply = "code", done_by_code
+                            if "unchanged" in done_by_code.lower() or done_by_code.startswith("I did not"):
+                                state["unfulfilled"] = message.strip()[:100]
                         elif offer and conflicts.agrees(message):
                             planner, reply = "code", await conflicts.alternatives(tools, state, user, offer)
                         elif offer and conflicts.declines(message):
@@ -424,6 +443,7 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
                             planner, reply = "code", conflicts.question(conflict, doubt)
                         elif conflict:  # never substitute: say why, and ask before showing anything else
                             state["instead_next"] = True
+                            state["unfulfilled"] = message.strip()[:100]
                             conflict |= {"asked": parsed.text, "quantity": parsed.quantity}
                             state["question"] = None
                             if conflicts.asks_for_alternatives(parsed):
@@ -474,6 +494,16 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
                                 if streamed:
                                     await emit({"type": "text", "delta": reminder})
                                 reply = (reply or "").rstrip() + reminder
+                    held_now = {i["dish_id"]: i["quantity"] for i in (await tools.peek_cart())["items"]}
+                    _note_what_left(state, set(held_before), set(held_now), tools.events)
+                    changed_since_told = held_now != held_before and state.get("unfulfilled") == undone_before
+                    if not held_now or tools.events or changed_since_told:
+                        state.pop("unfulfilled", None)
+                    elif tools.preview is not None and state.get("unfulfilled") and state["pending"]:
+                        note = _left_out(state)
+                        if streamed:
+                            await emit({"type": "text", "delta": note})
+                        reply = (reply or "").rstrip() + note
                     calls, actions, ledger = tools.calls, tools.events, tools.ledger
                 if planner == "code":  # the model must know what happened while it was not asked
                     state["history"] = [*state.get("history", []), {"role": "user", "content": message},

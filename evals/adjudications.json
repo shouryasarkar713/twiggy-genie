@@ -1,0 +1,9 @@
+{
+  "h15-02": {
+    "added": "2026-12-27",
+    "turn": 3,
+    "if_asked": "Total do plate.",
+    "said": "Aur pani puri bhi do plate.",
+    "reason": "One pani puri is already in the cart, so 'do plate bhi' can mean two plates in all or two more. The product decision is to ask. The case's ground truth is unchanged (two plates in all): the harness only answers the question, as it does for other turns that script an if_asked."
+  }
+}
