@@ -244,3 +244,154 @@ def _strip_titles(schema: object) -> object:
 def intent_json_schema() -> dict:
     """Return the cleaned JSON Schema for IntentFrame."""
     return _strip_titles(IntentFrame.model_json_schema())  # type: ignore[return-value]
+
+
+# --- Compact model-facing wire schema for Anthropic complexity limits (P1-13) ---
+# Claude 5.5 and earlier document limits of 24 optional parameters and 16 union-typed parameters.
+# IntentFrameWire keeps optional and union counts well below those limits while full strict
+# validation always runs locally on the converted IntentFrame.
+
+import re as _re
+
+_DISH_ID_RE = _re.compile(r"^D\d+$", _re.IGNORECASE)
+
+
+class _WireModel(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+
+class WireCartOperation(_WireModel):
+    action: CartAction
+    target: str = ""
+    replacement: str = ""
+    quantity: int | None = None
+    is_ambiguous: bool = False
+
+
+class WireDietaryStatement(_WireModel):
+    kind: DietaryStatementKind
+    value: str
+    is_negated: bool = False
+    is_uncertain: bool = False
+
+
+class WireBudgetConstraint(_WireModel):
+    kind: BudgetConstraintKind
+    amount: int | None = None
+    is_negated: bool = False
+    is_standing: bool = False
+
+
+class IntentFrameWire(_WireModel):
+    """Compact extraction schema keeping optional params <= 24 and union params <= 16."""
+
+    intent: IntentCategory
+    confidence: float
+    language: LanguageTag = "unknown"
+    query: str = ""
+    restaurant_id: str = ""
+    order_id: str = ""
+    cancel_reason: str = ""
+    cart_operations: list[WireCartOperation] = Field(default_factory=list)
+    dietary_statements: list[WireDietaryStatement] = Field(default_factory=list)
+    budget: WireBudgetConstraint | None = None
+    max_eta_minutes: int | None = None
+    contains_quoted_text: bool = False
+    is_negated: bool = False
+    needs_clarification: bool = False
+    clarification_reason: str = ""
+
+    @field_validator("confidence", mode="before")
+    @classmethod
+    def _check_wire_confidence(cls, value: object) -> object:
+        if isinstance(value, bool):
+            raise ValueError("confidence must be a number, not bool")
+        if isinstance(value, (int, float)) and not math.isfinite(value):
+            raise ValueError("confidence must be finite")
+        return value
+
+    def to_intent_frame(self) -> IntentFrame:
+        cart_ops: list[CartOperation] = []
+        for op in self.cart_operations:
+            target = op.target.strip()
+            repl = op.replacement.strip()
+            kwargs: dict = {"action": op.action, "is_ambiguous": op.is_ambiguous}
+            if target:
+                if _DISH_ID_RE.match(target):
+                    kwargs["dish_id"] = target
+                else:
+                    kwargs["item_name"] = target
+            if repl:
+                if _DISH_ID_RE.match(repl):
+                    kwargs["replacement_dish_id"] = repl
+                else:
+                    kwargs["replacement_item_name"] = repl
+            if op.quantity is not None:
+                kwargs["quantity"] = op.quantity
+            cart_ops.append(CartOperation(**kwargs))
+
+        diet = [
+            DietaryStatement(
+                kind=s.kind,
+                value=s.value,
+                is_negated=s.is_negated,
+                is_uncertain=s.is_uncertain,
+            )
+            for s in self.dietary_statements
+        ]
+        budget = (
+            BudgetConstraint(
+                kind=self.budget.kind,
+                amount=self.budget.amount,
+                is_negated=self.budget.is_negated,
+                is_standing=self.budget.is_standing,
+            )
+            if self.budget is not None
+            else None
+        )
+        return IntentFrame(
+            schema_version=INTENT_FRAME_SCHEMA_VERSION,
+            intent=self.intent,
+            language=self.language,
+            search_query=self.query or None,
+            restaurant_id=self.restaurant_id or None,
+            order_id=self.order_id or None,
+            cancel_reason=self.cancel_reason or None,
+            cart_operations=cart_ops,
+            dietary_statements=diet,
+            budget=budget,
+            max_eta_minutes=self.max_eta_minutes,
+            contains_quoted_text=self.contains_quoted_text,
+            is_negated=self.is_negated,
+            needs_clarification=self.needs_clarification,
+            clarification_reason=self.clarification_reason or None,
+            confidence=self.confidence,
+        )
+
+
+def count_schema_complexity(schema: dict) -> tuple[int, int]:
+    """Count (optional_parameters, union_typed_parameters) across a JSON Schema and its $defs."""
+    optional_count = 0
+    union_count = 0
+
+    def walk(node: object) -> None:
+        nonlocal optional_count, union_count
+        if isinstance(node, dict):
+            props = node.get("properties")
+            if isinstance(props, dict):
+                req = set(node.get("required") or [])
+                for k, v in props.items():
+                    if k not in req:
+                        optional_count += 1
+                    if isinstance(v, dict) and isinstance(v.get("anyOf"), list) and len(v["anyOf"]) > 1:
+                        union_count += 1
+                    walk(v)
+            for k, v in node.items():
+                if k != "properties":
+                    walk(v)
+        elif isinstance(node, list):
+            for item in node:
+                walk(item)
+
+    walk(schema)
+    return optional_count, union_count

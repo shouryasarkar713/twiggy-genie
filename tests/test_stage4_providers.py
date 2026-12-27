@@ -183,3 +183,145 @@ def test_nvidia_base_url_isolation(monkeypatch):
     monkeypatch.delenv("NVIDIA_BASE_URL", raising=False)
     assert settings.llm_base_url == ""
     assert llm.base_url(ModelConfig(provider="nvidia", model="m", api_key="nvapi-x")) == OPENAI_COMPATIBLE["nvidia"]
+
+
+# --- Remediation tests: P1-13, P2-2, P2-3, P2-4 -----------------------------
+
+def test_p1_13_anthropic_wire_schema_within_complexity_limits():
+    from app.genie.intent_frame import IntentFrameWire, count_schema_complexity
+
+    wire = structured.prepare_wire_schema(
+        IntentFrameWire.model_json_schema(),
+        transport="anthropic",
+        mode="json_schema_strict",
+    )
+    optional_count, union_count = count_schema_complexity(wire)
+    assert optional_count <= 24, f"too many optional params: {optional_count}"
+    assert union_count <= 16, f"too many union params: {union_count}"
+
+    # Verify structured_call actually sends the compact wire schema on anthropic
+    seen = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(json.loads(request.content))
+        return httpx.Response(
+            200,
+            json={
+                "model": "claude-haiku-5-5",
+                "stop_reason": "end_turn",
+                "content": [{"type": "text", "text": '{"intent":"view_cart","confidence":0.9}'}],
+                "usage": {"input_tokens": 10, "output_tokens": 5},
+            },
+        )
+
+    cfg = ModelConfig(provider="anthropic", model="claude-haiku-5-5", api_key="sk-ant-test-key-123456")
+    res = asyncio.run(
+        structured.structured_call(
+            cfg, system_prompt="s", user_prompt="u", model_cls=IntentFrame, transport=httpx.MockTransport(handler)
+        )
+    )
+    assert res.ok and isinstance(res.value, IntentFrame) and res.value.intent == "view_cart"
+    sent_opt, sent_union = count_schema_complexity(seen[0]["output_config"]["format"]["schema"])
+    assert sent_opt <= 24 and sent_union <= 16
+
+
+def test_p2_2_openai_refusal_not_retried():
+    seen = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(1)
+        return httpx.Response(
+            200,
+            json={
+                "choices": [{"message": {"content": None, "refusal": "I cannot do that."}, "finish_reason": "stop"}],
+                "usage": {},
+            },
+        )
+
+    cfg = ModelConfig(provider="openai", model="gpt-test", api_key="sk-test-key-123456")
+    res = asyncio.run(
+        structured.structured_call(
+            cfg, system_prompt="s", user_prompt="u", model_cls=IntentFrame, transport=httpx.MockTransport(handler)
+        )
+    )
+    assert not res.ok
+    assert res.error_code == "PROVIDER_REFUSAL"
+    assert res.repair_attempted is False
+    assert len(seen) == 1
+
+
+def test_p2_2_and_p2_3_cli_strict_mcp_config_refusal_and_truncation(monkeypatch, tmp_path):
+    import sys
+
+    arg_file = tmp_path / "argv.json"
+    fake = tmp_path / "fake_cli_check.py"
+    fake.write_text(
+        "import json, os, sys\n"
+        f"open({str(arg_file)!r}, 'w', encoding='utf-8').write(json.dumps(sys.argv[1:]))\n"
+        "mode = os.environ.get('FAKE_CLI_MODE', 'ok')\n"
+        "if mode == 'refusal':\n"
+        "    print(json.dumps({'type':'result','subtype':'success','is_error':False,'stop_reason':'refusal','modelUsage':{'claude-haiku-5-5':{}},'usage':{}}))\n"
+        "elif mode == 'truncated':\n"
+        "    print(json.dumps({'type':'result','subtype':'success','is_error':False,'stop_reason':'max_tokens','modelUsage':{'claude-haiku-5-5':{}},'usage':{}}))\n"
+        "else:\n"
+        "    print(json.dumps({'type':'result','subtype':'success','is_error':False,'stop_reason':'end_turn','modelUsage':{'claude-haiku-5-5':{}},'usage':{},'structured_output':{'intent':'view_cart','confidence':0.9}}))\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("TWIGGY_LOCAL_CLAUDE", "1")
+    monkeypatch.delenv("RENDER", raising=False)
+    monkeypatch.setenv("TWIGGY_ENV", "development")
+    monkeypatch.setenv("TWIGGY_CLAUDE_COMMAND", json.dumps([sys.executable, str(fake)]))
+    cfg = ModelConfig(provider="claude_cli", model=claude_cli.MODEL)
+
+    monkeypatch.setenv("FAKE_CLI_MODE", "ok")
+    ok_res = asyncio.run(structured.structured_call(cfg, system_prompt="s", user_prompt="u", model_cls=IntentFrame))
+    assert ok_res.ok
+    argv = json.loads(arg_file.read_text(encoding="utf-8"))
+    assert "--strict-mcp-config" in argv
+
+    monkeypatch.setenv("FAKE_CLI_MODE", "refusal")
+    ref_res = asyncio.run(structured.structured_call(cfg, system_prompt="s", user_prompt="u", model_cls=IntentFrame))
+    assert not ref_res.ok and ref_res.error_code == "PROVIDER_REFUSAL" and ref_res.repair_attempted is False
+
+    monkeypatch.setenv("FAKE_CLI_MODE", "truncated")
+    tr_res = asyncio.run(structured.structured_call(cfg, system_prompt="s", user_prompt="u", model_cls=IntentFrame))
+    assert not tr_res.ok and tr_res.error_code == "TRUNCATED_RESPONSE" and tr_res.repair_attempted is False
+
+
+def test_p2_4_provider_request_configuration_forwarded(monkeypatch):
+    seen = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen[str(request.url)] = json.loads(request.content)
+        return httpx.Response(
+            200,
+            json={
+                "choices": [{"message": {"content": '{"intent":"view_cart","confidence":0.9}'}, "finish_reason": "stop"}],
+                "usage": {},
+            },
+        )
+
+    monkeypatch.setenv("NVIDIA_MAX_TOKENS", "8192")
+    monkeypatch.setenv("LLM_TEMPERATURE", "0.2")
+    monkeypatch.setenv("LLM_EXTRA_BODY", '{"top_p": 0.9}')
+
+    nv = ModelConfig(provider="nvidia", model="m", api_key="nvapi-1234567890", effort="low", source="server")
+    res_nv = asyncio.run(
+        structured.structured_call(nv, system_prompt="s", user_prompt="u", model_cls=IntentFrame, transport=httpx.MockTransport(handler))
+    )
+    assert res_nv.ok
+    nv_body = next(v for k, v in seen.items() if "nvidia" in k)
+    assert nv_body["max_tokens"] == 8192
+    assert nv_body["reasoning_effort"] == "low"
+    assert nv_body["temperature"] == 0.2
+    assert nv_body["top_p"] == 0.9
+
+    # User-source openai call must NOT force temperature=0 or leak server LLM_EXTRA_BODY
+    oa = ModelConfig(provider="openai", model="m", api_key="sk-1234567890", source="user")
+    res_oa = asyncio.run(
+        structured.structured_call(oa, system_prompt="s", user_prompt="u", model_cls=IntentFrame, transport=httpx.MockTransport(handler))
+    )
+    assert res_oa.ok
+    oa_body = next(v for k, v in seen.items() if "openai" in k)
+    assert "temperature" not in oa_body
+    assert "top_p" not in oa_body

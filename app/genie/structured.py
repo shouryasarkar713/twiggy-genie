@@ -19,7 +19,9 @@ from typing import Generic, TypeVar
 import httpx
 from pydantic import BaseModel, ValidationError
 
+from ..config import settings
 from . import claude_cli, llm
+from .intent_frame import IntentFrame, IntentFrameWire
 from .model_config import ModelConfig
 from .providers import StructuredOutputMode, capability_for
 
@@ -159,16 +161,17 @@ def _is_retryable_validation_error(code: str) -> bool:
     return code in ("INVALID_JSON", "VALIDATION_ERROR")
 
 
-def _cli_args(system_file: str, model: str, schema: dict) -> list[str]:
+def _cli_args(system_file: str, model: str, schema: dict, *, effort: str = "low") -> list[str]:
     return [
         "-p",
         "--model", model,
-        "--effort", "low",
+        "--effort", effort,
         "--output-format", "stream-json",
         "--verbose",
         "--json-schema", json.dumps(schema),
         "--system-prompt-file", system_file,
         "--tools", "",
+        "--strict-mcp-config",
         "--setting-sources", "",
         "--disable-slash-commands",
         "--no-session-persistence",
@@ -207,8 +210,13 @@ async def _call_anthropic(
         "system": system_prompt,
         "messages": [{"role": "user", "content": user_prompt}],
     }
+    output_config: dict = {}
     if mode == "json_schema_strict":
-        body_req["output_config"] = {"format": {"type": "json_schema", "schema": schema}}
+        output_config["format"] = {"type": "json_schema", "schema": schema}
+    if config.effort:
+        output_config["effort"] = config.effort
+    if output_config:
+        body_req["output_config"] = output_config
     response = await client.post(
         f"{llm.base_url(config)}/v1/messages",
         headers={"x-api-key": config.api_key, "anthropic-version": "2023-06-01"},
@@ -248,13 +256,18 @@ async def _call_openai_compat(
 ) -> tuple[str | None, str | None, str | None, int, int, str | None]:
     payload: dict = {
         "model": config.model,
-        "max_tokens": max_tokens,
-        "temperature": 0,
+        "max_tokens": settings.nvidia_max_tokens if config.provider == "nvidia" and max_tokens == DEFAULT_MAX_TOKENS else max_tokens,
         "messages": [
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_prompt},
         ],
     }
+    if config.source == "server" and settings.llm_temperature:
+        payload["temperature"] = float(settings.llm_temperature)
+    if config.effort:
+        payload["reasoning_effort"] = config.effort
+    if config.source == "server" and settings.llm_extra_body:
+        payload.update(settings.llm_extra_body)
     if mode == "json_schema_strict":
         payload["response_format"] = {
             "type": "json_schema",
@@ -291,6 +304,10 @@ async def _call_openai_compat(
     message = choice.get("message")
     if message is not None and not isinstance(message, dict):
         return None, model_actual, "INVALID_PROVIDER_RESPONSE", in_tok, out_tok, "provider message was not an object"
+    if isinstance(message, dict):
+        refusal = message.get("refusal")
+        if isinstance(refusal, str) and refusal.strip():
+            return None, model_actual, "PROVIDER_REFUSAL", in_tok, out_tok, "provider refused request"
     text = str((message or {}).get("content") or "")
     return text, model_actual, None, in_tok, out_tok, None
 
@@ -312,7 +329,7 @@ async def _call_cli(
         async with claude_cli._slot():
             process = await asyncio.create_subprocess_exec(
                 *claude_cli.command(),
-                *_cli_args(str(system_path), config.model, schema),
+                *_cli_args(str(system_path), config.model, schema, effort=config.effort or "low"),
                 cwd=work.name,
                 env=claude_cli.clean_env(),
                 stdin=asyncio.subprocess.PIPE,
@@ -350,6 +367,20 @@ async def _call_cli(
     envelope = next((e for e in reversed(events) if e.get("type") in (None, "result")), None)
     if envelope is None or envelope.get("is_error") or envelope.get("subtype") != "success":
         return None, None, "CLI_ERROR", 0, 0, "CLI reported an error result"
+    # P2-2: Detect refusal and truncation stop reasons before accepting CLI output.
+    stop_reason = envelope.get("stop_reason")
+    if stop_reason is None:
+        for ev in reversed(events):
+            part = ev.get("event") if isinstance(ev.get("event"), dict) else {}
+            if part.get("type") == "message_delta":
+                sr = (part.get("delta") or {}).get("stop_reason")
+                if sr is not None:
+                    stop_reason = sr
+                    break
+    if stop_reason == "refusal":
+        return None, None, "PROVIDER_REFUSAL", 0, 0, "CLI model refused request"
+    if stop_reason not in (None, "end_turn", "stop_sequence", "tool_use"):
+        return None, None, "TRUNCATED_RESPONSE", 0, 0, f"CLI stopped early ({stop_reason})"
     models_used = sorted(envelope.get("modelUsage") or {})
     if any(not m.startswith(config.model) for m in models_used):
         return None, None, "MODEL_MISMATCH", 0, 0, "CLI responded with an unexpected model"
@@ -402,7 +433,12 @@ async def structured_call(
         )
 
     mode: StructuredOutputMode = mode_override or capability.structured_mode
-    schema = prepare_wire_schema(model_cls.model_json_schema(), transport=capability.transport, mode=mode)
+    use_wire_model: type[BaseModel] = (
+        IntentFrameWire
+        if (model_cls is IntentFrame and capability.transport in ("anthropic", "claude_cli"))
+        else model_cls
+    )
+    schema = prepare_wire_schema(use_wire_model.model_json_schema(), transport=capability.transport, mode=mode)
     effective_system = system_prompt
     if mode in ("json_object", "prompt_json"):
         effective_system = (
@@ -463,10 +499,15 @@ async def structured_call(
             last_code, last_msg = "INVALID_JSON", redact_secrets(parse_err, config)
         else:
             try:
-                validated = model_cls.model_validate(parsed)
+                raw_validated = use_wire_model.model_validate(parsed)
+                validated = (
+                    raw_validated.to_intent_frame()
+                    if isinstance(raw_validated, IntentFrameWire) and model_cls is IntentFrame
+                    else raw_validated
+                )
                 return StructuredResult(
                     ok=True,
-                    value=validated,
+                    value=validated,  # type: ignore[arg-type]
                     provider=config.provider,
                     model_requested=config.model,
                     model_actual=model_actual,
