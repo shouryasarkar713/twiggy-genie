@@ -9,6 +9,8 @@ from test_llm_nvidia import delta, model, tool_pieces, usage  # noqa: F401
 from app import rules
 from app.genie.grounding import Guard
 
+pytestmark = pytest.mark.usefixtures("server")  # the parser reads the menu, so each test starts the database itself
+
 
 def guard(events=(), live=False, amounts=(), totals=(), message="hello"):
     return Guard(message=message, restrictions=rules.Restrictions("nonveg"), grounded=[], amounts=set(amounts), events=list(events),

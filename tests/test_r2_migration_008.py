@@ -23,6 +23,7 @@ ALL_MIGRATIONS = [
     "007_fsm_effects.sql",
     "008_conversation_version_repair.py",
     "009_idempotency.sql",
+    "010_fsm_effect_claims.sql",
 ]
 LATER = ALL_MIGRATIONS[8:]  # added since 008; they follow it in every upgrade
 OLD_3401E55_005_SQL = (

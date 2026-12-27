@@ -23,6 +23,8 @@ from helpers import DISHES, RESTAURANTS
 from test_conversations import does, says
 from test_llm_nvidia import model  # noqa: F401
 
+pytestmark = pytest.mark.usefixtures("server")  # the parser reads the menu, so each test starts the database itself
+
 BILLS = json.loads((Path(__file__).parent / "data" / "bill_requests.json").read_text(encoding="utf-8"))
 PENDING = {"items": [["Masala Dosa", 1]], "total": 200, "confirmation_id": "cnf_x"}
 

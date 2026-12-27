@@ -171,6 +171,7 @@ class Tools:
         self._base_held: set[str] = set()
         self._tool_schemas: dict[str, set[str]] = {}
         self.user_id: str | None = None
+        self.next_key: str | None = None  # set by the orchestrator: its effect's own key, for the next write only
         self.conversation_id: str | None = None
 
     def _record_tool_schemas(self, listed_tools) -> None:
@@ -247,7 +248,10 @@ class Tools:
         and if that fails too the ledger settles whether it happened."""
         if not self.user_id or not writes(name, args):
             return await self._request(name, args)
-        if name == "place_order":  # one confirmation is one order, however often the yes is delivered
+        key, self.next_key = self.next_key, None
+        if key:
+            pass
+        elif name == "place_order":  # one confirmation is one order, however often the yes is delivered
             key = "place:" + ":".join(args[k] for k in ("confirmation_id", "reconfirmation_id") if args.get(k))
         else:
             key = f"genie:{uuid.uuid4().hex}"

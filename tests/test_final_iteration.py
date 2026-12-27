@@ -15,6 +15,8 @@ from app.genie import cart_commands, nlu
 from app.genie.cart_commands import Command
 from app.genie.grounding import Guard
 
+pytestmark = pytest.mark.usefixtures("server")  # the parser reads the menu, so each test starts the database itself
+
 
 def does(name, args):
     return tool_pieces(name, args) + [usage(1, 1, "tool_calls")]

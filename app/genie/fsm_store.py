@@ -11,6 +11,7 @@ Design rules:
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import sqlite3
 import time
@@ -70,6 +71,13 @@ class DuplicateEffectEventError(TwiggyError):
             conversation_id=conversation_id,
             event_id=event_id,
         )
+
+
+class EffectClaimedError(TwiggyError):
+    """Another worker holds this effect's lease."""
+
+    def __init__(self, conversation_id: str, event_id: str):
+        super().__init__("EFFECT_CLAIMED", "Another worker is carrying out this change.", 409, conversation_id=conversation_id, event_id=event_id)
 
 
 def _serialize_pending_effect(effect: PendingEffect | None) -> dict | None:
@@ -214,40 +222,55 @@ def load_fsm_state(user_id: str, conversation_id: str, *, auto_recover: bool = T
     return fsm_state, int(row["version"])
 
 
-def _upsert_effect_in_tx(conn, user_id: str, conversation_id: str, effect: PendingEffect, now: float) -> None:
-    conflict = conn.execute(
-        "SELECT effect_id FROM fsm_effects WHERE conversation_id = ? AND event_id = ?",
-        (conversation_id, effect.event_id),
-    ).fetchone()
-    if conflict is not None and conflict["effect_id"] != effect.effect_id:
+LEASE_SECONDS = 90.0  # longer than one MCP call and its retry may take
+_SETTLED = ("completed", "continuation", "failed")
+
+
+def effect_key(user_id: str, conversation_id: str, effect_id: str) -> str:
+    """The idempotency key of an effect's write: always the same one for the same effect."""
+    return "fsm:" + hashlib.sha256(json.dumps([user_id, conversation_id, effect_id]).encode()).hexdigest()[:48]
+
+
+def _upsert_effect_in_tx(conn, user_id: str, conversation_id: str, effect: PendingEffect, now: float, owner: str | None = None) -> None:
+    """Record an effect, or settle it. An event has one effect for ever; a settled one is never opened again, however
+    long ago its event left the state's own list; and only its claimant may settle a claim that is still running."""
+    row = conn.execute("SELECT * FROM fsm_effects WHERE conversation_id = ? AND event_id = ?", (conversation_id, effect.event_id)).fetchone()
+    if row is None:
+        conn.execute(
+            """INSERT INTO fsm_effects (
+                effect_id, event_id, conversation_id, user_id, effect_type, arguments, confirmation_id, expected_cart_version,
+                status, result_summary, reconciliation_note, owner, lease_expires_at, idempotency_key, created_at, updated_at
+            ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (effect.effect_id, effect.event_id, conversation_id, user_id, effect.effect_type,
+             json.dumps(effect.args_dict(), ensure_ascii=False), effect.confirmation_id, effect.expected_cart_version, effect.status,
+             effect.result_summary, effect.reconciliation_note, owner, now + LEASE_SECONDS if owner else None,
+             effect_key(user_id, conversation_id, effect.effect_id), now, now))
+        return
+    if row["effect_id"] != effect.effect_id or row["user_id"] != user_id or row["effect_type"] != effect.effect_type:
         raise DuplicateEffectEventError(conversation_id, effect.event_id)
-    conn.execute(
-        """INSERT INTO fsm_effects (
-            effect_id, event_id, conversation_id, user_id, effect_type, arguments,
-            confirmation_id, expected_cart_version, status, result_summary,
-            reconciliation_note, created_at, updated_at
-        ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
-        ON CONFLICT (effect_id) DO UPDATE SET
-            status = excluded.status,
-            result_summary = excluded.result_summary,
-            reconciliation_note = excluded.reconciliation_note,
-            updated_at = excluded.updated_at""",
-        (
-            effect.effect_id,
-            effect.event_id,
-            conversation_id,
-            user_id,
-            effect.effect_type,
-            json.dumps(effect.args_dict(), ensure_ascii=False),
-            effect.confirmation_id,
-            effect.expected_cart_version,
-            effect.status,
-            effect.result_summary,
-            effect.reconciliation_note,
-            now,
-            now,
-        ),
-    )
+    if row["status"] in _SETTLED:
+        if effect.status != row["status"]:
+            raise DuplicateEffectEventError(conversation_id, effect.event_id)
+        return
+    if owner is None and row["owner"] and effect.status == "pending" and row["status"] == "pending":
+        return  # an unrelated save of the same state
+    if row["owner"] and row["owner"] != owner and row["lease_expires_at"] and row["lease_expires_at"] > now:
+        raise EffectClaimedError(conversation_id, effect.event_id)
+    conn.execute("UPDATE fsm_effects SET status = ?, result_summary = ?, reconciliation_note = ?, updated_at = ?, "
+                 "owner = CASE WHEN ? THEN NULL ELSE owner END WHERE conversation_id = ? AND event_id = ?",
+                 (effect.status, effect.result_summary, effect.reconciliation_note, now, effect.status in _SETTLED,
+                  conversation_id, effect.event_id))
+
+
+def take_over(user_id: str, conversation_id: str, event_id: str, owner: str) -> bool:
+    """Claim an unfinished effect whose worker is gone. False while its lease still runs. The claim allows finding out
+    what became of it, not carrying it out again."""
+    now = time.time()
+    with db.write() as conn:
+        return conn.execute(
+            "UPDATE fsm_effects SET owner = ?, lease_expires_at = ?, updated_at = ? WHERE user_id = ? AND conversation_id = ? "
+            "AND event_id = ? AND status IN ('pending', 'unknown') AND (owner IS NULL OR owner = ? OR lease_expires_at <= ?)",
+            (owner, now + LEASE_SECONDS, now, user_id, conversation_id, event_id, owner, now)).rowcount == 1
 
 
 def save_fsm_state(
@@ -256,6 +279,8 @@ def save_fsm_state(
     state: ConversationState,
     *,
     expected_version: int,
+    owner: str | None = None,
+    keep: dict | None = None,
 ) -> int:
     """Persist FSM state and any `pending_effect` atomically using optimistic concurrency.
 
@@ -276,7 +301,7 @@ def save_fsm_state(
         if existing is None:
             if expected_version != 0:
                 raise OptimisticConcurrencyError(conversation_id, expected_version)
-            blob = {"fsm": serialized}
+            blob = {**(keep or {}), "fsm": serialized}
             try:
                 conn.execute(
                     "INSERT INTO conversations (id, user_id, state, updated_at) VALUES (?,?,?,?)",
@@ -285,7 +310,7 @@ def save_fsm_state(
             except sqlite3.IntegrityError:
                 raise OptimisticConcurrencyError(conversation_id, expected_version) from None
             if state.pending_effect is not None:
-                _upsert_effect_in_tx(conn, user_id, conversation_id, state.pending_effect, now)
+                _upsert_effect_in_tx(conn, user_id, conversation_id, state.pending_effect, now, owner)
             row = conn.execute(
                 "SELECT version FROM conversation_versions WHERE conversation_id = ?",
                 (conversation_id,),
@@ -299,7 +324,7 @@ def save_fsm_state(
         blob = json.loads(existing["state"])
         if not isinstance(blob, dict):
             blob = {}
-        blob["fsm"] = serialized
+        blob |= {**(keep or {}), "fsm": serialized}  # `keep`: the chat's other facts, such as its restrictions
         cur = conn.execute(
             "UPDATE conversations SET state = ?, updated_at = ? WHERE id = ? AND user_id = ?",
             (json.dumps(blob), now, conversation_id, user_id),
@@ -307,7 +332,7 @@ def save_fsm_state(
         if cur.rowcount != 1:
             raise OptimisticConcurrencyError(conversation_id, expected_version)
         if state.pending_effect is not None:
-            _upsert_effect_in_tx(conn, user_id, conversation_id, state.pending_effect, now)
+            _upsert_effect_in_tx(conn, user_id, conversation_id, state.pending_effect, now, owner)
         row = conn.execute(
             "SELECT version FROM conversation_versions WHERE conversation_id = ?",
             (conversation_id,),

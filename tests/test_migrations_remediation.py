@@ -21,6 +21,7 @@ ALL_MIGRATIONS = [
     "007_fsm_effects.sql",
     "008_conversation_version_repair.py",
     "009_idempotency.sql",
+    "010_fsm_effect_claims.sql",
 ]
 
 

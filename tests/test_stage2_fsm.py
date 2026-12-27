@@ -221,11 +221,16 @@ def test_adapter_quoted_confirmation_never_verifies():
     assert not res.accepted and res.rejection_code == "QUOTED_CONFIRMATION"
 
 
-def test_adapter_explicit_confirm_verified_only_when_nlu_agrees():
+def test_adapter_explicit_confirm_verified_only_when_nlu_agrees(server):
     frame = IntentFrame(intent="confirm_order", confidence=0.98)
     ev, flags = fsm.event_from_intent_frame(
         frame, event_id="a3", raw_message="yes, place it", current_phase="PREVIEW_PENDING",
         pending_confirmation_id="cnf_test123",
+    )
+    assert flags["explicit_confirmation_verified"] is False  # nothing says which preview was on the screen
+    ev, flags = fsm.event_from_intent_frame(
+        frame, event_id="a3", raw_message="yes, place it", current_phase="PREVIEW_PENDING",
+        pending_confirmation_id="cnf_test123", shown_confirmation_id="cnf_test123",
     )
     assert flags["explicit_confirmation_verified"] is True
     res = transition(_preview_state(), ev, _ctx(has_cart_items=True, cart_version=4, **flags))
@@ -389,9 +394,13 @@ def test_adapter_empty_cart_edit_requests_clarification():
     ev, _ = fsm.event_from_intent_frame(
         frame, event_id="ec1", raw_message="change something", current_phase="PREVIEW_PENDING"
     )
-    assert ev.kind == "CLARIFICATION_NEEDED"
+    # "change something" is an edit that is not understood: the old preview no longer answers it, so a yes may not place it
+    assert ev.kind == "CONFIRMATION_INVALIDATED"
     res = transition(_preview_state(), ev, _ctx(has_cart_items=True))
-    assert res.accepted and res.state.pending_confirmation_id == "cnf_test123"
+    assert res.accepted and res.state.pending_confirmation_id is None and not any(e.tool_name for e in res.effects)
+    ev, _ = fsm.event_from_intent_frame(frame, event_id="ec2", raw_message="hmm, I wonder", current_phase="PREVIEW_PENDING")
+    res = transition(_preview_state(), ev, _ctx(has_cart_items=True))
+    assert ev.kind == "CLARIFICATION_NEEDED" and res.state.pending_confirmation_id == "cnf_test123"
 
 
 def test_show_preview_invalidates_stale_or_expired_or_empty_preview():
