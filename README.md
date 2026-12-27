@@ -253,7 +253,7 @@ Results. Every run starts its own server and judges carts and orders in the data
 | **193 conversations (those 40 and 153 multi-turn), Claude Haiku 5.5, this code** | **190/193** | 0; 88 orders, none wrong | not averaged | 22 / 59 s | own subscription |
 | The 32 hardest of these, three more times, Claude Haiku 5.5, this code | 31, 30, 28 of 32 | 0; 45 orders, **1 wrong** (the preview showed it, with a warning) | not averaged | not averaged | own subscription |
 
-The conversations were seen during development, so they say little about new wording: on 22 fresh ones the NVIDIA model passed 10. The latest failures: [final report](FINAL_RELEASE_REPORT.md). Earlier ones and what was changed for them: [docs/EVALUATION.md](docs/EVALUATION.md). Offline rule planner (not AI): intents 40/40, scenarios 13/14.
+The conversations were seen during development, so they say little about new wording: on 22 fresh ones the NVIDIA model passed 10. The latest failures: [final report](FINAL_RELEASE_REPORT.md). Earlier ones and what was changed for them: [docs/EVALUATION.md](docs/EVALUATION.md). Offline rule planner (not AI): intents 40/40, scenarios 14/14.
 
 ### Browser tests
 
