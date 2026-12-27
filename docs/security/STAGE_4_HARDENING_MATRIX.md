@@ -42,7 +42,7 @@ No provider fallback is ever performed silently.
 | Prompt injection excluded from MCP outputs | Verified | `tests/test_stage4_security.py` | None |
 | Prompt injection in chat cannot bypass confirm/FSM | Verified | `tests/test_stage4_security.py`, `tests/test_stage2_fsm.py` | Live adversarial red-team / H19 |
 | Allergy, Jain/diet, and budget enforcement | Verified | `tests/test_stage4_security.py`, `tests/test_restrictions.py` | None |
-| Unexpected extra args rejected (`extra="forbid"`) | Verified (REST & IntentFrame) | `tests/test_stage4_security.py`, `tests/test_stage1_intent_shadow.py` | None |
-| Secret & PII redaction in errors/logs/telemetry | Verified | `tests/test_stage1_intent_shadow.py`, `tests/test_stage3_replies_telemetry.py`, `tests/test_stage4_providers.py`, `tests/test_stage4_security.py` | Full log sink audit in production |
+| Unexpected extra args rejected (`extra="forbid"`) | Verified (REST, IntentFrame, and MCP `additionalProperties: false`) | `tests/test_stage4_security.py`, `tests/test_stage1_intent_shadow.py` | Re-verify after Stage 0 merge |
+| Secret & PII redaction in errors/logs/telemetry | Hardened (allow-listed IDs + recursive redaction + keyed HMAC `user_ref`) | `tests/test_stage1_intent_shadow.py`, `tests/test_stage3_replies_telemetry.py`, `tests/test_stage4_providers.py`, `tests/test_stage4_security.py` | Regex/key redaction cannot guarantee removal of all free-text PII |
 | OAuth 2.1 for remote MCP clients | **Design only** (`docs/security/OAUTH_2_1_DESIGN.md`) | Not implemented | Separate workstream after AS selection |
 | Dependency / CVE audit (`pip-audit` / `bandit`) | Check availability during run | Recorded in `STAGES_1_4_IMPLEMENTATION_REPORT.md` | CI/human security review |

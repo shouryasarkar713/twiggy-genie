@@ -64,11 +64,16 @@ Frozen schema version: `1.0.0` (`INTENT_FRAME_SCHEMA_VERSION = "1.0.0"`), all mo
 
 ### Shadow Mode (`app/genie/shadow.py`)
 
-- Feature flag: `GENIE_INTENT_SHADOW=0` (disabled by default).
-- Bounded timeout: `GENIE_INTENT_SHADOW_TIMEOUT=15` seconds.
-- Runs after `save_state(...)` in `app/genie/agent.py` on read-only snapshots.
-- Persists compact parity metrics in `intent_shadow_logs` (`app/migrations/004_intent_shadow.sql`).
-- Failures never affect the user's turn.
+- Feature flag: `GENIE_INTENT_SHADOW=0` (disabled by default; timeout validated positive & finite).
+- **Live hook REMOVED** from `app/genie/agent.py::run_turn()` in remediation commit `b988939` due to P1-1..P1-5.
+  No shadow or structured extraction call can execute during a live chat turn.
+- **Reintroduction requirements:** before re-adding a shadow call site, it must:
+  1. Skip whenever `refusal` is set or the turn's model path was denied (e.g., non-local `claude_cli`).
+  2. Run only after `done` is emitted, outside the per-conversation lock, with its own bounded concurrency slot (never sharing `claude_cli._slot()`).
+  3. Snapshot history and pending preview *before* the legacy turn executes.
+  4. Gate on its own opt-in budget and never fire on `rules`-only or exhausted-budget turns.
+  5. Be cancellation-safe and incapable of blocking preview withdrawal on disconnect.
+- Persists compact parity metrics in `intent_shadow_logs` (`app/migrations/004_intent_shadow.sql`) using keyed HMAC `user_ref`.
 
 ## 3. Stage 2 — Pure Deterministic FSM (`app/genie/fsm.py`, `app/genie/fsm_store.py`)
 
@@ -96,13 +101,15 @@ Frozen schema version: `1.0.0` (`INTENT_FRAME_SCHEMA_VERSION = "1.0.0"`), all mo
 - **IntentFrame adapter**: `event_from_intent_frame(...)` delegates confirmation verification to `app.genie.nlu` (`is_acknowledgement`, `never_confirms`, `confirms_order`) and prioritizes tighter dietary/budget statements over confirmation.
 - **Recovery**: `SIDE_EFFECT_FAILED` clears unverified pending previews and transitions to `ERROR_RECOVERY`; `RECOVER` returns cleanly to `IDLE` or `BROWSING`. `recover_interrupted()` fails closed if `in_flight_event_id` is present after restart.
 
-### Persistence & Optimistic Concurrency
+### Persistence, Optimistic Concurrency & Durable Effect Ledger
 
-- Migration `app/migrations/005_conversation_version.sql` adds `conversations.version INTEGER NOT NULL DEFAULT 0`.
-- `app/genie/agent.py::save_state` updated to use explicit column names `(id, user_id, state, updated_at)` and increment `version = conversations.version + 1` on `ON CONFLICT (id) DO UPDATE` (scoped by `WHERE conversations.user_id = excluded.user_id`) so legacy writes remain compatible and invalidate stale CAS writers.
-- `fsm_store.save_fsm_state()` uses atomic CAS (`WHERE id = ? AND user_id = ? AND version = ?`) and raises `OptimisticConcurrencyError` (HTTP 409) on conflict.
-- No DB transaction is held open across LLM or network calls.
-- `fsm_store.execute_effects()` runs effects sequentially through an injected handler and halts immediately on the first failure without splitting multi-op cart writes.
+- Migration `app/migrations/005_conversation_version.sql` creates an additive `conversation_versions` table with `AFTER INSERT` / `AFTER UPDATE` triggers on `conversations`, **preserving the exact 4-column positional shape** `(id, user_id, state, updated_at)` of `conversations` so unmodified `677611d` / `a1d62a3` rollback writers continue to work cleanly.
+- Migration `app/migrations/007_fsm_effects.sql` adds `fsm_effects` for durable pending effects and unbounded `(conversation_id, event_id)` deduplication.
+- `app/genie/agent.py::save_state()` enforces ownership (raises `OptimisticConcurrencyError` on mismatch), supports `expected_version` CAS (used by `run_turn()`), and preserves any existing `fsm` key when a 3-arg legacy caller omits it.
+- `fsm_store.save_fsm_state()` writes both FSM state and `pending_effect` inside one `BEGIN IMMEDIATE` CAS transaction.
+- `fsm_store.load_fsm_state()` auto-recovers interrupted `pending` effects to `ERROR_RECOVERY` with `status="unknown"` while preserving `confirmation_id` and `expected_cart_version` for reconciliation (`reconcile_place_order`, `reconcile_cart_effect`).
+- `fsm_store.execute_effects()` refuses >1 mutating `CALL_TOOL` effect, requires explicit `result.get("ok") is True`, and classifies outcomes as `succeeded`, `continuation` (`RECONFIRMATION_REQUIRED`), `failed`, or `unknown` (timeouts/exceptions/missing `ok`).
+- `app/genie/cart_adapter.py` translates FSM/IntentFrame cart operations to the canonical Stage 0 `a1d62a3` `apply_cart_changes` contract (pending revalidation once Stage 0 completes).
 
 ## 4. Stage 3 — Replies & SQLite Telemetry
 
@@ -117,7 +124,9 @@ Every figure, ID, quantity, ETA, and status originates strictly from authoritati
 
 - Migration `app/migrations/006_turn_traces.sql` adds `turn_traces` with indexes on `conversation_id`, `user_ref`, `created_at`, and `eval_case_id`.
 - Stores `trace_id`, `turn_id`, `conversation_id`, `user_ref` (SHA-256 hash prefix `uh_...`), timestamps, schema version, intent category, FSM phases before/after, event kind, redacted `tools_invoked` (`{name, ok, code}` only), `tool_status`, `provider`, `model`, `planner`, `latency_ms`, `error_category`, `eval_case_id`, `awaiting_confirmation`.
-- **Retention & Cleanup**: Call `telemetry.prune_traces(retention_days=...)` (default `GENIE_TELEMETRY_RETENTION_DAYS=30`) on a periodic maintenance task or operator script once enabled.
+- **Pseudonymization (NOT anonymization):** `user_ref` uses keyed HMAC-SHA256 (`TELEMETRY_HMAC_SECRET` or `.telemetry_secret` outside the SQLite DB). Rotating the secret intentionally breaks historical `user_ref` correlation.
+- **Redaction limitations:** Uses allow-listed fields/IDs and recursive redaction (tuples, lists, dicts, exceptions, URLs, headers, tokens, emails), which reduces leakage risk but does NOT guarantee removal of all free-text PII.
+- **Retention & Cleanup:** `telemetry.prune_all()` deletes expired rows from both `turn_traces` and `intent_shadow_logs` (default `GENIE_TELEMETRY_RETENTION_DAYS=30`) and runs on an hourly bounded cadence inside `app/main.py::_simulate()`.
 - Telemetry errors are caught and logged (exception class only); they never change a cart or order result.
 
 ## 5. Stage 4 — Provider Capability Model (`app/genie/providers.py`)
@@ -134,14 +143,15 @@ No tool accepts `user_id`. Identity comes solely from the verified bearer token.
 
 ## 7. Feature Flags (All Disabled by Default)
 
-| Environment Variable | Default | Purpose |
+| Environment Variable | Default | Current Status |
 |---|---|---|
-| `GENIE_INTENT_SHADOW` | `0` | Enable Stage 1 shadow `IntentFrame` extraction |
-| `GENIE_INTENT_SHADOW_TIMEOUT` | `15` | Bounded timeout (seconds) for shadow extraction |
-| `GENIE_FSM_ENABLED` | `0` | Enable Stage 2 deterministic FSM runtime path |
-| `GENIE_REPLIES_ENABLED` | `0` | Enable Stage 3 deterministic reply helpers |
-| `GENIE_TELEMETRY_ENABLED` | `0` | Enable Stage 3 SQLite turn trace recording |
-| `GENIE_TELEMETRY_RETENTION_DAYS` | `30` | Retention window for `telemetry.prune_traces()` |
+| `GENIE_INTENT_SHADOW` | `0` | Reserved; **live call site removed** from `agent.py` (no runtime effect) |
+| `GENIE_INTENT_SHADOW_TIMEOUT` | `15` | Timeout for standalone `shadow.extract_intent()`; rejects non-positive/non-finite values |
+| `GENIE_FSM_ENABLED` | `0` | **Reserved / unwired** — not read by `agent.py` yet |
+| `GENIE_REPLIES_ENABLED` | `0` | **Reserved / unwired** — not read by `agent.py` yet |
+| `GENIE_TELEMETRY_ENABLED` | `0` | Controls standalone `telemetry.record_trace()`; not wired into live `agent.py` yet |
+| `GENIE_TELEMETRY_RETENTION_DAYS` | `30` | Retention window enforced by hourly `telemetry.prune_all()` in `app/main.py` |
+| `TELEMETRY_HMAC_SECRET` | auto-generated file | Server-held HMAC key for `user_ref` pseudonymization (stored outside DB when unset) |
 
 ## 8. Integration Sequence
 
