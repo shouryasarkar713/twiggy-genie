@@ -34,6 +34,12 @@ One process, one container. REST and MCP are thin adapters over the same service
 | `services/group_orders.py`, `group_api.py` | shared-link groups ([docs](docs/GROUP_ORDERS.md)) |
 | `services/suggestions.py`, `weather.py` | time and weather suggestions ([docs](docs/RECOMMENDATIONS.md)) |
 | `services/speech.py`, `voice_api.py`, `web/voice.js` | voice ([docs](docs/VOICE.md)) |
+| `services/idempotency.py` | one result per write key |
+| `genie/outcomes.py` | what a turn did, from the record |
+| `genie/fsm.py`, `fsm_store.py`, `orchestrator.py`, `cart_adapter.py`, `replies.py` | the state machine path (off by default) |
+| `genie/providers.py`, `structured.py`, `shadow.py` | one structured answer from any provider; reading a message into an `IntentFrame` |
+| `genie/telemetry.py` | one row of categories per turn (off by default) |
+| `preflight.py`, `logs.py`, `backup.py` | running it for real |
 | `genie/nlu.py` | yes/no, cancel intent, stated restrictions; also the offline planner's parser |
 
 ## Data
@@ -47,13 +53,15 @@ One process, one container. REST and MCP are thin adapters over the same service
 | `confirmations` | user, cart version, snapshot hash, limits, expiry, `used_at`; reconfirm rows point to their preview |
 | `orders` ← `order_events` | item and price snapshot; `confirmation_id` UNIQUE |
 | `conversations` | agent state per user and conversation |
-| `group_orders` ← `group_items` | shared-code group carts |
+| `idempotency_records` | user, operation, key, hash of the arguments, first answer |
+| `fsm_effects`, `turn_traces`, `intent_shadow_logs` | state machine claims, telemetry, reading comparisons; unused by default |
+| `group_orders` ← `group_items` | shared-code group carts, retired |
 
-Migrations are SQL files applied in order (`db.py`). Writes use `BEGIN IMMEDIATE`.
+Migrations are applied in order at startup ([docs/MIGRATIONS.md](docs/MIGRATIONS.md)). Writes use `BEGIN IMMEDIATE`.
 
 ## Authentication
 
-Login, sign-up or `/api/eval/token` issues an HS256 JWT (user id, audience, expiry). The secret is `JWT_SECRET` or generated once; there is no default. REST and `/mcp` verify it on every request. No tool or endpoint takes a user id. Another user's order looks exactly like a missing one.
+Login, sign-up or `/api/eval/token` issues an HS256 JWT (user id, issuer, audience, time of issue, expiry). The secret is `JWT_SECRET` or generated once; there is no default. REST and `/mcp` verify it on every request. No tool or endpoint takes a user id. Another user's order looks exactly like a missing one.
 
 ## Ordering and confirmation
 
@@ -134,8 +142,21 @@ Every compound change goes through the registered MCP tool `apply_cart_changes`,
 
 - **External MCP clients** call it over `/mcp` with their bearer token.
 - **Genie** calls the same tool over its own MCP session to `/mcp` (loopback), with a token for the signed-in user: dry runs while the model is still working, then one commit. Code's own multi-line edits, swaps and "my usual" use it too. No module in `app/genie/` writes the cart directly.
-- `expected_version` is required, so a batch resent after a lost reply answers `CART_CHANGED` and is not applied twice. It does not replay the original success; the caller reads the cart.
+- `expected_version` is required, so a batch resent without a key answers `CART_CHANGED` and is not applied twice. With an `idempotency_key` the resent call returns the original result (below).
 - A single `add_to_cart`, `update_cart_item` or `replace_cart_item` is atomic by itself. Separate calls from an external client are separate transactions: the server cannot know they belong to one request.
+
+### Retrying a write
+
+Each write tool, and each REST write through the `Idempotency-Key` header, takes a key chosen by the client. `services/idempotency.py` stores the first answer in the **same transaction** as the change, per user and operation:
+
+| Then | Answer |
+|---|---|
+| same key, same arguments | the first answer again, `replayed: true`; nothing is done |
+| same key, other arguments | `IDEMPOTENCY_KEY_REUSED` |
+| the first call failed inside the server | nothing was kept, so the key can be used again |
+| no key | refused in production; accepted elsewhere (`REQUIRE_IDEMPOTENCY_KEY`) |
+
+Genie keys its own calls. If a reply is lost it asks what became of the key: the original result, or a mark that makes a late copy fail. If even that cannot be asked, the outcome is *unknown* and the user is told to check before trying again. Keys are kept 48 hours. This prevents a repeat of the same request; it cannot know that a new key means the same wish. Starting and joining a group order take no key: a repeat makes a second group or guest, never an order.
 
 No database transaction is open while a model is being waited for. See [ADR-001](docs/architecture/ADR-001-twiggy-agent-architecture.md).
 
@@ -157,9 +178,31 @@ A spending ceiling is read by code and applied to the all-inclusive total at pre
 every order outlives the order. Lowering it is easy; raising or lifting it needs a plain statement. Casual quantity
 corrections are carried out by code (`genie/cart_commands.py`) without the model.
 
+### The state machine (off by default)
+
+`GENIE_FSM_ENABLED=1` sends chat turns through `genie/orchestrator.py` instead of `genie/agent.py`. The model (or code, for plain words) only fills in an `IntentFrame`; `genie/fsm.py` decides, and drops whatever the user's own words do not bear out.
+
+```mermaid
+sequenceDiagram
+  participant O as Orchestrator
+  participant D as SQLite
+  participant M as /mcp
+  O->>O: frame + own words → event → transition
+  O->>D: save new state and claim the effect (version check)
+  Note over O,D: the loser of the version check does nothing
+  O->>M: the registered tool, key derived from the claim
+  M-->>O: result
+  O->>D: settle the effect
+  Note over O,D: worker died: after the 90 s lease the next one<br/>asks what became of the key, and never runs it blindly
+```
+
+A preview can be confirmed only by the id that was on the user's screen; an edit in the same message withdraws it. Off, because it has far less live evidence than the default path.
+
 ## What the model says
 
-Model text is released one sentence at a time, so it still streams. `genie/grounding.py` replaces a sentence that claims an order was placed or cancelled without that transaction event this turn (`genie/tools.py` records events only for successful `place_order` and `cancel_order`; tracking and history never count), or that everything is closed when it is not; and drops one naming a dish, restaurant or price no tool result supports, describing ingredients, or promising safety. Removed sentences are listed in the turn's `filtered` field. When a turn ends with a preview waiting for "yes", a `replace` event swaps the whole reply for the text code wrote, so no question from the model stands beside the preview. This is a second line: money, carts and orders never depend on model text. Because wording checks can be beaten, code also appends "Nothing has been ordered by this message." to any reply that talks about ordering when nothing was ordered and no preview is shown.
+Model text is released one sentence at a time, so it still streams. `genie/grounding.py` replaces a sentence that claims an order was placed or cancelled without that transaction event this turn (`genie/tools.py` records events only for successful `place_order` and `cancel_order`; tracking and history never count), or that everything is closed when it is not; and drops one naming a dish, restaurant or price no tool result supports, describing ingredients, or promising safety. Removed sentences are listed in the turn's `filtered` field. When a turn ends with a preview waiting for "yes", a `replace` event swaps the whole reply for the text code wrote, so no question from the model stands beside the preview. This is a second line: money, carts and orders never depend on model text.
+
+A turn that tried to change something and ends without a preview gets its facts from the record of calls and the cart as saved (`genie/outcomes.py`), not from the model: done, refused, or not certain, then the cart. Of the model's text only its questions and offers stay. If the user asked for a change and the model never tried, the reply says so. Because wording checks can be beaten, code also appends "Nothing has been ordered by this message." to any reply that talks about ordering when nothing was ordered and no preview is shown.
 
 ### What the model may change
 
@@ -196,7 +239,7 @@ Guests hold a per-group token stored as a hash. It becomes read only when the gr
 
 ## Deployment
 
-A Docker image running as an unprivileged user, a volume or disk at `/srv/var` for the database, health check at `/health`. CI builds and verifies the image. Render blueprint provided.
+A Docker image running as an unprivileged user, a volume or disk at `/srv/var` for the database, `/health` for "alive" and `/ready` for "can serve". Production refuses to start without its secrets or beside a second server (`app/preflight.py`). Backups: `app/backup.py`. CI builds and verifies the image. See [docs/deployment/DEPLOYMENT.md](docs/deployment/DEPLOYMENT.md).
 
 ## Decisions
 

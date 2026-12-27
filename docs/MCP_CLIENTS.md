@@ -9,6 +9,13 @@ Two ways in, both reaching the same tools and rules:
 - **stdio:** the command `python -m app.mcp_stdio` run from the project folder, with `TWIGGY_TOKEN` set (and
   `TWIGGY_URL` if not on port 8000). Twiggy itself must be running.
 
+**Retries.** Every tool that changes something takes an `idempotency_key`: any new text of 8 to 128 letters, digits or `_ . : -`
+per change. After a timeout, repeat the same call with the same key: it is not done twice, and you get the first answer with
+`replayed: true`. A key used for something else answers `IDEMPOTENCY_KEY_REUSED`. A production server refuses writes without a
+key; keys are remembered for 48 hours. `preview_order` changes nothing and takes none.
+
+Clients that can only connect with OAuth are not supported ([why](security/OAUTH_2_1_DESIGN.md)).
+
 `preview_order` then `place_order` is enforced by the server, but the assistant holds both tools: tell it to ask you
 before placing, and keep its own approval prompts on.
 

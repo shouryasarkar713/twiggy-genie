@@ -27,7 +27,7 @@ User message
    │          └─► fsm_store.py (optimistic concurrency on conversations.version)
    │          └─► execute_effects() -> canonical MCP tools (no direct DB mutation)
    │
-   ├─► Stage 3 (Replies & Telemetry, GENIE_REPLIES_ENABLED=0, GENIE_TELEMETRY_ENABLED=0)
+   ├─► Stage 3 (Replies & Telemetry, GENIE_TELEMETRY_ENABLED=0)
    │      ├─► app/genie/replies.py (plain Python, grounded solely in authoritative results)
    │      └─► app/genie/telemetry.py -> turn_traces (SQLite, redacted, non-critical)
    │
@@ -62,18 +62,9 @@ Frozen schema version: `1.0.0` (`INTENT_FRAME_SCHEMA_VERSION = "1.0.0"`), all mo
 - Never silently switches providers or models.
 - Redacts API keys, bearer tokens, and JWT-like strings from errors and logs.
 
-### Shadow Mode (`app/genie/shadow.py`)
+### Shadow reading (`app/genie/shadow.py`)
 
-- Feature flag: `GENIE_INTENT_SHADOW=0` (disabled by default; timeout validated positive & finite).
-- **Live hook REMOVED** from `app/genie/agent.py::run_turn()` in remediation commit `b988939` due to P1-1..P1-5.
-  No shadow or structured extraction call can execute during a live chat turn.
-- **Reintroduction requirements:** before re-adding a shadow call site, it must:
-  1. Skip whenever `refusal` is set or the turn's model path was denied (e.g., non-local `claude_cli`).
-  2. Run only after `done` is emitted, outside the per-conversation lock, with its own bounded concurrency slot (never sharing `claude_cli._slot()`).
-  3. Snapshot history and pending preview *before* the legacy turn executes.
-  4. Gate on its own opt-in budget and never fire on `rules`-only or exhausted-budget turns.
-  5. Be cancellation-safe and incapable of blocking preview withdrawal on disconnect.
-- Persists compact parity metrics in `intent_shadow_logs` (`app/migrations/004_intent_shadow.sql`) using keyed HMAC `user_ref`.
+Read-only and never part of a chat turn. See section 6.
 
 ## 3. Stage 2 — Pure Deterministic FSM (`app/genie/fsm.py`, `app/genie/fsm_store.py`)
 
@@ -101,66 +92,54 @@ Frozen schema version: `1.0.0` (`INTENT_FRAME_SCHEMA_VERSION = "1.0.0"`), all mo
 - **IntentFrame adapter**: `event_from_intent_frame(...)` delegates confirmation verification to `app.genie.nlu` (`is_acknowledgement`, `never_confirms`, `confirms_order`) and prioritizes tighter dietary/budget statements over confirmation.
 - **Recovery**: `SIDE_EFFECT_FAILED` clears unverified pending previews and transitions to `ERROR_RECOVERY`; `RECOVER` returns cleanly to `IDLE` or `BROWSING`. `recover_interrupted()` fails closed if `in_flight_event_id` is present after restart.
 
-### Persistence, Optimistic Concurrency & Durable Effect Ledger
+### Persistence, claims and recovery (`fsm_store.py`, `orchestrator.py`)
 
-- Migration `app/migrations/005_conversation_version.sql` creates an additive `conversation_versions` table with `AFTER INSERT` / `AFTER UPDATE` triggers on `conversations`, **preserving the exact 4-column positional shape** `(id, user_id, state, updated_at)` of `conversations` so unmodified `677611d` / `a1d62a3` rollback writers continue to work cleanly.
-- Migration `app/migrations/007_fsm_effects.sql` adds `fsm_effects` for durable pending effects and unbounded `(conversation_id, event_id)` deduplication.
-- `app/genie/agent.py::save_state()` enforces ownership (raises `OptimisticConcurrencyError` on mismatch), supports `expected_version` CAS (used by `run_turn()`), and preserves any existing `fsm` key when a 3-arg legacy caller omits it.
-- `fsm_store.save_fsm_state()` writes both FSM state and `pending_effect` inside one `BEGIN IMMEDIATE` CAS transaction.
-- `fsm_store.load_fsm_state()` auto-recovers interrupted `pending` effects to `ERROR_RECOVERY` with `status="unknown"` while preserving `confirmation_id` and `expected_cart_version` for reconciliation (`reconcile_place_order`, `reconcile_cart_effect`).
-- `fsm_store.execute_effects()` refuses >1 mutating `CALL_TOOL` effect, requires explicit `result.get("ok") is True`, and classifies outcomes as `succeeded`, `continuation` (`RECONFIRMATION_REQUIRED`), `failed`, or `unknown` (timeouts/exceptions/missing `ok`).
-- `app/genie/cart_adapter.py` translates FSM/IntentFrame cart operations to the canonical Stage 0 `a1d62a3` `apply_cart_changes` contract (pending revalidation once Stage 0 completes).
+- State is saved with a version check. Only the writer that wins may act; the loser is told the chat moved on.
+- An effect is stored **before** it is sent, with its owner, a 90-second lease and an idempotency key derived from it. Its identity is (user, conversation, event), so two chats may use the same event id, and a settled effect is never opened again however many events came later.
+- The tool is called through the real `/mcp` endpoint. Several cart changes are one `apply_cart_changes`.
+- If the worker dies, the next one waits for the lease, then asks what became of the key. Applied: the original result is recorded. Not applied: the key is spent so a late copy fails. Cannot be told: the effect stays unknown and the user is asked to check.
+- This gives at most one execution per stored effect, shown by tests that kill the worker before and after the commit. It is not a general "exactly once" claim: an effect can end up unknown.
 
-## 4. Stage 3 — Replies & SQLite Telemetry
+## 4. Stage 3: replies and telemetry
 
-### Deterministic Replies (`app/genie/replies.py`)
+- `replies.py` words a tool result on the state machine path. Only a code the shop is known to refuse with (`errors.REFUSALS`) means "nothing happened"; any other code is reported as not certain. Staged, dry-run, saved, refused, unknown, placed, being cancelled and cancelled are different replies. The default path uses `outcomes.py`. There is no flag for either.
+- `telemetry.py` stores numbers, yes/no values and words from fixed lists. Anything else is left out, so there is nothing to redact. Written on a worker thread after the turn, at most eight waiting, dropped beyond that. Keys, rotation and retention: [../deployment/DEPLOYMENT.md](../deployment/DEPLOYMENT.md).
 
-Plain Python functions returning `ReplyResult(kind, text, grounded, action_succeeded)`:
-`action_success`, `clarification_request`, `missing_or_ambiguous_item`, `cart_summary`, `cart_change_result`, `preview_summary`, `confirmation_request`, `order_placed`, `order_cancelled`, `order_tracking`, `restriction_refusal`, `budget_refusal`, `provider_error`, `recoverable_failure`, and `from_tool_result`.
+## 5. Stage 4: providers (`providers.py`, `structured.py`)
 
-Every figure, ID, quantity, ETA, and status originates strictly from authoritative handler results. Passing `ok=False` or incomplete payloads never produces a success message.
+One structured answer from any provider, checked locally by Pydantic, with at most one repair and no fallback to another provider. The answer format and the output limit follow the provider: OpenAI gets `max_completion_tokens` and no temperature; NVIDIA uses `NVIDIA_MAX_TOKENS`; the others `LLM_STRUCTURED_MAX_TOKENS`.
 
-### SQLite Telemetry (`app/genie/telemetry.py`)
+| Provider | Structured answer | Chat | How it was checked |
+|---|---|---|---|
+| `claude_cli` | live, Haiku 5.5 | live, Haiku 5.5 | `evals/shadow_run.py`, the evaluation |
+| `nvidia` | mocked only | live on earlier code | not called again for this release |
+| `openai`, `anthropic`, `gemini`, `groq`, `openrouter` | mocked only | mocked only | no key was available |
 
-- Migration `app/migrations/006_turn_traces.sql` adds `turn_traces` with indexes on `conversation_id`, `user_ref`, `created_at`, and `eval_case_id`.
-- Stores `trace_id`, `turn_id`, `conversation_id`, `user_ref` (SHA-256 hash prefix `uh_...`), timestamps, schema version, intent category, FSM phases before/after, event kind, redacted `tools_invoked` (`{name, ok, code}` only), `tool_status`, `provider`, `model`, `planner`, `latency_ms`, `error_category`, `eval_case_id`, `awaiting_confirmation`.
-- **Pseudonymization (NOT anonymization):** `user_ref` uses keyed HMAC-SHA256 (`TELEMETRY_HMAC_SECRET` or `.telemetry_secret` outside the SQLite DB). Rotating the secret intentionally breaks historical `user_ref` correlation.
-- **Redaction limitations:** Uses allow-listed fields/IDs and recursive redaction (tuples, lists, dicts, exceptions, URLs, headers, tokens, emails), which reduces leakage risk but does NOT guarantee removal of all free-text PII.
-- **Retention & Cleanup:** `telemetry.prune_all()` deletes expired rows from both `turn_traces` and `intent_shadow_logs` (default `GENIE_TELEMETRY_RETENTION_DAYS=30`) and runs on an hourly bounded cadence inside `app/main.py::_simulate()`.
-- Telemetry errors are caught and logged (exception class only); they never change a cart or order result.
+## 6. Reading a message: the offline comparison
 
-## 5. Stage 4 — Provider Capability Model (`app/genie/providers.py`)
+No chat turn makes a second model call. `python -m evals.shadow_run --out NEW_DIR` runs 48 messages in English, Hinglish and Hindi against labels written by hand before any model saw them.
 
-Explicit registry for all 7 providers (`openai`, `anthropic`, `gemini`, `groq`, `openrouter`, `nvidia`, `claude_cli`).
-No provider fallback is performed. All 7 currently record `verified_live_structured=False` until live API contract tests are run.
+| Haiku 5.5, 2026-12-27 | |
+|---|---|
+| Intent, operation, dish, number | 45/48, 10/10, 10/10, 6/7 |
+| Allergy, diet and budget | 48/48 |
+| Changes nobody asked for (33 messages) | 0 claimed, 0 let through. An earlier run of the same model claimed 1 ("I usually add two naan"); the check stopped it |
+| Changes missed (15 messages) | 3: it asked back instead |
+| Time per message, six at once | median 13 s |
 
-## 6. MCP Execution Boundaries
+48 messages is a small set, and it was written by the same hand as the code.
 
-The 8 required MCP tools (`search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order`, `cancel_order`) and 6 existing additive tools (`update_cart_item`, `replace_cart_item`, `clear_cart`, `get_order_history`, `view_group_order`, `get_suggestions`) remain registered and intact.
-No tool accepts `user_id`. Identity comes solely from the verified bearer token.
+## 7. Flags
 
-**Stage 0 dependency**: `apply_cart_changes` is NOT yet registered on `app/mcp_server.py` at commit `677611d`. Cart atomicity currently runs through `app/services/cart.py::apply_changes` and Genie's internal `change_cart` staging wrapper in `app/genie/tools.py`. Reconcile once Stage 0 publishes the canonical MCP tool.
-
-## 7. Feature Flags (All Disabled by Default)
-
-| Environment Variable | Default | Current Status |
+| Variable | Default | Meaning |
 |---|---|---|
-| `GENIE_INTENT_SHADOW` | `0` | Reserved; **live call site removed** from `agent.py` (no runtime effect) |
-| `GENIE_INTENT_SHADOW_TIMEOUT` | `15` | Timeout for standalone `shadow.extract_intent()`; rejects non-positive/non-finite values |
-| `GENIE_FSM_ENABLED` | `0` | **Reserved / unwired** — not read by `agent.py` yet |
-| `GENIE_REPLIES_ENABLED` | `0` | **Reserved / unwired** — not read by `agent.py` yet |
-| `GENIE_TELEMETRY_ENABLED` | `0` | Controls standalone `telemetry.record_trace()`; not wired into live `agent.py` yet |
-| `GENIE_TELEMETRY_RETENTION_DAYS` | `30` | Retention window enforced by hourly `telemetry.prune_all()` in `app/main.py` |
-| `TELEMETRY_HMAC_SECRET` | auto-generated file | Server-held HMAC key for `user_ref` pseudonymization (stored outside DB when unset) |
+| `GENIE_FSM_ENABLED` | 0 | chat turns go through `orchestrator.py` |
+| `GENIE_TELEMETRY_ENABLED` | 0 | one row per turn |
+| `GENIE_INTENT_SHADOW` | 0 | lets `shadow.run_shadow()` store a comparison when a test or script calls it; no chat turn does |
 
-## 8. Integration Sequence
+## 8. Before the state machine becomes the default
 
-1. Stage 0 development milestone (`9bece30`) is integrated cleanly with R1 and R2 fixes.
-2. Independent review of the integrated branch (`integration/stages1-4-on-stage0`) passes.
-3. Remediate all outstanding dormant FSM, effect-ledger, cart-adapter, reply, provider, and telemetry activation blockers (P0-1, P0-2, P0-3, P1-9a/b, P1-11, P2-4..P2-6) and implement a new non-blocking shadow design — **do NOT enable `GENIE_INTENT_SHADOW=1` today; its live hook is removed and it is inert**.
-4. Only after those blockers pass independent review and H19 evaluation, wire Stage 2 FSM behind `GENIE_FSM_ENABLED=1` with canonical MCP effect handlers and idempotency keys.
-5. Enable `GENIE_REPLIES_ENABLED=1` after checking reply parity (including committed `change_cart` vs staged/dry-run outcomes).
-6. Only after all gates pass, plan legacy cleanup.
+It needs the same live evaluation as the default path, on fresh conversations, and what it lacks: "my usual" and a model-written answer to open questions.
 
 ## 9. Legacy Cleanup Inventory (Candidates Only — Nothing Deleted Yet)
 

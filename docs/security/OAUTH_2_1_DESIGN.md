@@ -1,5 +1,7 @@
 # OAuth 2.1 Design & Compatibility Assessment for Remote MCP Clients
 
+> **Status, 2026-12-27: deferred, not implemented.** The MCP specification makes authorization optional; over HTTP, a server that supports it should follow its OAuth flow. Twiggy uses its own bearer tokens instead: they are signed, expire, name Twiggy as issuer and audience, and are checked on every request, but there is no authorization server and no protected-resource metadata (RFC 9728), so **Twiggy does not conform to that section**, and clients that offer only OAuth cannot connect (for example hosted "custom connectors"). Clients that can send a header, and any client through the stdio bridge, can: [../MCP_CLIENTS.md](../MCP_CLIENTS.md). The assignment asks for a bearer token, so nothing home-made was built in its place.
+
 > **Status: Design Document Only — NOT Implemented.**
 > This branch preserves existing PyJWT bearer authentication (`Authorization: Bearer <token>`)
 > and the unauthenticated evaluation token endpoint (`POST /api/eval/token`).

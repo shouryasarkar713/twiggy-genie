@@ -22,7 +22,7 @@ def test_capability_registry_covers_all_configured_providers():
         cap = providers.capability_for(name)
         assert cap is not None and cap.provider == name
         # Mocked tests NEVER justify claiming live structured-output verification.
-        assert cap.verified_live_structured is False
+        assert cap.verified_live_structured is (cap.provider == "claude_cli")  # the only one run for real: evals/shadow_run.py
 
 
 def test_unknown_provider_returns_none_and_never_falls_back():

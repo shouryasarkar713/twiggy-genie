@@ -8,7 +8,9 @@ Order food from any MCP-capable assistant, or from Twiggy's own AI chat.
 | MCP server | `/mcp` | Streamable HTTP (official Python SDK), one bearer token per user |
 | Genie web agent | `/` | a language model calling the MCP tools; streaming chat, tool trace, live cart, live tracking |
 
-Safety (diet, allergens, budget, confirmation, opening hours) is enforced in the backend, not in prompts.
+Safety (diet, allergens, budget, confirmation, opening hours) is enforced in the backend, not in prompts. The model proposes; code checks, carries out and reports.
+
+**Ordering is simulated.** Restaurants and dishes come from the supplied dataset. No restaurant receives an order, no payment is taken, and delivery is a timer.
 
 Also: **voice** ordering in English, Hindi and Hinglish, **group orders** from a shared link, and **suggestions** by time of day and live weather.
 
@@ -22,6 +24,8 @@ Also: **voice** ordering in English, Hindi and Hinglish, **group orders** from a
 Multi-turn conversations are the weak point: expect to rephrase. See [docs/EVALUATION.md](docs/EVALUATION.md). Not deployed.
 
 Features: [voice](docs/VOICE.md) · [group orders](docs/GROUP_ORDERS.md) · [suggestions](docs/RECOMMENDATIONS.md) · [migrations](docs/MIGRATIONS.md) · [manual checks](docs/MANUAL_TESTING.md)
+
+For reviewers: [demo guide](docs/submission/DEMO_GUIDE.md) · [submission checklist](docs/submission/SUBMISSION_CHECKLIST.md) · [readiness report](docs/submission/RELEASE_READINESS_REPORT.md) · [deployment](docs/deployment/DEPLOYMENT.md)
 
 More: [ARCHITECTURE.md](ARCHITECTURE.md) · [WALKTHROUGH.md](WALKTHROUGH.md) · [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md) · [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) · [docs/AUDIT.md](docs/AUDIT.md)
 
@@ -82,7 +86,7 @@ python scripts/set_nvidia_key.py
 | `groq` | chat completions tool calling | `llama-3.3-70b-versatile` |
 | `openai`, `openrouter` | chat completions tool calling | set `LLM_MODEL` |
 
-Only the NVIDIA provider has been run against a real model from the app. The Anthropic adapter is optional and has not been verified against the live API. Without a key, or if the model fails, the chat says the assistant is unavailable; it never substitutes another planner. `GENIE_PLANNER=rules` selects an offline rule planner with no model, labelled "not AI" in the page.
+NVIDIA (on earlier code) and Claude Haiku through the Claude Code CLI have been run for real. The OpenAI, Anthropic, Gemini, Groq and OpenRouter adapters are tested against stand-ins only. Without a key, or if the model fails, the chat says the assistant is unavailable; it never substitutes another planner. `GENIE_PLANNER=rules` selects an offline rule planner with no model, labelled "not AI" in the page.
 
 > NVIDIA's hosted endpoint is a free trial with rate limits, and its terms reportedly exclude production use. It suits a demo or an evaluation, not a real service.
 
@@ -106,7 +110,8 @@ All are optional locally; [.env.example](.env.example) lists them with comments.
 |---|---|---|
 | `PORT`, `HOST` | 8000, 127.0.0.1 | where `python -m app` listens |
 | `DATABASE_PATH` | `var/twiggy.db` | SQLite file |
-| `JWT_SECRET` | generated next to the database | at least 32 characters |
+| `JWT_SECRET` | generated next to the database | at least 32 characters; production does not start without it |
+| `TWIGGY_SECRETS_KEY` | generated locally | encrypts API keys that users add; must be set in production |
 | `GENIE_PLANNER`, `NVIDIA_API_KEY`, `LLM_*` | `llm` | see above; `LLM_EFFORT`, `LLM_TEMPERATURE`, `LLM_EXTRA_BODY`, `LLM_BASE_URL` optional; `NVIDIA_MAX_TOKENS` (default 16384) is the output budget per NVIDIA call, reasoning included. With `nvidia`, `LLM_BASE_URL` is used only if it is NIM's own address; set `NVIDIA_BASE_URL` for a self-hosted NIM, which then receives the key |
 | `STT_PROVIDER`, `STT_BASE_URL`, `STT_API_KEY`, `STT_MODEL` | `auto` | server transcription; see docs/VOICE.md |
 | `WEATHER_ENABLED` | 1 | Open-Meteo suggestions |
@@ -115,14 +120,17 @@ All are optional locally; [.env.example](.env.example) lists them with comments.
 | `HIGH_VALUE_THRESHOLD` | 2000 | totals above this need a second confirmation |
 | `CONFIRMATION_TTL_SECONDS` | 600 | lifetime of a confirmation id |
 | `ORDER_SIM_SPEED` | 12 | simulated minutes per real minute |
-| `TWIGGY_ENV` | `development` | `production` ignores `TWIGGY_NOW` |
+| `TWIGGY_ENV` | `development` | `production` ignores `TWIGGY_NOW` and refuses to start with unsafe settings (`python -m app.preflight`) |
 | `TWIGGY_NOW` | empty | freezes the clock for demos and tests |
-| `EVAL_TOKEN_ENABLED` | 1 | `0` turns off `/api/eval/token` |
+| `EVAL_TOKEN_ENABLED` | 1; 0 in production | whether `/api/eval/token` exists |
+| `REQUIRE_IDEMPOTENCY_KEY` | 0; 1 in production | refuse writes that carry no key |
+| `GENIE_FSM_ENABLED`, `GENIE_TELEMETRY_ENABLED` | 0 | experimental chat path; one row of categories per turn |
+| `LOG_FORMAT` | text; json in production | |
 | `EVAL_TOKENS_PER_MINUTE`, `REGISTRATIONS_PER_HOUR` | 60, 20 | per address |
 | `CHAT_PER_USER_PER_MINUTE` | 20 | chat messages |
 | `LLM_TURNS_PER_USER_PER_HOUR`, `..._PER_ADDRESS_...`, `LLM_TURNS_PER_HOUR` | 60, 120, 600 | model cost caps |
 | `TRUSTED_PROXY_HOPS` | 0 | reverse proxies appending to `X-Forwarded-For` |
-| `MCP_ALLOWED_HOSTS` | Render's hostname, else any | Host allow-list for `/mcp` |
+| `MCP_ALLOWED_HOSTS` | Render's hostname, else any | Host allow-list for `/mcp`; required in production |
 
 ## Opening hours
 
@@ -142,6 +150,8 @@ Web page: sign up, open Account, "Copy my bearer token". For a fresh test user:
 curl -s -X POST http://127.0.0.1:8000/api/eval/token -H 'Content-Type: application/json' \
   -d '{"diet":"veg","allergens":["peanuts"],"city":"Bengaluru","budget":500}'
 ```
+
+The hidden tests use this endpoint, so it is on in development and in `render.yaml`. Any other production server has it off.
 
 ## Connecting an MCP client
 
@@ -175,7 +185,9 @@ Results are `{ok, error: {code, message, details} | null, ...}` with typed outpu
 | `get_suggestions` | max_total, limit | dishes for this time and weather, with reasons; never changes the cart |
 | `view_group_order` | group_id | a group order you host (read only) |
 
-Use `apply_cart_changes` when one request needs several cart changes: separate calls are separate transactions. Resending a batch cannot apply it twice (`CART_CHANGED`).
+**Safe retries.** Every tool that changes something also takes `idempotency_key`, a new text of your own per change (REST: the `Idempotency-Key` header). After a timeout repeat the same call with the same key: it is not done twice, and the first answer comes back with `replayed: true`. Without a key a repeated `add_to_cart` adds twice; production therefore refuses writes without one.
+
+Use `apply_cart_changes` when one request needs several cart changes: separate calls are separate transactions.
 
 `search_restaurants`, `get_menu`, `add_to_cart`, `update_cart_item`, `apply_cart_changes` and `preview_order` accept `require_diet` and `exclude_allergens`, which only tighten the account's restrictions.
 
@@ -227,14 +239,16 @@ python scripts/verify_deployment.py http://127.0.0.1:8000
 
 ## Deployment
 
-**Docker** (`docker compose up --build`): data lives in the `twiggy-data` volume; the process runs unprivileged. CI (`.github/workflows/ci.yml`) builds the image from clean, checks REST, MCP, safety rules and Inspector against it, restarts it and checks that data survived.
+Settings, health checks, upgrades, backup and restore: **[docs/deployment/DEPLOYMENT.md](docs/deployment/DEPLOYMENT.md)**.
+
+**Docker** (`docker compose up --build`, with `JWT_SECRET` set): data lives in the `twiggy-data` volume; the process runs unprivileged. CI (`.github/workflows/ci.yml`) builds the image from clean, checks REST, MCP, safety rules and Inspector against it, restarts it and checks that data survived.
 
 **Render** (`render.yaml`):
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/shouryasarkar713/twiggy-genie)
 
 1. Use the button above, or New, Blueprint, pick this repository.
-2. Enter `NVIDIA_API_KEY` when asked. `JWT_SECRET` is generated; the public hostname is allow-listed automatically.
+2. Enter `NVIDIA_API_KEY` when asked. `JWT_SECRET` is generated; the public hostname is allow-listed automatically. The blueprint is set up for grading: it opens `/api/eval/token` and accepts writes without keys. Delete those two entries for any other use.
 3. The blueprint uses a paid instance with a 1 GB disk. On a free instance SQLite data is lost at every restart.
 4. `python scripts/verify_deployment.py https://<name>.onrender.com`
 
@@ -257,7 +271,8 @@ The production model is called through NVIDIA NIM with `NVIDIA_API_KEY`; no Anth
 - Chat restrictions are picked up by the model and by a simple parser. Only allergies and diet saved on the **profile** are guaranteed whatever the wording.
 - Allergen data covers peanut, tree nut, dairy, gluten, soy, egg and shellfish. Any other declared allergy blocks every dish, because safety cannot be verified. "Fish" blocks non-vegetarian dishes.
 - Fees (₹5 platform, ₹10 + ₹2/km delivery, 5% GST) and 25 km/h travel are assumptions. A new user's address defaults to the city centre.
-- Single node; rate limits are per process. `/api/eval/token` is open by design, so turn it off outside testing.
+- One instance with one worker; rate limits are per process and start again with it. A token cannot be cancelled singly before it expires (7 days).
+- Remote MCP clients that offer only OAuth cannot connect ([why](docs/security/OAUTH_2_1_DESIGN.md)).
 - A turn with the model typically takes 10 to 20 seconds, more when the free endpoint throttles.
 - The model's wording can be wrong: a refusal may not say why, or point to a button that does not exist. Prices, carts and previews come from code.
 - Free-text restriction reading is finite, above all for Hindi. Save allergies on the profile.

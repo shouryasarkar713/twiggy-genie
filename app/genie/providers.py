@@ -111,9 +111,9 @@ PROVIDER_CAPABILITIES: dict[str, ProviderCapability] = {
         supports_json_object=False,
         supports_streaming=True,
         supports_tool_calling=True,
-        verified_live_structured=False,
+        verified_live_structured=True,
         verified_live_chat=True,
-        notes="Uses local `claude -p --json-schema` (zero tools, clean env, apiKeySource=='none'). Live chat verified per docs/AI_CONNECTIONS.md; IntentFrame extraction not yet verified live.",
+        notes="Uses local `claude -p --json-schema` (zero tools, clean env, apiKeySource=='none'). Live chat verified per docs/AI_CONNECTIONS.md; IntentFrame extraction run live with claude-haiku-5-5 (evals/shadow_run.py, 48 messages, 2026-12-27).",
     ),
 }
 

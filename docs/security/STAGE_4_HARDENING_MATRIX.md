@@ -1,5 +1,7 @@
 # Stage 4 Hardening Matrix
 
+> **Historical**, as of `677611d`. Current state: [../architecture/STAGES_1_4_IMPLEMENTATION.md](../architecture/STAGES_1_4_IMPLEMENTATION.md) and [../submission/RELEASE_READINESS_REPORT.md](../submission/RELEASE_READINESS_REPORT.md).
+
 > Baseline: `677611ddd8548bc064dca442a887e0fa632445d8` on branch `feat/stages-1-4-foundation`.
 > Clearly distinguishes **implemented & mocked-tested**, **implemented & runtime-tested (local server)**, **design-only**, and **unverified / blocked**.
 
