@@ -61,6 +61,8 @@ def test_happy_path_full_lifecycle():
     assert r.accepted and r.state.active_restaurant_id == "R010"
     r = transition(r.state, make_event("e3", "CART_EDIT_REQUESTED", operations=()), _ctx())
     assert r.accepted and r.state.phase == "EDITING_CART"
+    r = transition(r.state, make_event("e3_done", "CART_EDIT_COMPLETED"), _ctx(has_cart_items=True, cart_version=1))
+    assert r.accepted and r.state.pending_effect.status == "completed"
     r = transition(
         r.state,
         make_event("e4", "PREVIEW_READY", confirmation_id="cnf_1", total=280, cart_version=1, expires_in_seconds=600),
@@ -300,8 +302,9 @@ def test_recover_interrupted_fails_closed():
     interrupted = _preview_state(in_flight_event_id="ev_mid_flight")
     recovered = fsm_store.recover_interrupted(interrupted)
     assert recovered.phase == "ERROR_RECOVERY"
-    assert recovered.pending_confirmation_id is None
-    assert recovered.in_flight_event_id is None
+    # P1-9: preserve confirmation_id needed for reconciliation; block new actions via in_flight_event_id
+    assert recovered.pending_confirmation_id == "cnf_test123"
+    assert recovered.in_flight_event_id == "ev_mid_flight"
     assert recovered.last_error_code == "INTERRUPTED_TRANSITION"
 
 

@@ -39,6 +39,7 @@ EventKind = Literal[
     "MENU_REQUESTED",
     "SUGGESTIONS_REQUESTED",
     "CART_EDIT_REQUESTED",
+    "CART_EDIT_COMPLETED",
     "VIEW_CART_REQUESTED",
     "PREVIEW_REQUESTED",
     "PREVIEW_READY",
@@ -71,6 +72,29 @@ EffectKind = Literal[
 MAX_PROCESSED_EVENTS = 32
 
 
+EffectStatus = Literal["pending", "completed", "continuation", "failed", "unknown"]
+
+
+@dataclass(frozen=True)
+class PendingEffect:
+    effect_id: str
+    event_id: str
+    effect_type: str
+    arguments: tuple[tuple[str, Any], ...] = ()
+    confirmation_id: str | None = None
+    expected_cart_version: int | None = None
+    status: EffectStatus = "pending"
+    result_summary: str | None = None
+    reconciliation_note: str | None = None
+
+    def args_dict(self) -> dict[str, Any]:
+        return dict(self.arguments)
+
+    @property
+    def is_nonterminal(self) -> bool:
+        return self.status in ("pending", "unknown")
+
+
 @dataclass(frozen=True)
 class ConversationState:
     phase: ConversationPhase = "IDLE"
@@ -91,6 +115,7 @@ class ConversationState:
     active_max_total: int | None = None
     standing_max_total: int | None = None
     in_flight_event_id: str | None = None
+    pending_effect: PendingEffect | None = None
 
 
 @dataclass(frozen=True)
@@ -207,32 +232,82 @@ def transition(
     phase = state.phase
     kind = event.kind
 
-    # Always allow recovery from ERROR_RECOVERY.
+    # Always allow recovery from ERROR_RECOVERY (clears pending effect only when explicitly reconciled/reset).
     if kind == "RECOVER":
         if phase != "ERROR_RECOVERY":
             return _reject(state, "INVALID_TRANSITION", f"Cannot recover from phase {phase}.")
+        if state.pending_effect and state.pending_effect.is_nonterminal and not event.get("reconciled", False):
+            return _reject(
+                state,
+                "EFFECT_UNRESOLVED",
+                "Cannot recover until the unresolved pending effect has been reconciled.",
+                (_reply_effect("unknown_outcome", reason="reconciliation_required"),),
+            )
         next_phase: ConversationPhase = "BROWSING" if context.has_cart_items else "IDLE"
         return _accept(
-            replace(_clear_pending(state), phase=next_phase, last_error_code=None, in_flight_event_id=None),
+            replace(
+                _clear_pending(state),
+                phase=next_phase,
+                last_error_code=None,
+                in_flight_event_id=None,
+                pending_effect=None,
+            ),
             event.event_id,
             (_reply_effect("recovered"),),
         )
 
-    # Always allow recording side-effect failure safely (clears unverified pending preview).
+    # Always allow recording side-effect failure safely.
     if kind == "SIDE_EFFECT_FAILED":
         error_code = str(event.get("error_code") or "SIDE_EFFECT_ERROR")
-        keep_preview = bool(event.get("keep_existing_preview", False)) and phase in (
-            "PREVIEW_PENDING",
-            "AWAITING_RECONFIRMATION",
+        is_unknown = bool(event.get("unknown_outcome", False))
+        keep_preview = (
+            is_unknown
+            or (
+                bool(event.get("keep_existing_preview", False))
+                and phase in ("PREVIEW_PENDING", "AWAITING_RECONFIRMATION")
+            )
         )
         base = state if keep_preview else _clear_pending(state)
+        next_effect = state.pending_effect
+        if next_effect is not None:
+            next_effect = replace(
+                next_effect,
+                status="unknown" if is_unknown else "failed",
+                result_summary=error_code,
+            )
+        reply_kind = "unknown_outcome" if is_unknown else "recoverable_failure"
         return _accept(
-            replace(base, phase="ERROR_RECOVERY", last_error_code=error_code, in_flight_event_id=None),
+            replace(
+                base,
+                phase="ERROR_RECOVERY",
+                last_error_code=error_code,
+                in_flight_event_id=None if not is_unknown else state.in_flight_event_id,
+                pending_effect=next_effect,
+            ),
             event.event_id,
             (
                 Effect(kind="RECORD_ERROR", reason=error_code),
-                _reply_effect("recoverable_failure", reason=error_code),
+                _reply_effect(reply_kind, reason=error_code),
             ),
+        )
+
+    # Reject conflicting state-changing events while a nonterminal effect is unresolved (P1-9).
+    _conflict_blocked = (
+        "USER_CONFIRMED_EXPLICIT",
+        "CART_EDIT_REQUESTED",
+        "ORDER_CANCEL_REQUESTED",
+        "PREVIEW_REQUESTED",
+        "USER_DECLINED",
+    )
+    if (
+        (state.in_flight_event_id is not None or (state.pending_effect and state.pending_effect.is_nonterminal))
+        and kind in _conflict_blocked
+    ):
+        return _reject(
+            state,
+            "EFFECT_IN_FLIGHT",
+            "Another state-changing operation is pending or unresolved; wait for reconciliation.",
+            (_reply_effect("unknown_outcome", reason="effect_in_flight"),),
         )
 
     # Block food mutations while an allergy mention remains unresolved.
@@ -413,8 +488,17 @@ def transition(
         args: dict[str, Any] = {"confirmation_id": state.pending_confirmation_id}
         if state.pending_reconfirmation_id:
             args["reconfirmation_id"] = state.pending_reconfirmation_id
+        pending_eff = PendingEffect(
+            effect_id=f"eff_{event.event_id}",
+            event_id=event.event_id,
+            effect_type="place_order",
+            arguments=tuple(sorted(args.items())),
+            confirmation_id=state.pending_confirmation_id,
+            expected_cart_version=state.pending_cart_version,
+            status="pending",
+        )
         return _accept(
-            replace(state, in_flight_event_id=event.event_id),
+            replace(state, in_flight_event_id=event.event_id, pending_effect=pending_eff),
             event.event_id,
             (_tool_effect("place_order", **args),),
         )
@@ -425,23 +509,34 @@ def transition(
         reconf_id = event.get("reconfirmation_id")
         if not reconf_id:
             return _reject(state, "MISSING_RECONFIRMATION_ID", "reconfirmation_id is required.")
+        settled_eff = (
+            replace(state.pending_effect, status="continuation", result_summary="RECONFIRMATION_REQUIRED")
+            if state.pending_effect
+            else None
+        )
         return _accept(
             replace(
                 state,
                 phase="AWAITING_RECONFIRMATION",
                 pending_reconfirmation_id=str(reconf_id),
                 in_flight_event_id=None,
+                pending_effect=settled_eff,
             ),
             event.event_id,
             (_reply_effect("confirmation_request", reason="reconfirmation_required"),),
         )
 
     if kind == "ORDER_PLACED":
-        if phase not in ("PREVIEW_PENDING", "AWAITING_RECONFIRMATION"):
+        if phase not in ("PREVIEW_PENDING", "AWAITING_RECONFIRMATION", "ERROR_RECOVERY"):
             return _reject(state, "INVALID_TRANSITION", f"Cannot complete order in phase {phase}.")
         order_id = event.get("order_id")
         if not order_id:
             return _reject(state, "MISSING_ORDER_ID", "order_id is required from authoritative backend.")
+        completed_eff = (
+            replace(state.pending_effect, status="completed", result_summary=f"order:{order_id}")
+            if state.pending_effect
+            else None
+        )
         return _accept(
             replace(
                 _clear_pending(state),
@@ -451,6 +546,7 @@ def transition(
                 clarification_reason=None,
                 clarification_kind=None,
                 in_flight_event_id=None,
+                pending_effect=completed_eff,
             ),
             event.event_id,
             (_reply_effect("order_placed"),),
@@ -545,16 +641,30 @@ def transition(
         # Any cart edit invalidates an existing preview deterministically.
         # Multi-operation atomicity is delegated to the authoritative cart handler (not split here).
         had_preview = phase in ("PREVIEW_PENDING", "AWAITING_RECONFIRMATION")
+        cart_args = event.as_dict()
+        expected_cv = cart_args.get("expected_version")
+        if not isinstance(expected_cv, int) or isinstance(expected_cv, bool):
+            expected_cv = context.cart_version
+        pending_eff = PendingEffect(
+            effect_id=f"eff_{event.event_id}",
+            event_id=event.event_id,
+            effect_type="change_cart",
+            arguments=tuple(sorted(cart_args.items())),
+            expected_cart_version=expected_cv,
+            status="pending",
+        )
         next_state = replace(
             _clear_pending(state),
             phase="EDITING_CART",
             clarification_reason=None,
             clarification_kind=None,
+            in_flight_event_id=event.event_id,
+            pending_effect=pending_eff,
         )
         effects_list: list[Effect] = []
         if had_preview:
             effects_list.append(Effect(kind="INVALIDATE_PREVIEW", reason="cart_edit_requested"))
-        effects_list.append(_tool_effect("change_cart", **event.as_dict()))
+        effects_list.append(_tool_effect("change_cart", **cart_args))
         return _accept(next_state, event.event_id, tuple(effects_list))
 
     if kind == "PREVIEW_REQUESTED":
@@ -571,7 +681,24 @@ def transition(
             (_tool_effect("preview_order", **event.as_dict()),),
         )
 
+    if kind == "CART_EDIT_COMPLETED":
+        if not state.pending_effect or state.pending_effect.effect_type not in ("change_cart", "apply_cart_changes"):
+            return _reject(state, "INVALID_TRANSITION", "No pending cart edit to complete.")
+        settled_eff = replace(state.pending_effect, status="completed", result_summary="cart_updated")
+        return _accept(
+            replace(state, in_flight_event_id=None, pending_effect=settled_eff),
+            event.event_id,
+            (),
+        )
+
     if kind == "PREVIEW_READY":
+        if state.pending_effect and state.pending_effect.is_nonterminal:
+            return _reject(
+                state,
+                "EFFECT_IN_FLIGHT",
+                "Cannot accept a new preview while a previous effect is unresolved.",
+                (_reply_effect("unknown_outcome", reason="effect_in_flight"),),
+            )
         confirmation_id = event.get("confirmation_id")
         total = event.get("total")
         cart_version = event.get("cart_version")
@@ -655,11 +782,27 @@ def transition(
         args = {"order_id": str(order_id)}
         if event.get("reason"):
             args["reason"] = str(event.get("reason"))
-        return _accept(state, event.event_id, (_tool_effect("cancel_order", **args),))
+        pending_eff = PendingEffect(
+            effect_id=f"eff_{event.event_id}",
+            event_id=event.event_id,
+            effect_type="cancel_order",
+            arguments=tuple(sorted(args.items())),
+            status="pending",
+        )
+        return _accept(
+            replace(state, in_flight_event_id=event.event_id, pending_effect=pending_eff),
+            event.event_id,
+            (_tool_effect("cancel_order", **args),),
+        )
 
     if kind == "ORDER_CANCELLED":
+        completed_eff = (
+            replace(state.pending_effect, status="completed", result_summary="cancelled")
+            if state.pending_effect
+            else None
+        )
         return _accept(
-            replace(_clear_pending(state), phase="CANCELLED", in_flight_event_id=None),
+            replace(_clear_pending(state), phase="CANCELLED", in_flight_event_id=None, pending_effect=completed_eff),
             event.event_id,
             (_reply_effect("order_cancelled"),),
         )

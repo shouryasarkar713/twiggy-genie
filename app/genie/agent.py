@@ -40,21 +40,75 @@ def _new_state() -> dict:
     return {"constraints": {}, "pending": None, "question": None, "last_order_id": None, "history": []}
 
 
-def load_state(user_id: str, conversation_id: str) -> dict:
+def load_state_with_version(user_id: str, conversation_id: str) -> tuple[dict, int]:
     with db.read() as conn:
-        row = conn.execute("SELECT state FROM conversations WHERE id = ? AND user_id = ?", (conversation_id, user_id)).fetchone()
-    return {**_new_state(), **json.loads(row["state"])} if row else _new_state()
+        row = conn.execute(
+            "SELECT c.state, COALESCE(v.version, 0) AS version "
+            "FROM conversations c "
+            "LEFT JOIN conversation_versions v ON v.conversation_id = c.id "
+            "WHERE c.id = ? AND c.user_id = ?",
+            (conversation_id, user_id),
+        ).fetchone()
+    if not row:
+        return _new_state(), 0
+    return {**_new_state(), **json.loads(row["state"])}, int(row["version"])
 
 
-def save_state(user_id: str, conversation_id: str, state: dict) -> None:
+def load_state(user_id: str, conversation_id: str) -> dict:
+    state, _ = load_state_with_version(user_id, conversation_id)
+    return state
+
+
+def save_state(user_id: str, conversation_id: str, state: dict, *, expected_version: int | None = None) -> int:
+    """Persist conversation state safely across both legacy and FSM writers.
+
+    - Raises OptimisticConcurrencyError on user ownership mismatch or expected_version conflict.
+    - Preserves an existing `fsm` state key when a legacy caller omits `fsm`.
+    """
+    from .fsm_store import OptimisticConcurrencyError
+
+    now = time.time()
     with db.write() as conn:
-        conn.execute(
-            "INSERT INTO conversations (id, user_id, state, updated_at) VALUES (?,?,?,?) "
-            "ON CONFLICT (id) DO UPDATE SET state = excluded.state, "
-            "updated_at = excluded.updated_at "
-            "WHERE conversations.user_id = excluded.user_id",
-            (conversation_id, user_id, json.dumps(state), time.time()),
+        existing = conn.execute(
+            "SELECT c.user_id, c.state, COALESCE(v.version, 0) AS version "
+            "FROM conversations c "
+            "LEFT JOIN conversation_versions v ON v.conversation_id = c.id "
+            "WHERE c.id = ?",
+            (conversation_id,),
+        ).fetchone()
+        if existing is None:
+            if expected_version is not None and expected_version != 0:
+                raise OptimisticConcurrencyError(conversation_id, expected_version)
+            conn.execute(
+                "INSERT INTO conversations (id, user_id, state, updated_at) VALUES (?,?,?,?)",
+                (conversation_id, user_id, json.dumps(state), now),
+            )
+            row = conn.execute(
+                "SELECT version FROM conversation_versions WHERE conversation_id = ?",
+                (conversation_id,),
+            ).fetchone()
+            return int(row["version"]) if row else 1
+        if existing["user_id"] != user_id:
+            raise OptimisticConcurrencyError(conversation_id, expected_version if expected_version is not None else int(existing["version"]))
+        current_version = int(existing["version"])
+        if expected_version is not None and current_version != expected_version:
+            raise OptimisticConcurrencyError(conversation_id, expected_version)
+        merged = dict(state)
+        if "fsm" not in merged:
+            old_blob = json.loads(existing["state"])
+            if isinstance(old_blob, dict) and "fsm" in old_blob:
+                merged["fsm"] = old_blob["fsm"]
+        cur = conn.execute(
+            "UPDATE conversations SET state = ?, updated_at = ? WHERE id = ? AND user_id = ?",
+            (json.dumps(merged), now, conversation_id, user_id),
         )
+        if cur.rowcount != 1:
+            raise OptimisticConcurrencyError(conversation_id, expected_version if expected_version is not None else current_version)
+        row = conn.execute(
+            "SELECT version FROM conversation_versions WHERE conversation_id = ?",
+            (conversation_id,),
+        ).fetchone()
+        return int(row["version"]) if row else current_version + 1
 
 
 def absorb_constraints(state: dict, p: nlu.Parsed, message: str) -> None:
@@ -263,7 +317,7 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
 
     async def work():
         async with _locks[f"{user['id']}:{conversation_id}"]:
-            state = load_state(user["id"], conversation_id)
+            state, state_version = load_state_with_version(user["id"], conversation_id)
             streamed = False
 
             async def emit(event: dict):
@@ -551,7 +605,11 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
                 await queue.put({"type": "error", "message": "Something went wrong. No order was placed by this message unless shown above."})
             if abandoned:
                 state["pending"] = None
-            save_state(user["id"], conversation_id, state)
+            try:
+                save_state(user["id"], conversation_id, state, expected_version=state_version)
+            except TwiggyError:
+                log.warning("conversation save conflicted for %s", conversation_id)
+                await queue.put({"type": "error", "message": "This conversation changed concurrently; please refresh and retry."})
             await queue.put({"type": "done", "conversation_id": conversation_id, "planner": planner, "tool_calls": calls,
                              "awaiting_confirmation": bool(state["pending"]), "usage": usage,
                              "actions": actions,  # orders actually placed or cancelled by this message
@@ -572,6 +630,9 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
         if not delivered:
             abandoned = True
             if task.done():  # already saved: withdraw the preview there
-                state = load_state(user["id"], conversation_id)
-                save_state(user["id"], conversation_id, {**state, "pending": None})
+                latest, latest_ver = load_state_with_version(user["id"], conversation_id)
+                try:
+                    save_state(user["id"], conversation_id, {**latest, "pending": None}, expected_version=latest_ver)
+                except TwiggyError:
+                    log.warning("could not clear abandoned preview due to concurrent update on %s", conversation_id)
     await task

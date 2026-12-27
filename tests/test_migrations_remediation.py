@@ -18,6 +18,7 @@ ALL_MIGRATIONS = [
     "004_intent_shadow.sql",
     "005_conversation_version.sql",
     "006_turn_traces.sql",
+    "007_fsm_effects.sql",
 ]
 
 

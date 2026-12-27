@@ -1,11 +1,13 @@
-"""Stage 2 optimistic-concurrency persistence and deterministic effect execution helpers.
+"""Stage 2 optimistic-concurrency persistence, durable effect ledger, and safe execution helpers.
 
 Design rules:
-- Uses the existing SQLite `db.read()` / `db.write()` helpers and additive `conversations.version`.
+- Uses the existing SQLite `db.read()` / `db.write()` helpers, additive `conversation_versions`
+  (preserving the 4-column `conversations` table shape for rollback compatibility), and additive
+  `fsm_effects` for durable pending-effect tracking and event-id deduplication.
 - Never holds a database transaction open across model or network calls.
 - Protects against concurrent updates and last-writer-wins corruption via CAS on `version`.
-- Routes effects through an injected handler (canonical MCP tools in production) and halts
-  immediately on first failure without introducing partial-commit cart logic.
+- Never blindly replays uncertain non-idempotent effects after a timeout or process restart.
+- Requires explicit `result.get("ok") is True` for success; never treats missing `ok` as success.
 """
 from __future__ import annotations
 
@@ -13,13 +15,35 @@ import json
 import sqlite3
 import time
 from dataclasses import asdict, dataclass, replace
-from typing import Awaitable, Callable, Iterable
+from typing import Any, Awaitable, Callable, Iterable, Literal
 
 from .. import db
 from ..errors import TwiggyError
-from .fsm import ConversationState, Effect
+from .fsm import ConversationState, Effect, PendingEffect
 
 EffectHandler = Callable[[Effect], Awaitable[dict]]
+EffectOutcome = Literal["succeeded", "continuation", "failed", "unknown"]
+
+_MUTATING_TOOLS = frozenset({
+    "place_order",
+    "change_cart",
+    "apply_cart_changes",
+    "add_to_cart",
+    "update_cart_item",
+    "replace_cart_item",
+    "clear_cart",
+    "cancel_order",
+})
+_UNKNOWN_ERROR_CODES = frozenset({
+    "TIMEOUT",
+    "CONNECTION_ERROR",
+    "TRANSPORT_ERROR",
+    "INTERNAL_ERROR",
+    "UNKNOWN_OUTCOME",
+    "EFFECT_EXCEPTION",
+    "INVALID_EFFECT_RESULT",
+    "MISSING_OK_FIELD",
+})
 
 
 class OptimisticConcurrencyError(TwiggyError):
@@ -35,9 +59,44 @@ class OptimisticConcurrencyError(TwiggyError):
         )
 
 
+def _serialize_pending_effect(effect: PendingEffect | None) -> dict | None:
+    if effect is None:
+        return None
+    return {
+        "effect_id": effect.effect_id,
+        "event_id": effect.event_id,
+        "effect_type": effect.effect_type,
+        "arguments": list(effect.arguments),
+        "confirmation_id": effect.confirmation_id,
+        "expected_cart_version": effect.expected_cart_version,
+        "status": effect.status,
+        "result_summary": effect.result_summary,
+        "reconciliation_note": effect.reconciliation_note,
+    }
+
+
+def _deserialize_pending_effect(raw: dict | None) -> PendingEffect | None:
+    if not isinstance(raw, dict) or not raw.get("effect_id") or not raw.get("event_id"):
+        return None
+    raw_args = raw.get("arguments") or ()
+    args_tuple = tuple((str(k), v) for k, v in raw_args if isinstance(k, str)) if isinstance(raw_args, (list, tuple)) else ()
+    return PendingEffect(
+        effect_id=str(raw["effect_id"]),
+        event_id=str(raw["event_id"]),
+        effect_type=str(raw.get("effect_type") or ""),
+        arguments=args_tuple,
+        confirmation_id=raw.get("confirmation_id"),
+        expected_cart_version=raw.get("expected_cart_version"),
+        status=raw.get("status", "unknown"),
+        result_summary=raw.get("result_summary"),
+        reconciliation_note=raw.get("reconciliation_note"),
+    )
+
+
 def serialize_state(state: ConversationState) -> dict:
     data = asdict(state)
     data["processed_event_ids"] = list(state.processed_event_ids)
+    data["pending_effect"] = _serialize_pending_effect(state.pending_effect)
     return data
 
 
@@ -63,13 +122,65 @@ def deserialize_state(raw: dict | None) -> ConversationState:
         active_max_total=raw.get("active_max_total"),
         standing_max_total=raw.get("standing_max_total"),
         in_flight_event_id=raw.get("in_flight_event_id"),
+        pending_effect=_deserialize_pending_effect(raw.get("pending_effect")),
     )
 
 
-def load_fsm_state(user_id: str, conversation_id: str) -> tuple[ConversationState, int]:
+def has_recorded_effect_event(conversation_id: str, event_id: str) -> bool:
+    """Check durable `fsm_effects` table for a previously recorded event_id (beyond the 32-event ring window)."""
+    with db.read() as conn:
+        row = conn.execute(
+            "SELECT 1 FROM fsm_effects WHERE conversation_id = ? AND event_id = ?",
+            (conversation_id, event_id),
+        ).fetchone()
+    return row is not None
+
+
+def get_effect_record(conversation_id: str, event_id: str) -> dict[str, Any] | None:
+    with db.read() as conn:
+        row = conn.execute(
+            "SELECT * FROM fsm_effects WHERE conversation_id = ? AND event_id = ?",
+            (conversation_id, event_id),
+        ).fetchone()
+    if not row:
+        return None
+    out = dict(row)
+    out["arguments"] = json.loads(out["arguments"])
+    return out
+
+
+def recover_interrupted(state: ConversationState) -> ConversationState:
+    """Fail closed after a process restart when an effectful turn was interrupted mid-flight.
+
+    Preserves `confirmation_id`, `expected_cart_version`, and `pending_effect` (marked `unknown`)
+    so reconciliation can inspect authoritative records without blind replay or losing the ID.
+    """
+    has_pending = state.pending_effect is not None and state.pending_effect.status == "pending"
+    if not state.in_flight_event_id and not has_pending:
+        return state
+    updated_effect = (
+        replace(
+            state.pending_effect,
+            status="unknown",
+            reconciliation_note="Interrupted mid-flight; reconcile before retrying.",
+        )
+        if state.pending_effect is not None and state.pending_effect.status == "pending"
+        else state.pending_effect
+    )
+    return replace(
+        state,
+        phase="ERROR_RECOVERY",
+        last_error_code="INTERRUPTED_TRANSITION",
+        pending_effect=updated_effect,
+    )
+
+
+def load_fsm_state(user_id: str, conversation_id: str, *, auto_recover: bool = True) -> tuple[ConversationState, int]:
     """Load FSM state and row version for `(user_id, conversation_id)`.
 
     Returns `(ConversationState(), 0)` when the conversation does not exist for this user.
+    When `auto_recover=True` (default), interrupted in-flight transitions are converted to
+    `ERROR_RECOVERY` with `pending_effect.status='unknown'` while keeping `confirmation_id`.
     """
     with db.read() as conn:
         row = conn.execute(
@@ -85,7 +196,39 @@ def load_fsm_state(user_id: str, conversation_id: str) -> tuple[ConversationStat
     if not isinstance(blob, dict):
         blob = {}
     fsm_state = deserialize_state(blob.get("fsm"))
+    if auto_recover:
+        fsm_state = recover_interrupted(fsm_state)
     return fsm_state, int(row["version"])
+
+
+def _upsert_effect_in_tx(conn, user_id: str, conversation_id: str, effect: PendingEffect, now: float) -> None:
+    conn.execute(
+        """INSERT INTO fsm_effects (
+            effect_id, event_id, conversation_id, user_id, effect_type, arguments,
+            confirmation_id, expected_cart_version, status, result_summary,
+            reconciliation_note, created_at, updated_at
+        ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
+        ON CONFLICT (effect_id) DO UPDATE SET
+            status = excluded.status,
+            result_summary = excluded.result_summary,
+            reconciliation_note = excluded.reconciliation_note,
+            updated_at = excluded.updated_at""",
+        (
+            effect.effect_id,
+            effect.event_id,
+            conversation_id,
+            user_id,
+            effect.effect_type,
+            json.dumps(effect.args_dict(), ensure_ascii=False),
+            effect.confirmation_id,
+            effect.expected_cart_version,
+            effect.status,
+            effect.result_summary,
+            effect.reconciliation_note,
+            now,
+            now,
+        ),
+    )
 
 
 def save_fsm_state(
@@ -95,7 +238,7 @@ def save_fsm_state(
     *,
     expected_version: int,
 ) -> int:
-    """Persist FSM state using optimistic concurrency (`version == expected_version`).
+    """Persist FSM state and any `pending_effect` atomically using optimistic concurrency.
 
     Preserves all legacy keys in `conversations.state` JSON and the 4-column shape of
     `conversations` (version tracking lives in `conversation_versions` maintained by triggers).
@@ -122,6 +265,8 @@ def save_fsm_state(
                 )
             except sqlite3.IntegrityError:
                 raise OptimisticConcurrencyError(conversation_id, expected_version) from None
+            if state.pending_effect is not None:
+                _upsert_effect_in_tx(conn, user_id, conversation_id, state.pending_effect, now)
             row = conn.execute(
                 "SELECT version FROM conversation_versions WHERE conversation_id = ?",
                 (conversation_id,),
@@ -142,6 +287,8 @@ def save_fsm_state(
         )
         if cur.rowcount != 1:
             raise OptimisticConcurrencyError(conversation_id, expected_version)
+        if state.pending_effect is not None:
+            _upsert_effect_in_tx(conn, user_id, conversation_id, state.pending_effect, now)
         row = conn.execute(
             "SELECT version FROM conversation_versions WHERE conversation_id = ?",
             (conversation_id,),
@@ -149,25 +296,42 @@ def save_fsm_state(
         return int(row["version"]) if row else expected_version + 1
 
 
-def recover_interrupted(state: ConversationState) -> ConversationState:
-    """Fail closed after a process restart when an effectful turn was interrupted mid-flight.
+def reconcile_place_order(user: dict, confirmation_id: str | None) -> dict[str, Any]:
+    """Authoritatively reconcile an uncertain `place_order` effect without replaying it.
 
-    Clears any unverified pending confirmation so a subsequent 'yes' cannot confirm an
-    ambiguous or interrupted operation.
+    Checks `orders` directly by `(user_id, confirmation_id)` rather than assuming a repeated
+    `CONFIRMATION_ALREADY_USED` error always returns `order_id`.
     """
-    if not state.in_flight_event_id:
-        return state
-    return replace(
-        state,
-        phase="ERROR_RECOVERY",
-        pending_confirmation_id=None,
-        pending_reconfirmation_id=None,
-        pending_total=None,
-        pending_cart_version=None,
-        pending_expires_at=None,
-        last_error_code="INTERRUPTED_TRANSITION",
-        in_flight_event_id=None,
-    )
+    if not confirmation_id:
+        return {"status": "unknown", "order_id": None, "note": "Missing confirmation_id; check order history."}
+    with db.read() as conn:
+        order = conn.execute(
+            "SELECT id, status FROM orders WHERE user_id = ? AND confirmation_id = ?",
+            (user["id"], confirmation_id),
+        ).fetchone()
+        if order:
+            return {"status": "completed", "order_id": order["id"], "order_status": order["status"]}
+        conf = conn.execute(
+            "SELECT used_at, expires_at FROM confirmations WHERE id = ? AND user_id = ?",
+            (confirmation_id, user["id"]),
+        ).fetchone()
+    if conf is None:
+        return {"status": "failed", "order_id": None, "note": "Confirmation not found for this user."}
+    if conf["used_at"] is not None:
+        return {"status": "unknown", "order_id": None, "note": "Confirmation was marked used but no order row matched; manual verification required."}
+    return {"status": "not_committed", "order_id": None, "note": "Confirmation is unused; do not replay automatically without user confirmation."}
+
+
+def reconcile_cart_effect(user: dict, expected_cart_version: int | None) -> dict[str, Any]:
+    """Reconcile an uncertain cart mutation by reading the authoritative cart without resending the batch."""
+    from ..services import cart as cart_service
+
+    view = cart_service.view(user)
+    if expected_cart_version is None:
+        return {"status": "unknown", "cart": view, "note": "Missing expected_cart_version; inspect current cart."}
+    if view["version"] > expected_cart_version:
+        return {"status": "changed", "cart": view, "note": "Cart version advanced; batch may have committed or cart changed externally. Do not resend."}
+    return {"status": "unchanged", "cart": view, "note": "Cart version is still at expected_version; batch did not commit."}
 
 
 @dataclass(frozen=True)
@@ -175,25 +339,42 @@ class EffectExecutionSummary:
     succeeded: tuple[Effect, ...]
     failed_effect: Effect | None
     results: tuple[dict, ...]
+    outcome: EffectOutcome = "succeeded"
     error_code: str | None = None
     error_message: str | None = None
 
     @property
     def ok(self) -> bool:
-        return self.failed_effect is None
+        return self.outcome == "succeeded" and self.failed_effect is None
 
 
 async def execute_effects(
     effects: Iterable[Effect],
     handler: EffectHandler,
 ) -> EffectExecutionSummary:
-    """Execute FSM effects sequentially through the authoritative handler, halting on first failure.
+    """Execute FSM effects sequentially through the authoritative handler.
 
-    Does NOT swallow exceptions as success and does NOT retry partial mutations.
+    Safety guarantees:
+    - Refuses more than one mutating `CALL_TOOL` effect per transition.
+    - Requires `result.get("ok") is True` for success (missing `ok` is NEVER treated as success).
+    - Classifies outcomes explicitly as `succeeded`, `continuation`, `failed`, or `unknown`.
+    - Never reports timeouts, exceptions, or malformed responses as definite failures.
     """
+    effect_list = list(effects)
+    mutating_count = sum(1 for e in effect_list if e.kind == "CALL_TOOL" and e.tool_name in _MUTATING_TOOLS)
+    if mutating_count > 1:
+        return EffectExecutionSummary(
+            succeeded=(),
+            failed_effect=effect_list[0] if effect_list else None,
+            results=(),
+            outcome="failed",
+            error_code="MULTIPLE_MUTATIONS_REFUSED",
+            error_message="Refusing to execute more than one mutating tool effect per transition.",
+        )
+
     succeeded: list[Effect] = []
     results: list[dict] = []
-    for effect in effects:
+    for effect in effect_list:
         try:
             result = await handler(effect)
         except Exception as exc:
@@ -201,6 +382,7 @@ async def execute_effects(
                 succeeded=tuple(succeeded),
                 failed_effect=effect,
                 results=tuple(results),
+                outcome="unknown",
                 error_code="EFFECT_EXCEPTION",
                 error_message=type(exc).__name__,
             )
@@ -209,22 +391,47 @@ async def execute_effects(
                 succeeded=tuple(succeeded),
                 failed_effect=effect,
                 results=tuple(results),
+                outcome="unknown",
                 error_code="INVALID_EFFECT_RESULT",
                 error_message="Effect handler did not return a dict.",
             )
         results.append(result)
-        if not result.get("ok", True):
+        ok_val = result.get("ok")
+        if ok_val is not True:
+            if "ok" not in result or not isinstance(ok_val, bool):
+                return EffectExecutionSummary(
+                    succeeded=tuple(succeeded),
+                    failed_effect=effect,
+                    results=tuple(results),
+                    outcome="unknown",
+                    error_code="MISSING_OK_FIELD",
+                    error_message="Effect handler result did not include boolean ok=True.",
+                )
             err = result.get("error") if isinstance(result.get("error"), dict) else {}
+            code = str(err.get("code") or "EFFECT_FAILED")
+            message = str(err.get("message") or "Effect execution failed.")
+            if code == "RECONFIRMATION_REQUIRED":
+                return EffectExecutionSummary(
+                    succeeded=tuple(succeeded),
+                    failed_effect=effect,
+                    results=tuple(results),
+                    outcome="continuation",
+                    error_code=code,
+                    error_message=message,
+                )
+            outcome: EffectOutcome = "unknown" if code in _UNKNOWN_ERROR_CODES else "failed"
             return EffectExecutionSummary(
                 succeeded=tuple(succeeded),
                 failed_effect=effect,
                 results=tuple(results),
-                error_code=str(err.get("code") or "EFFECT_FAILED"),
-                error_message=str(err.get("message") or "Effect execution failed."),
+                outcome=outcome,
+                error_code=code,
+                error_message=message,
             )
         succeeded.append(effect)
     return EffectExecutionSummary(
         succeeded=tuple(succeeded),
         failed_effect=None,
         results=tuple(results),
+        outcome="succeeded",
     )

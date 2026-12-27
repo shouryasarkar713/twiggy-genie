@@ -317,12 +317,13 @@ def test_upgrading_an_existing_database_keeps_its_data(tmp_path, monkeypatch):
         "004_intent_shadow.sql",
         "005_conversation_version.sql",
         "006_turn_traces.sql",
+        "007_fsm_effects.sql",
     ]
     assert db.migrate() == expected and db.migrate() == []
     assert snapshot() == before
 
     new = ("group_sessions", "group_members", "group_lines", "group_order_lines")
-    additive = ("intent_shadow_logs", "turn_traces", "conversation_versions")
+    additive = ("intent_shadow_logs", "turn_traces", "conversation_versions", "fsm_effects")
     with db.read() as conn:
         tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
         indexes = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'index'")}
