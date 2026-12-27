@@ -202,6 +202,13 @@ def test_hunger_and_small_talk_add_nothing(make_user, model, message):
     assert _held(client) == [] and turn["preview"] is None, turn["done"]["ledger"]
 
 
+@pytest.mark.parametrize("message", ["कोई भी खुला रेस्टोरेंट चलेगा, आप चुन लीजिए।", "koi bhi chalega, aap chun lo"])
+def test_leaving_the_choice_to_genie_in_hindi_is_a_request(make_user, model, message):
+    client, chat = _chat(make_user)
+    _say(client, chat, model, message, [_add(MUTTON)], [PREVIEW])
+    assert _held(client) == [(MUTTON, 1)]
+
+
 def test_a_dish_taken_out_is_not_brought_back_unasked(make_user, model):
     client, chat = _chat(make_user)
     cart_svc.add(_uid(client), CHICKEN, 1)

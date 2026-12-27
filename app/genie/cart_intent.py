@@ -25,7 +25,7 @@ _VAGUE_MARKER = frozenset("hungry starving famished something bhook bhookh kuch"
 _REQUESTS = re.compile(r"\b(?:add\w*|order|get|send|bring|buy|put|have|take|want|need|give|go with|go for|do it|make|swap|replace|instead|"
                        r"chahiye|mangwa\w*|mangao|bhej\w*|lagao|laga|daal\w*|dal do|de do|dena|karo|kar do|kardo|yes|yeah|yep|ok|okay|sure|haan|"
                        r"theek|chalo|first|second|third|1st|2nd|3rd|one|that|this|same|usual|both|either|any|anything|whichever|choose|pick|"
-                       r"decide|surprise|wala|wali|wahi|plates?|portions?|feed me|let'?s|sounds good|please)\b")
+                       r"decide|surprise|chalega|chal jayega|chun\w*|wala|wali|wahi|plates?|portions?|feed me|let'?s|sounds good|please)\b")
 
 
 # what may surround a dish's name in a message that only says which one, and how many, and asks to see the total
@@ -63,7 +63,7 @@ def asks_for_something(parsed: nlu.Parsed) -> bool:
             or parsed.diet or parsed.allergens or parsed.min_spice is not None or parsed.max_spice is not None
             or parsed.max_total is not None or parsed.max_eta is not None):
         return True
-    if _REQUESTS.search(parsed.text):
+    if _REQUESTS.search(parsed.text) or re.search(r"[\u0900-\u097F]", parsed.text):  # words not read are not called talk
         return True
     return any(name in parsed.text for name in nlu.restaurant_names())
 
