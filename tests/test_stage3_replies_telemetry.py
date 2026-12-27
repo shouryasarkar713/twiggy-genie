@@ -439,3 +439,23 @@ def test_p2_7_prune_all_deletes_old_traces_and_shadow_logs(server, monkeypatch):
     with db.read() as conn:
         shadow_ids = {r[0] for r in conn.execute("SELECT id FROM intent_shadow_logs WHERE conversation_id='c_p7'")}
     assert "shd_p7_new" in shadow_ids and "shd_p7_old" not in shadow_ids
+
+
+def test_p2_7_bounded_batch_size_pruning(monkeypatch):
+    monkeypatch.setenv("GENIE_TELEMETRY_ENABLED", "1")
+    now = time.time()
+    old_ts = now - (45 * 86400.0)
+    for i in range(4):
+        telemetry.record_trace(
+            telemetry.TraceRecord(
+                trace_id=f"trc_bnd_{i}",
+                turn_id=f"trn_bnd_{i}",
+                conversation_id="c_bnd",
+                user_ref="uh_bnd",
+                created_at=old_ts + i,
+            )
+        )
+    deleted_first = telemetry.prune_traces(retention_days=30, now=now, batch_size=2)
+    assert deleted_first == 2
+    deleted_second = telemetry.prune_traces(retention_days=30, now=now, batch_size=2)
+    assert deleted_second == 2

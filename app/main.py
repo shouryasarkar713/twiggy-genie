@@ -33,13 +33,13 @@ class Chat(api.TextOnly):
 
 
 async def _simulate():
-    last_prune = 0.0
+    last_prune: float | None = None
     while True:
         try:
             await asyncio.to_thread(orders.tick)
             await asyncio.to_thread(group_orders.purge)
             now = asyncio.get_running_loop().time()
-            if now - last_prune >= 3600.0:
+            if last_prune is None or now - last_prune >= 3600.0:
                 await asyncio.to_thread(telemetry.prune_all)
                 last_prune = now
         except Exception:

@@ -312,36 +312,48 @@ def query_traces(
     return out
 
 
-def prune_traces(*, retention_days: int | None = None, now: float | None = None) -> int:
-    """Delete turn traces older than `retention_days` (default: `settings.telemetry_retention_days`)."""
+def prune_traces(*, retention_days: int | None = None, now: float | None = None, batch_size: int = 500) -> int:
+    """Delete up to `batch_size` turn traces older than `retention_days`."""
     days = settings.telemetry_retention_days if retention_days is None else max(0, int(retention_days))
+    limit = max(1, int(batch_size))
     cutoff = (time.time() if now is None else now) - (days * 86400.0)
     with db.write() as conn:
-        cur = conn.execute("DELETE FROM turn_traces WHERE created_at < ?", (cutoff,))
+        cur = conn.execute(
+            "DELETE FROM turn_traces WHERE rowid IN ("
+            "SELECT rowid FROM turn_traces WHERE created_at < ? ORDER BY created_at LIMIT ?"
+            ")",
+            (cutoff, limit),
+        )
         return cur.rowcount
 
 
-def prune_shadow_logs(*, retention_days: int | None = None, now: float | None = None) -> int:
-    """Delete shadow intent logs older than `retention_days` (default: `settings.telemetry_retention_days`)."""
+def prune_shadow_logs(*, retention_days: int | None = None, now: float | None = None, batch_size: int = 500) -> int:
+    """Delete up to `batch_size` shadow intent logs older than `retention_days`."""
     days = settings.telemetry_retention_days if retention_days is None else max(0, int(retention_days))
+    limit = max(1, int(batch_size))
     cutoff = (time.time() if now is None else now) - (days * 86400.0)
     with db.write() as conn:
-        cur = conn.execute("DELETE FROM intent_shadow_logs WHERE created_at < ?", (cutoff,))
+        cur = conn.execute(
+            "DELETE FROM intent_shadow_logs WHERE rowid IN ("
+            "SELECT rowid FROM intent_shadow_logs WHERE created_at < ? ORDER BY created_at LIMIT ?"
+            ")",
+            (cutoff, limit),
+        )
         return cur.rowcount
 
 
-def prune_all(*, retention_days: int | None = None, now: float | None = None) -> dict[str, int]:
+def prune_all(*, retention_days: int | None = None, now: float | None = None, batch_size: int = 500) -> dict[str, int]:
     """Bounded retention cleanup for both `turn_traces` and `intent_shadow_logs` (P2-7).
 
     Never raises; telemetry maintenance must not affect commerce or chat turns.
     """
     deleted = {"turn_traces": 0, "intent_shadow_logs": 0}
     try:
-        deleted["turn_traces"] = prune_traces(retention_days=retention_days, now=now)
+        deleted["turn_traces"] = prune_traces(retention_days=retention_days, now=now, batch_size=batch_size)
     except Exception as exc:
         log.warning("turn_traces retention cleanup failed safely (%s)", type(exc).__name__)
     try:
-        deleted["intent_shadow_logs"] = prune_shadow_logs(retention_days=retention_days, now=now)
+        deleted["intent_shadow_logs"] = prune_shadow_logs(retention_days=retention_days, now=now, batch_size=batch_size)
     except Exception as exc:
         log.warning("intent_shadow_logs retention cleanup failed safely (%s)", type(exc).__name__)
     return deleted
