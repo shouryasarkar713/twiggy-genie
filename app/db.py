@@ -5,6 +5,7 @@ confirmation id) holds the database write lock from the first read to the commit
 across threads and across processes."""
 from __future__ import annotations
 
+import importlib.util
 import sqlite3
 import time
 from contextlib import contextmanager
@@ -86,8 +87,19 @@ def write():
         conn.close()
 
 
+def _load_python_migration(path: Path):
+    spec = importlib.util.spec_from_file_location(f"twiggy_migration_{path.stem}", path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"Could not load Python migration: {path}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    if not callable(getattr(module, "apply", None)):
+        raise RuntimeError(f"Python migration {path.name} must define callable apply(conn)")
+    return module.apply
+
+
 def migrate() -> list[str]:
-    """Apply any unapplied SQL files in app/migrations, in name order.
+    """Apply any unapplied SQL or Python migrations in app/migrations, in name order.
 
     Concurrency-safe across simultaneous process startups: acquires `BEGIN IMMEDIATE`,
     re-reads `schema_migrations` inside the write lock, and executes each migration's DDL
@@ -111,7 +123,11 @@ def migrate() -> list[str]:
 
         _run_busy_retry(_ensure_table)
 
-        for path in sorted(MIGRATIONS.glob("*.sql")):
+        migration_files = sorted(
+            p for p in MIGRATIONS.iterdir()
+            if p.is_file() and p.suffix in (".sql", ".py") and not p.name.startswith("_")
+        )
+        for path in migration_files:
             def _apply_one(p: Path = path) -> bool:
                 conn.execute("BEGIN IMMEDIATE")
                 try:
@@ -121,9 +137,13 @@ def migrate() -> list[str]:
                     if exists:
                         conn.execute("COMMIT")
                         return False
-                    script = p.read_text(encoding="utf-8")
-                    for stmt in _split_sql_statements(script):
-                        conn.execute(stmt)
+                    if p.suffix == ".sql":
+                        script = p.read_text(encoding="utf-8")
+                        for stmt in _split_sql_statements(script):
+                            conn.execute(stmt)
+                    else:
+                        apply_fn = _load_python_migration(p)
+                        apply_fn(conn)
                     conn.execute("INSERT INTO schema_migrations (name) VALUES (?)", (p.name,))
                     conn.execute("COMMIT")
                     return True

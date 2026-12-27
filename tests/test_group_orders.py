@@ -318,6 +318,7 @@ def test_upgrading_an_existing_database_keeps_its_data(tmp_path, monkeypatch):
         "005_conversation_version.sql",
         "006_turn_traces.sql",
         "007_fsm_effects.sql",
+        "008_conversation_version_repair.py",
     ]
     assert db.migrate() == expected and db.migrate() == []
     assert snapshot() == before
