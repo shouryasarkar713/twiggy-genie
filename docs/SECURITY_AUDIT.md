@@ -2,6 +2,22 @@
 
 Five review rounds attacked the running application. Each was done by a separate AI agent with a fresh context, given the requirements and code but not the implementer's conclusions. They are instances of the same model family as the implementer, so this is **not** a substitute for a human or third-party review.
 
+## Current state (2026-12-28)
+
+| Checked | Result | Test |
+|---|---|---|
+| Tokens | signature, algorithm, expiry, not-before, issuer and audience, each wrong alone, on REST and MCP | `test_deployment_ready.py` |
+| Ownership | carts, orders, confirmations, chats and retry keys of others | `test_stage4_security.py`, `test_idempotency.py` |
+| Evaluation token, API pages | off in production unless switched on by name. **On in the live demo**, for the assignment's tests | `test_deployment_ready.py` |
+| Browser | no cross-origin access, content policy, HSTS in production | `test_deployment_ready.py` |
+| Limits | body size, sign-in, sign-up, chat, model budget; per process | `test_api.py`, `test_review2.py` |
+| Stored secrets | passwords with scrypt, users' API keys with AES-256-GCM | `test_runtime.py` |
+| Logs and telemetry | credentials removed by pattern; telemetry stores only listed words and is off | `test_deployment_ready.py`, `test_stage3_replies_telemetry.py` |
+
+**Open:** no dependency vulnerability scan was run; no person outside the project has reviewed the code; a single token cannot be cancelled before it expires; an outside MCP client can order without asking its user.
+
+The rounds below are history, newest first. Test counts and file names in them are of their day.
+
 ## Round 13 (Claude CLI runtime and AI connections, 2026-12-25)
 
 A fresh reviewer attacked the new code by running it. A second attacked the narrowed ordering guards.

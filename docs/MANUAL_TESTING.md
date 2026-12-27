@@ -1,10 +1,12 @@
 # Manual acceptance checks
 
+The two runs below were made on 2026-12-25, on the code of that day; they were not repeated on the submitted code. The live demo was checked separately: [submission/DEPLOYMENT_VERIFICATION.md](submission/DEPLOYMENT_VERIFICATION.md).
+
 Run with `TWIGGY_NOW=2026-01-15T13:00:00` so restaurants are open. Tick only what you actually did.
 
 ## Visible-browser run with Claude Haiku, 2026-12-25 (performed by the coding agent)
 
-The application from `feat/claude-haiku-cli-runtime`, answering with `claude-haiku-5-5` through the Claude Code CLI
+The application answering with `claude-haiku-5-5` through the Claude Code CLI
 2.1.346 (team subscription login). No NVIDIA key was present. Fresh database, clock at 13:00 on 2026-01-15. The agent
 used the desktop app's built-in browser; the second group participant and read-aloud used a separate Microsoft Edge
 profile driven by Playwright. Carts were read from the page and orders from the database.
@@ -24,7 +26,7 @@ profile driven by Playwright. Carts were read from the page and orders from the 
 | K | Hinglish order, correction, replacement, confirm | **failed once**: after "remove the 400 limit" the model said it was removed while the app still held it. Fixed, covered by tests; not repeated by hand |
 | L | suggestions | pass: live Open-Meteo weather, restrictions and budget respected; the hour is the frozen clock's |
 
-**Repeated on the later code (runtime branch), ordering tests only:** A passes (one order of two). B passes
+**Repeated later that day, ordering tests only:** A passes (one order of two). B passes
 except **"one idli sambar will do", which is refused** (a known gap: lowering a quantity in wording the app does not
 recognise). J passes. K's limit failure was still there ("remove the 400 limit" set 400 again); fixed, and re-checked in
 the browser. C to I and L were not repeated after the guard changes, which do not touch them. After the lowering fix, "one idli

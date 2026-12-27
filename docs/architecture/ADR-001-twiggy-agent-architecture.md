@@ -1,10 +1,8 @@
 # ADR-001: Twiggy Genie agent architecture
 
-- Status: accepted by the project owner as the direction for this and later milestones
+- Status: accepted. Decisions 1 to 4 are in force. Of decision 5, stages 1 to 3 are built and switched off by default; from stage 4 the MCP and provider hardening is done, the removal of legacy parsing and OAuth are not. See [STATE_MACHINE.md](STATE_MACHINE.md)
 - Date: 27 December 2026
-- Base commit: `677611ddd8548bc064dca442a887e0fa632445d8`
-- Inputs: the problem statement, the architecture research report, two independent open-source reuse reports, the Stage 0
-  review, remediation and closure reports, and the source itself
+- Written against commit `677611d`, before that work began
 
 ## Context
 
@@ -43,8 +41,6 @@ atomic; a sequence of calls is not.
 
 ### 5. Agreed future stages
 
-These are design decisions. They are **not** permission to implement them without a separate task.
-
 | Stage | Content |
 |---|---|
 | 1 | Pydantic `IntentFrame` extraction over the existing model transports, shadow-only at first |
@@ -54,8 +50,8 @@ These are design decisions. They are **not** permission to implement them withou
 
 ## Consequences
 
-- Until Stage 1, restrictions, consent and several cart guards are still read by regular expressions. Fixes to them are
-  local and tested by paraphrase, and will be superseded.
+- On the default path restrictions, consent and several cart guards are still read by regular expressions. Fixes to them are
+  local and tested by paraphrase.
 - A batch that fails leaves the cart as it was, even when part of it was valid. The user is told which part failed and
   decides. This costs some task completions and is accepted.
 - `apply_cart_changes` is an addition. The eight required tool names and their schemas do not change.

@@ -1,6 +1,6 @@
 # Submission checklist
 
-What the assignment asks, where it is, and what shows it. Details per requirement: [../REQUIREMENTS.md](../REQUIREMENTS.md). Test counts and evaluation results: [RELEASE_READINESS_REPORT.md](RELEASE_READINESS_REPORT.md).
+What the assignment asks, where it is, and what shows it. Details per requirement: [../REQUIREMENTS.md](../REQUIREMENTS.md). Test counts and results: [../../FINAL_SUBMISSION_REPORT.md](../../FINAL_SUBMISSION_REPORT.md).
 
 | Asked for | Where | Shown by |
 |---|---|---|
@@ -27,13 +27,27 @@ They fetch a token from `/api/eval/token` and call `/mcp` **without** idempotenc
 
 A production server without those two settings refuses both, on purpose.
 
-## Before handing in
+## Done, and what shows it
 
-- [x] Public repository, branch `submission/2026-12-27`.
-- [ ] Let CI finish. It holds the only checks of the Docker image and of the browser pages on a clean machine.
-- [x] Live at https://twiggy-genie-c39d.onrender.com, checked with `python scripts/verify_deployment.py URL` (needs 10:00 to 23:00 IST).
-- [ ] Open the live address shortly before it is graded: a free service sleeps, and wakes empty.
-- [x] A model key is set on the host, and a whole order was made in the chat.
-- [ ] After grading set `EVAL_TOKEN_ENABLED=0` and `REQUIRE_IDEMPOTENCY_KEY=1` on the host.
-- [ ] Walk through [DEMO_GUIDE.md](DEMO_GUIDE.md) once.
-- [ ] Check that no key is in the repository: `git grep -nE "nvapi-|sk-ant-|AIza"` should show only tests and patterns.
+- [x] Repository public, created 2026-12-22, after the brief opened on 2026-12-21.
+- [x] No secret in the tree or the history: scanned by pattern, and for the developer's own model key. Only made-up test values were found.
+- [x] The live address opens without signing in to anything, and was checked from outside: [DEPLOYMENT_VERIFICATION.md](DEPLOYMENT_VERIFICATION.md).
+- [x] README: set-up, `.env.example`, test logins, feature status, limits.
+- [x] ARCHITECTURE.md: diagram, data model, trade-offs.
+- [x] `/api/eval/token`, `/mcp` and the eight tool names, exactly as asked, on the live service.
+- [x] A model key is set on the host, and a whole order was made in the live chat.
+- [x] Docker image built, checked and restarted, in CI.
+
+## Not done
+
+- [ ] Walk through [DEMO_GUIDE.md](DEMO_GUIDE.md) by hand from start to end. Its steps are covered by tests and by the evaluation, one by one, not as a tour.
+- [ ] Voice with a real microphone and speaker; a phone; a group order on two devices.
+- [ ] Connect from Cursor and Claude Desktop.
+- [ ] Evaluate the NVIDIA model on the submitted code.
+- [ ] A dependency vulnerability scan, and a security review by someone outside the project.
+- [ ] Choose a licence. Without one, others may read the code but not reuse it.
+
+## To remember
+
+- [ ] Keep the demo running until 31 January 2027, and open it shortly before it is graded: it sleeps, and wakes empty.
+- [ ] After grading, close the evaluation token and require keys.

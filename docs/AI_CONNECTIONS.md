@@ -46,7 +46,7 @@ on your own computer, without it, a key file is created beside the database. A h
 `TWIGGY_SECRETS_KEY` stores no keys. A key is never sent back to the browser; only its last four characters are shown.
 Keys go only to that provider's own address. Saving again replaces the key; Disconnect deletes it.
 
-Only NVIDIA and the Claude CLI have been run against live models in this project. The other providers share the
+Only NVIDIA and the Claude CLI have been run against live models. The other providers share the
 tested adapters and were checked with stand-ins, not with real accounts.
 
 ## Not offered

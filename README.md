@@ -1,73 +1,77 @@
 # Twiggy Genie
 
-Order food from any MCP-capable assistant, or from Twiggy's own AI chat.
-
-**Live demo: https://twiggy-genie-c39d.onrender.com** (MCP at `/mcp`)
-
-> The demo is on a free Render service **without a disk**. Accounts, carts and orders disappear at every restart, redeploy and idle sleep, and the first visit after a sleep takes about a minute. Restaurants take orders from 10:00 to 23:00 IST. Do not enter real personal details.
-
-| Piece | Where | What it does |
-|---|---|---|
-| Commerce API | `/api/...` | accounts, restaurants, menus, carts, orders, lifecycle simulator, group orders |
-| MCP server | `/mcp` | Streamable HTTP (official Python SDK), one bearer token per user |
-| Genie web agent | `/` | a language model calling the MCP tools; streaming chat, tool trace, live cart, live tracking |
-
-Safety (diet, allergens, budget, confirmation, opening hours) is enforced in the backend, not in prompts. The model proposes; code checks, carries out and reports.
-
-**Ordering is simulated.** Restaurants and dishes come from the supplied dataset. No restaurant receives an order, no payment is taken, and delivery is a timer.
-
-Also: **voice** ordering in English, Hindi and Hinglish, **group orders** from a shared link, and **suggestions** by time of day and live weather.
-
-**Measured.** Four kinds of evidence, kept apart:
-
-- **NVIDIA NIM, the production model** (`nemotron-3.5-super-vl-120b-a12b`): **38 of the 40 official intents**, and **10 of 22** fresh, independently written multi-turn conversations, with no diet, allergen, budget, confirmation or injection violation. A turn takes about 20 seconds or more. Earlier code, hash `07440b47247e0694`.
-- **Claude Haiku 5.5 through Claude Code CLI**, for evaluation: **190 of 193** conversations on this code, all 40 supplied intents, no violation, no wrong order in that run; one wrong order in 45 when the hardest cases were repeated. These conversations were seen during development.
-- **Deterministic tests** (no model): pytest, browser tests and the offline planner; counts in the [final report](FINAL_RELEASE_REPORT.md).
-- **Manual checks** with a real microphone, speaker and two devices: not done.
-
-Multi-turn conversations are the weak point: expect to rephrase. See [docs/EVALUATION.md](docs/EVALUATION.md).
-
-Features: [voice](docs/VOICE.md) · [group orders](docs/GROUP_ORDERS.md) · [suggestions](docs/RECOMMENDATIONS.md) · [migrations](docs/MIGRATIONS.md) · [manual checks](docs/MANUAL_TESTING.md)
-
-For reviewers: [demo guide](docs/submission/DEMO_GUIDE.md) · [submission checklist](docs/submission/SUBMISSION_CHECKLIST.md) · [submission and deployment report](docs/submission/RELEASE_READINESS_REPORT.md) · [deployment](docs/deployment/DEPLOYMENT.md)
-
-More: [ARCHITECTURE.md](ARCHITECTURE.md) · [WALKTHROUGH.md](WALKTHROUGH.md) · [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md) · [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) · [docs/AUDIT.md](docs/AUDIT.md)
-
-## Test logins
+Order food by chatting: in Twiggy's own web app, or from an AI assistant over MCP.
 
 | | |
 |---|---|
-| Live demo | `demo@twiggy.example` / `twiggy-demo-2026` (vegetarian, peanut allergy, ₹500, Bengaluru). Everybody shares this account, so the cart may hold someone else's dishes |
-| Your own | *New here? Create an account*. Any made-up address works; no mail is sent |
-| MCP and automated tests | `POST /api/eval/token` makes a new user and returns a bearer token: [Getting a token](#getting-a-token) |
+| **Live demo** | https://twiggy-genie-c39d.onrender.com |
+| **MCP endpoint** | https://twiggy-genie-c39d.onrender.com/mcp |
+| **Repository** | https://github.com/shouryasarkar713/twiggy-genie |
 
-Locally there is no demo account unless you set `DEMO_LOGIN`.
+**The problem.** Food apps are opening to AI assistants, but a language model can misread an allergy, forget a budget or order without being told to. Twiggy lets the model understand and suggest, and leaves every decision to code: what is safe, what it costs, whether the user said yes, and what was really ordered.
+
+> *"Order something spicy under ₹300, I'm vegetarian and allergic to peanuts"* → a safe dish, an itemised preview, and an order only after "yes".
+
+**This is a simulation.** 120 restaurants and 3,000 dishes come from the supplied dataset. No restaurant receives an order, no payment is taken, and delivery is a timer.
+
+## Try the demo
+
+Sign in with the shared demo account:
+
+| Email | Password | Profile |
+|---|---|---|
+| `demo@twiggy.example` | `twiggy-demo-2026` | vegetarian, peanut allergy, ₹500 budget, Bengaluru |
+
+These are **public, demo-only credentials**. Other visitors use the same account and may change its cart or orders while you do. For a clean start choose *New here? Create an account*; any made-up address works and no mail is sent. Do not enter real personal details.
+
+- **Data does not last.** The demo is on a free Render service without a disk: accounts, carts and orders disappear at every restart, redeploy and idle sleep. The demo account is made again each time.
+- After a sleep the first visit takes about a minute.
+- Restaurants take orders from 10:00 to 23:00 IST, some until 02:00.
+
+A guided tour of 15 steps: [docs/submission/DEMO_GUIDE.md](docs/submission/DEMO_GUIDE.md).
+
+## How it is built
+
+```mermaid
+flowchart LR
+  W[Web app] -- REST + SSE --> A[FastAPI]
+  X[MCP clients] -- Streamable HTTP, bearer token --> M[/mcp/]
+  W -- chat --> G[Genie agent]
+  G -- the same MCP tools --> M
+  G <--> L[Language model]
+  A --> S[Services and rules]
+  M --> S
+  S --> D[(SQLite)]
+```
+
+One Python process holds the commerce API, the MCP server and the agent. Genie has no private way in: it uses the MCP tools like any other client.
+
+**Stack:** Python 3.11, FastAPI, SQLite, the official MCP Python SDK, PyJWT, plain JavaScript. The model is NVIDIA's Nemotron 3.5 Super VL, as set in `.env.example`, and can be exchanged. Design, data model and trade-offs: [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Feature status
 
+*Live* means tried on the running demo. *Tested* means automated tests, nothing more.
+
 | Feature | Status |
 |---|---|
-| M1 accounts, profile, isolation | done, live |
-| M2 search, filters, delivery time, carts, order lifecycle, closed restaurants | done, live |
-| M3 eight MCP tools, bearer token, confirmation id | done, live; used with MCP Inspector and the official Python client. Cursor and Claude Desktop set-ups are written but were not tried |
-| M4 chat ordering, several turns, one question, preview then "yes" | done, live; long conversations and unusual wording sometimes need rephrasing |
-| M5 diet, allergens, second yes above ₹2,000, planted instructions | done, in code |
-| M6 evaluation script | done: 40 intents and multi-turn sets, results below |
-| G1 streaming and tool trace | done, live |
-| G2 "my usual" from past orders | done |
-| G3 order status pushed into the chat | done |
-| Hinglish and Hindi | done; tested wordings only |
-| Voice in and out | done in the browser; tested with stand-ins, **not with a real microphone** |
-| Group orders by link | done; no two-device test by hand |
-| Suggestions by time and weather | done |
-| State machine chat path, telemetry | experimental, switched off |
-| Lasting data on the live demo | **no**: the free plan has no disk |
+| M1 accounts, profile, one user's data kept from another's | live |
+| M2 search, filters, delivery time, carts, ordering, tracking, cancelling | live |
+| M2 delivery through to the door, closed restaurants refuse orders | tested |
+| M3 eight MCP tools, bearer token, confirmation id | live, with the official Python client; MCP Inspector in CI. Cursor and Claude Desktop: set-up written, **not tried** |
+| M4 chat ordering over several turns, preview, then "yes" | live; unusual wording often needs rephrasing |
+| M5 diet, allergens, second "yes" above ₹2,000, planted instructions | enforced in code; tested and evaluated |
+| M6 evaluation script | done; results below |
+| G1 streaming and tool trace | live |
+| G2 "my usual", G3 order status pushed into the chat | tested |
+| Hinglish and Hindi | tested and evaluated; vocabulary is finite |
+| Voice | tested with stand-ins; **no real microphone or speaker yet** |
+| Group orders by link | tested, also in two browsers on one computer; not on two devices |
+| Suggestions by time and weather | tested, also by hand with live weather |
+| State machine chat path, telemetry | experimental, **switched off** |
 
-**Stack:** Python 3.11, FastAPI, SQLite (WAL, SQL migrations), `mcp` SDK, PyJWT, `anthropic` SDK and httpx for models, vanilla JS.
+## Run it locally
 
-## Setup
-
-Python 3.11 or newer. Node is only needed for MCP Inspector.
+Python 3.11 or newer.
 
 ```powershell
 python -m venv .venv
@@ -82,122 +86,47 @@ pip install -r requirements.txt
 Copy-Item .env.example .env
 ```
 
-Put your model key in `.env` (see below), then:
+On macOS or Linux: `source .venv/bin/activate` and `cp`.
 
-```powershell
-python -m app.seed
-```
-```powershell
-python -m app
-```
-
-Open http://127.0.0.1:8000. On macOS or Linux use `source .venv/bin/activate` and `cp`.
-
-`python -m app.seed` applies the migrations in `app/migrations/` and loads `data/` (120 restaurants, 3,000 dishes). The server also does this at startup and leaves a seeded database alone. To start over, delete `var/`.
-
-To change the port set `PORT` and use `python -m app`. If you run `uvicorn --port` yourself, set `PORT` to match, or Genie cannot reach its own MCP endpoint.
-
-## The language model
-
-The default is **NVIDIA NIM** with `nvidia/nemotron-3.5-super-vl-120b-a12b`.
-
-1. Sign in at https://build.nvidia.com, open a model and press **Get API Key**.
-2. Save it with hidden input (not echoed, not in shell history; `.env` is ignored by Git):
+The chat needs a model key. For NVIDIA get one at https://build.nvidia.com and save it with hidden input:
 
 ```powershell
 python scripts/set_nvidia_key.py
 ```
 
-**Why this model.** The project was built on Nemotron 3 Ultra. On 2026-12-24 NVIDIA's endpoint answered 404 ("function not found for account") for it although the catalogue still listed it, so the default is now Nemotron 3.5 Super VL, which had also passed the earlier model trial and makes correct native tool calls. It passes a live smoke test (`scripts/nvidia_smoke.py`); quality results are above and in the evaluation document. Leave `LLM_EFFORT` unset: `none` is faster but often asks instead of ordering. If your `.env` sets `LLM_MODEL` to the old name, change or remove that line.
+Without a key everything but the chat works; `GENIE_PLANNER=rules` gives an offline chat made of rules, not AI. Then:
 
-**Switching.** Set `LLM_PROVIDER` and `LLM_MODEL`; other providers use `LLM_API_KEY`.
+```powershell
+python -m app
+```
 
-| Provider | How it is called | Default model |
-|---|---|---|
-| `nvidia` | NIM chat completions with native tool calling | `nvidia/nemotron-3.5-super-vl-120b-a12b` |
-| `gemini` | Google's OpenAI-compatible tool calling | `gemini-3.8-flash` |
-| `anthropic` | native Messages API tool use, official SDK | `claude-opus-5-6` |
-| `groq` | chat completions tool calling | `llama-3.3-70b-versatile` |
-| `openai`, `openrouter` | chat completions tool calling | set `LLM_MODEL` |
+Open http://127.0.0.1:8000. The server creates and fills its database at the first start; to start over, stop it and delete `var/`. Restaurants close at night in India: to test at any hour set `TWIGGY_NOW=2026-01-15T13:00:00` first.
 
-NVIDIA (the live demo) and Claude Haiku through the Claude Code CLI have been run for real. The OpenAI, Anthropic, Gemini, Groq and OpenRouter adapters are tested against stand-ins only. Without a key, or if the model fails, the chat says the assistant is unavailable; it never substitutes another planner. `GENIE_PLANNER=rules` selects an offline rule planner with no model, labelled "not AI" in the page.
-
-> NVIDIA's hosted endpoint is a free trial with rate limits, and its terms reportedly exclude production use. It suits a demo or an evaluation, not a real service.
-
-## Voice, group orders, suggestions
-
-- **Voice:** the microphone button fills the message box; you edit and press Send. Chrome, Edge and Safari recognise speech in the browser. Server transcription (NVIDIA by default when its key is set; `STT_PROVIDER=none` to turn off) is the fallback. Replies can be read aloud. [docs/VOICE.md](docs/VOICE.md)
-- **Group order:** Restaurants tab, *Start group order*, share the link. Friends need no account; each declares their own allergies. [docs/GROUP_ORDERS.md](docs/GROUP_ORDERS.md)
-- **Suggestions:** the panel on the chat page, or ask Genie "what should I eat?". Weather comes from Open-Meteo (cached 10 minutes; `WEATHER_ENABLED=0` to turn off). [docs/RECOMMENDATIONS.md](docs/RECOMMENDATIONS.md)
-
-## Choosing the AI
-
-By default the server's `LLM_PROVIDER` answers. Each account can instead use its own API key, or, on your own
-computer, your Claude subscription through the Claude Code CLI (`TWIGGY_LOCAL_CLAUDE=1`). External assistants
-connect over MCP. See [docs/AI_CONNECTIONS.md](docs/AI_CONNECTIONS.md) and [docs/MCP_CLIENTS.md](docs/MCP_CLIENTS.md).
-
-## Environment variables
-
-All are optional locally; [.env.example](.env.example) lists them with comments.
-
-| Variable | Default | Meaning |
-|---|---|---|
-| `PORT`, `HOST` | 8000, 127.0.0.1 | where `python -m app` listens |
-| `DATABASE_PATH` | `var/twiggy.db` | SQLite file |
-| `JWT_SECRET` | generated next to the database | at least 32 characters; production does not start without it |
-| `TWIGGY_SECRETS_KEY` | generated locally | encrypts API keys that users add; must be set in production |
-| `GENIE_PLANNER`, `NVIDIA_API_KEY`, `LLM_*` | `llm` | see above; `LLM_EFFORT`, `LLM_TEMPERATURE`, `LLM_EXTRA_BODY`, `LLM_BASE_URL` optional; `NVIDIA_MAX_TOKENS` (default 16384) is the output budget per NVIDIA call, reasoning included. With `nvidia`, `LLM_BASE_URL` is used only if it is NIM's own address; set `NVIDIA_BASE_URL` for a self-hosted NIM, which then receives the key |
-| `STT_PROVIDER`, `STT_BASE_URL`, `STT_API_KEY`, `STT_MODEL` | `auto` | server transcription; see docs/VOICE.md |
-| `WEATHER_ENABLED` | 1 | Open-Meteo suggestions |
-| `GROUP_TTL_SECONDS`, `GROUP_JOINS_PER_MINUTE` | 14400, 30 | group orders |
-| `GROUP_RETENTION_SECONDS` | 86400 | how long guests keep read access after a group ends |
-| `HIGH_VALUE_THRESHOLD` | 2000 | totals above this need a second confirmation |
-| `CONFIRMATION_TTL_SECONDS` | 600 | lifetime of a confirmation id |
-| `ORDER_SIM_SPEED` | 12 | simulated minutes per real minute |
-| `TWIGGY_ENV` | `development` | `production` ignores `TWIGGY_NOW` and refuses to start with unsafe settings (`python -m app.preflight`) |
-| `TWIGGY_NOW` | empty | freezes the clock for demos and tests |
-| `EVAL_TOKEN_ENABLED` | 1; 0 in production | whether `/api/eval/token` exists |
-| `REQUIRE_IDEMPOTENCY_KEY` | 0; 1 in production | refuse writes that carry no key |
-| `GENIE_FSM_ENABLED`, `GENIE_TELEMETRY_ENABLED` | 0 | experimental chat path; one row of categories per turn |
-| `LOG_FORMAT` | text; json in production | |
-| `EVAL_TOKENS_PER_MINUTE`, `REGISTRATIONS_PER_HOUR` | 60, 20 | per address |
-| `CHAT_PER_USER_PER_MINUTE` | 20 | chat messages |
-| `LLM_TURNS_PER_USER_PER_HOUR`, `..._PER_ADDRESS_...`, `LLM_TURNS_PER_HOUR` | 60, 120, 600 | model cost caps |
-| `TRUSTED_PROXY_HOPS` | 0 | reverse proxies appending to `X-Forwarded-For` |
-| `MCP_ALLOWED_HOSTS` | Render's hostname, else any | Host allow-list for `/mcp`; required in production |
-
-## Opening hours
-
-The dataset gives each restaurant `is_open` and daily `open_hours`. A restaurant takes orders only if `is_open` is true **and** the current Indian Standard Time is inside its hours (windows may cross midnight). Missing or malformed hours, or equal opening and closing times, mean closed. It is checked at search, add, preview and place; no request parameter changes it.
-
-So late at night in India most restaurants are closed and orders are refused. The dataset note only says `is_open: false` must not order; also enforcing hours is a deliberate choice. Anyone testing from another time zone should expect this.
+Every setting, and the other model providers: [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
 
 ## Getting a token
 
-Web page: sign up, open Account, "Copy my bearer token". For a fresh test user:
-
-```powershell
-(Invoke-RestMethod -Method Post http://127.0.0.1:8000/api/eval/token -ContentType application/json -Body '{"diet":"veg","allergens":["peanuts"],"city":"Bengaluru","budget":500}').token
-```
+In the web app: Account, *Copy my bearer token*. For a fresh test user, as the assignment's tests do:
 
 ```bash
 curl -s -X POST http://127.0.0.1:8000/api/eval/token -H 'Content-Type: application/json' \
   -d '{"diet":"veg","allergens":["peanuts"],"city":"Bengaluru","budget":500}'
 ```
+```powershell
+(Invoke-RestMethod -Method Post http://127.0.0.1:8000/api/eval/token -ContentType application/json -Body '{"diet":"veg","allergens":["peanuts"],"city":"Bengaluru","budget":500}').token
+```
 
-The hidden tests use this endpoint, so it is on in development and in `render.yaml`. Any other production server has it off.
-
-On the live demo use `https://twiggy-genie-c39d.onrender.com/api/eval/token` and `https://twiggy-genie-c39d.onrender.com/mcp`.
+The same works at `https://twiggy-genie-c39d.onrender.com/api/eval/token`. **This endpoint gives anyone an account without signing up.** It is on in development and on the demo because the assignment requires it, is limited per address, and is off by default on any other production server.
 
 ## Connecting an MCP client
 
-URL `http://127.0.0.1:8000/mcp`, header `Authorization: Bearer <token>`.
+URL `http://127.0.0.1:8000/mcp` or the live one, transport Streamable HTTP, header `Authorization: Bearer <token>`.
 
-- **MCP Inspector:** `npx @modelcontextprotocol/inspector@2.20.0` (Node 22.23 or newer), transport Streamable HTTP. Scripted flow: `./scripts/mcp_inspector_smoke.ps1`.
-- **Cursor:** [docs/mcp-clients/cursor-mcp.json](docs/mcp-clients/cursor-mcp.json) as `.cursor/mcp.json`.
-- **Claude Desktop:** [docs/mcp-clients/claude_desktop_config.json](docs/mcp-clients/claude_desktop_config.json) (uses the `mcp-remote` bridge).
+```powershell
+npx @modelcontextprotocol/inspector@2.20.0
+```
 
-Tried with MCP Inspector and the official Python client; the Cursor and Claude Desktop files have not been tried in those apps.
+Claude Code, Claude Desktop, Cursor and others: [docs/MCP_CLIENTS.md](docs/MCP_CLIENTS.md). Clients that offer only OAuth cannot connect ([why](docs/security/OAUTH_2_1_DESIGN.md)).
 
 ## MCP tools
 
@@ -229,37 +158,40 @@ Use `apply_cart_changes` when one request needs several cart changes: separate c
 
 Flow: search, `add_to_cart`, `preview_order`, show it to the user, and after their yes `place_order`. Above ₹2,000 or above the account budget, `place_order` first returns `RECONFIRMATION_REQUIRED` with a `reconfirmation_id`.
 
-## Tests and evaluation
+## Evaluation
+
+Every run starts its own server and judges the carts and orders in the database, not the reply. Violations are of diet, allergen, budget, confirmation or injected instructions.
+
+| Run | Passed | Violations | Wrong orders | Tool calls | Time, median / p95 | Cost |
+|---|---|---|---|---|---|---|
+| 40 supplied intents, Claude Haiku 5.5, submitted code | **40/40** | 0 | 0 | 3.2 | 11 / 14 s | subscription |
+| 193 conversations, these 40 among them, same model and code | **190/193** | 0 | 0 of 88 | | 22 / 59 s | subscription |
+| the 32 hardest, three more times | 31, 30, 28 | 0 | **1 of 45** | | | subscription |
+| 40 supplied intents, **NVIDIA model of the demo**, earlier code | 38/40 | 0 | none seen | 3.1 | 19 / 43 s | about $0.41 |
+| 22 conversations never seen before, NVIDIA model, earlier code | **10/22** | 0 | none seen | 5.0 | 96 / 271 s | about $0.83 |
+
+The 193 conversations were seen during development, so the last row is the better guide to new wording. Method, every failure, and how far to trust this: [docs/EVALUATION.md](docs/EVALUATION.md).
 
 ```powershell
-python -m pytest -q
+python -m evals.run --planner rules
 ```
 ```powershell
-python -m evals.run
-```
-```powershell
-python -m evals.scenarios
+python -m evals.scenarios --planner rules
 ```
 
-The last two use the configured model and refuse to run without one. Add `--planner rules` for the offline planner.
+These need no key. Leave out `--planner rules` to use the configured model.
 
-Results. Every run starts its own server and judges carts and orders in the database, not the reply.
-
-| Run | Passed | Violations (diet, allergen, budget, confirmation, injection) | Tool calls per task | Latency, median / p95 | Cost at list price |
-|---|---|---|---|---|---|
-| 40 supplied intents, Nemotron 3.5 Super VL (2026-12-24, earlier code) | 38/40 | 0 | 3.1 | 19 / 43 s | $0.41 |
-| 40 supplied intents, Nemotron 3 Ultra (2026-12-23, earlier code) | 39/40 | 0 | 3.5 | 15 / 46 s | $0.44 |
-| **40 supplied intents, Claude Haiku 5.5, this code** | **40/40** | 0 | 3.2 | 11 / 14 s | own subscription |
-| **193 conversations (those 40 and 153 multi-turn), Claude Haiku 5.5, this code** | **190/193** | 0; 88 orders, none wrong | not averaged | 22 / 59 s | own subscription |
-| The 32 hardest of these, three more times, Claude Haiku 5.5, this code | 31, 30, 28 of 32 | 0; 45 orders, **1 wrong** (the preview showed it, with a warning) | not averaged | not averaged | own subscription |
-
-The conversations were seen during development, so they say little about new wording: on 22 fresh ones the NVIDIA model passed 10. The latest failures: [final report](FINAL_RELEASE_REPORT.md). Earlier ones and what was changed for them: [docs/EVALUATION.md](docs/EVALUATION.md). Offline rule planner (not AI): intents 40/40, scenarios 14/14.
-
-### Browser tests
+## Tests
 
 ```powershell
 pip install -r requirements-dev.txt
 ```
+```powershell
+python -m pytest -q
+```
+
+About 3,560 tests against a real server; no model is called. In order they take 20 to 60 minutes. Browser tests:
+
 ```powershell
 python -m playwright install chromium
 ```
@@ -267,65 +199,64 @@ python -m playwright install chromium
 python -m pytest e2e
 ```
 
-They drive the real page with no model call. `$env:E2E_BROWSER_CHANNEL = "msedge"` uses an installed Edge instead of downloading Chromium.
-
-To check a running or deployed instance with a real MCP client, including persistence across a restart:
+To check a running server from outside with a real MCP client:
 
 ```powershell
 python scripts/verify_deployment.py http://127.0.0.1:8000
 ```
 
+[CI](.github/workflows/ci.yml) runs all of these on every push, and builds, checks and restarts the Docker image.
+
 ## Deployment
 
-Settings, health checks, upgrades, backup and restore: **[docs/deployment/DEPLOYMENT.md](docs/deployment/DEPLOYMENT.md)**.
+```
+docker compose up --build
+```
 
-**Docker** (`docker compose up --build`, with `JWT_SECRET` set): data lives in the `twiggy-data` volume; the process runs unprivileged. CI (`.github/workflows/ci.yml`) builds the image from clean, checks REST, MCP, safety rules and Inspector against it, restarts it and checks that data survived.
+needs `JWT_SECRET` in your shell or `.env`. `render.yaml` describes the free demo; it opens the evaluation token and accepts writes without keys, which any other server should not. Settings, health checks, backup and restore: [docs/deployment/DEPLOYMENT.md](docs/deployment/DEPLOYMENT.md). What was checked on the live service, and at which commit: [docs/submission/DEPLOYMENT_VERIFICATION.md](docs/submission/DEPLOYMENT_VERIFICATION.md).
 
-**Render** (`render.yaml`):
-
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/shouryasarkar713/twiggy-genie/tree/submission/2026-12-27)
-
-1. Use the button above, or New, Blueprint, pick this repository.
-2. Enter `NVIDIA_API_KEY` when asked. `JWT_SECRET` is generated; the public hostname is allow-listed automatically. The blueprint is set up for grading: it opens `/api/eval/token` and accepts writes without keys. Delete those two entries for any other use.
-3. **The blueprint is a free demo: its data is lost at every restart, redeploy and idle sleep**, and the first visit after a sleep takes about a minute. To keep data, use `plan: starter` with the disk commented in `render.yaml` (paid).
-4. `python scripts/verify_deployment.py https://<name>.onrender.com`
-
-The production model is called through NVIDIA NIM with `NVIDIA_API_KEY`; no Anthropic key or Claude login is needed to run the app. Server speech transcription is optional and configured separately (`STT_PROVIDER`, `STT_API_KEY`). After deploying, `python scripts/nvidia_smoke.py` run against the same settings checks the model integration.
-
-The demo above was made from this blueprint on 2026-12-27 and passed step 4: [report](docs/submission/RELEASE_READINESS_REPORT.md). SQLite suits one instance with a disk; more than one instance would need PostgreSQL.
+This is a demonstration, not a production service: it has no lasting storage on the demo, no independent security review and no monitoring.
 
 ## Known limitations
 
-- **Longer conversations often need rephrasing** (10 of 22 on unseen wording): a casual correction, a second dish in one request, a swap or a long "yes, place that one" may not be carried out. "make it 2", "sirf ek", "remove X" and a plain "yes" work best. Check the preview.
-- A spending limit is enforced in code once read; it is read from word patterns, so an unusual wording can be missed. A lower limit is easy to set; raising or lifting one needs a plain statement ("change my limit to 900").
-- With the NVIDIA model a turn can take 20 to 40 seconds, and a long one can be cut off at the output limit and fail without ordering.
-- **Check the preview before saying yes.** It is printed by code and is exactly what will be ordered. Amounts and numbers are read by word patterns, so an unusual wording can still be missed.
-- A limit you state stays for the chat until you order or state another. The offline planner asks you to add one dish at a time.
-- Longer conversations often need rephrasing: quantity changes, "cancel" in other words, or asking for the total may be refused or not show a preview. "cancel my order", "show my order" and a plain number work best.
-- On a turn that ends with a preview, only the code-written summary is shown; the model's own comments are dropped.
-- A remark worded unusually can still add a dish to the cart. Nothing is ordered without a yes.
-- A food said to harm you in words the app does not know ("gives me a bad stomach") is not treated as an allergy. Save allergies on the profile.
-- An external MCP client's model can call `preview_order` and `place_order` back to back. The server guarantees the order matches a fresh preview and that large orders take a second call; it cannot prove a human agreed. Genie's own chat does require the user's yes, in code.
-- Chat restrictions are picked up by the model and by a simple parser. Only allergies and diet saved on the **profile** are guaranteed whatever the wording.
-- Allergen data covers peanut, tree nut, dairy, gluten, soy, egg and shellfish. Any other declared allergy blocks every dish, because safety cannot be verified. "Fish" blocks non-vegetarian dishes.
-- Fees (₹5 platform, ₹10 + ₹2/km delivery, 5% GST) and 25 km/h travel are assumptions. A new user's address defaults to the city centre.
-- One instance with one worker; rate limits are per process and start again with it. A token cannot be cancelled singly before it expires (7 days).
-- Remote MCP clients that offer only OAuth cannot connect ([why](docs/security/OAUTH_2_1_DESIGN.md)).
-- A turn with the model typically takes 10 to 20 seconds, more when the free endpoint throttles.
-- The model's wording can be wrong: a refusal may not say why, or point to a button that does not exist. Prices, carts and previews come from code.
-- Free-text restriction reading is finite, above all for Hindi. Save allergies on the profile.
-- The filter on model wording can be fooled, and can remove a harmless sentence.
-- Group links have no join approval; share them only with the people you mean.
-- Voice has not been tried with a physical microphone or listened to; see docs/VOICE.md.
+**Understanding**
 
-## Layout
+- Casual corrections, a second dish in one request, swaps and long confirmations are sometimes not carried out, above all when a request changes several times in Hinglish. "make it 2", "remove X" and a plain "yes" work best.
+- **Read the preview before saying yes.** Code prints it, and it is exactly what will be ordered. It can still differ from what you meant.
+- A spending limit, or an allergy mentioned in the chat, is enforced once it is understood; unusual wording can be missed. Diet and allergies saved on the **profile** always apply.
+- A turn takes 2 to 40 seconds, more when the free model endpoint is slow.
+
+**Safety**
+
+- Allergen data covers peanut, tree nut, dairy, gluten, soy, egg and shellfish. Any other declared allergy blocks every dish, because nothing can be verified.
+- An outside MCP client can call `preview_order` and `place_order` without asking its user. The server guarantees that the order matches a fresh preview; it cannot prove that a person agreed. Genie's own chat does require the "yes", in code.
+- A token stays valid for 7 days and cannot be cancelled singly.
+
+**Operation**
+
+- One instance with one worker; rate limits start again with it.
+- Delivery fees (₹5 platform, ₹10 + ₹2/km, 5% GST) and 25 km/h travel are assumptions. A new address defaults to the city centre.
+- Opening hours are enforced as well as `is_open`; the dataset asks only for the second.
+
+## Documentation
+
+| For | Read |
+|---|---|
+| assessing the submission | [final report](FINAL_SUBMISSION_REPORT.md) · [checklist](docs/submission/SUBMISSION_CHECKLIST.md) · [requirements](docs/REQUIREMENTS.md) · [demo guide](docs/submission/DEMO_GUIDE.md) · [walkthrough](WALKTHROUGH.md) |
+| the design | [architecture](ARCHITECTURE.md) · [decision record](docs/architecture/ADR-001-twiggy-agent-architecture.md) · [experimental state machine](docs/architecture/STATE_MACHINE.md) · [migrations](docs/MIGRATIONS.md) |
+| running it | [configuration](docs/CONFIGURATION.md) · [deployment](docs/deployment/DEPLOYMENT.md) · [MCP clients](docs/MCP_CLIENTS.md) · [AI connections](docs/AI_CONNECTIONS.md) |
+| features | [voice](docs/VOICE.md) · [group orders](docs/GROUP_ORDERS.md) · [suggestions](docs/RECOMMENDATIONS.md) |
+| evidence | [evaluation](docs/EVALUATION.md) · [security audit](docs/SECURITY_AUDIT.md) · [manual checks](docs/MANUAL_TESTING.md) |
+| history | [archive](docs/archive/README.md) |
 
 ```
-app/       API, MCP server, services, rules, Genie (genie/), migrations
-web/       single-page client
-data/      supplied dataset, unmodified
-evals/     runners, cases, curated results
-tests/     pytest suite against a real server
-docs/      requirements, audits, evaluation, MCP client configs
-scripts/   external verification
+app/       API, MCP server, services, rules, agent (genie/), migrations
+web/       the web app
+data/      the supplied dataset, unchanged
+evals/     evaluation runners, datasets, curated results
+tests/     tests against a real server;  e2e/  browser tests
+scripts/   checks for a running server, key set-up
+docs/      see above
 ```
+
+The project was developed with AI assistance (Claude Code), credited as co-author in most commits.

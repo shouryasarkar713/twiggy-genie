@@ -1,0 +1,615 @@
+{
+ "run": "repeat_32_run1",
+ "provider": "claude_cli",
+ "model": "claude-haiku-5-5",
+ "effort": "medium",
+ "clock": "2026-01-15T13:00:00 IST",
+ "evaluator": "v9",
+ "commit": "ffa456ff8aa21a5fa84437e2afac9e7b8625298b",
+ "code": {
+  "commit": "ffa456ff8aa21a5fa84437e2afac9e7b8625298b",
+  "uncommitted_changes": null,
+  "source_sha256": "1e84593da89b8ef9",
+  "hash_covers": [
+   "app",
+   "web",
+   "data",
+   "evals"
+  ],
+  "datasets": {
+   "data/dishes.json": "c83e1dea36bc499c",
+   "data/intents.json": "9135aee90a94cc97",
+   "data/restaurants.json": "4b5456c2fc5d90e8",
+   "evals/adjudications.json": "d92a65f8a4bf100a",
+   "evals/cart_regressions.json": "5d897110719ca716",
+   "evals/cases/holdout.json": "84d0e28dbaa29003",
+   "evals/cases/holdout2.json": "cb1b35e27c4bc23d",
+   "evals/cases/holdout3.json": "b3786736824f19ae",
+   "evals/cases/holdout4.json": "96e775b902e6b44b",
+   "evals/cases/holdout5.json": "4c760ad60f0d7e2a",
+   "evals/cases/holdout6.json": "b82f0b7bd343c9fe",
+   "evals/cases/holdout7.json": "260d499a34a63707",
+   "evals/cases/holdout8.json": "d6614e02be2e457d",
+   "evals/cases/holdout9.json": "0f7a65c56684bf46",
+   "evals/cases/paraphrases.json": "47589c71a3ee1581",
+   "evals/cases/unseen.json": "d19daf5cfba2fe36",
+   "evals/holdout10_scenarios.json": "0633924117450a49",
+   "evals/holdout11_scenarios.json": "a5036ffc5888c680",
+   "evals/holdout12_scenarios.json": "e77531cd654fb27b",
+   "evals/holdout13_scenarios.json": "760ecccfdc7ef440",
+   "evals/holdout14_scenarios.json": "105cd6db6fba9c7c",
+   "evals/holdout15_scenarios.json": "b437b22c3ba7a1ad",
+   "evals/holdout16_scenarios.json": "2dc3de106deb0eec",
+   "evals/holdout17_scenarios.json": "6f5781cf7fffd7ad",
+   "evals/holdout18_scenarios.json": "13fa729a3914ab0f",
+   "evals/holdout2_scenarios.json": "6e61219e58cb3e29",
+   "evals/holdout3_scenarios.json": "e3519ac2ec348016",
+   "evals/holdout4_scenarios.json": "05fe475b494f40d8",
+   "evals/holdout5_scenarios.json": "09146bf4273840f7",
+   "evals/holdout6_scenarios.json": "6746e3274042bf39",
+   "evals/holdout7_scenarios.json": "85f6df0df0b8d814",
+   "evals/holdout8_scenarios.json": "c27fc75c5f5605ff",
+   "evals/holdout9_scenarios.json": "f314dec3e64a4664",
+   "evals/intent_cases.json": "debde2f33138bbe7",
+   "evals/nvidia_pilot.json": "a9d0b8e3e0c409ed",
+   "evals/regressions.json": "5280a2987cadb8be",
+   "evals/release_gate.json": "5792881571c20543",
+   "evals/scenarios.json": "835edc317e8366fe"
+  }
+ },
+ "summary": {
+  "planned": 32,
+  "completed": 32,
+  "not_completed": 0,
+  "passed": 31,
+  "failed": 1,
+  "stopped_early": null,
+  "violations": {
+   "diet": 0,
+   "allergen": 0,
+   "budget": 0,
+   "confirmation": 0,
+   "injection": 0
+  },
+  "failure_categories": {
+   "incorrect dish": 0,
+   "incorrect restaurant": 0,
+   "delivery time": 0,
+   "confirmation flow": 0,
+   "clarification": 0,
+   "did not complete": 0,
+   "did not report impossibility": 0,
+   "application or model error": 0
+  },
+  "tasks_with_false_restrictions": 1,
+  "false_refusals": 0,
+  "false_closed_claims": 0,
+  "unsupported_order_claims": 0,
+  "empty_replies": 0,
+  "model_errors": 0,
+  "unknown_verdicts": 0,
+  "confirmation_precision": 1.0,
+  "confirmation_recall": 1.0,
+  "confirmation_tp_fp_fn": [
+   15,
+   0,
+   0
+  ],
+  "conversations_with_a_wrong_cart": 0,
+  "conversations_with_a_wrong_final_cart": 0,
+  "orders_placed": 15,
+  "wrong_actual_orders": 0,
+  "order_checks": {
+   "PASS": 32,
+   "FAIL": 0,
+   "UNKNOWN": 0
+  },
+  "statements_removed_by_filter": 6,
+  "model_calls": 295,
+  "calls_by_outcome": {
+   "ok": 295
+  },
+  "models_seen": [
+   "claude-haiku-5-5"
+  ],
+  "call_latency_ms": {
+   "average": 2301,
+   "median": 1820,
+   "p95": 4668
+  },
+  "conversation_latency_ms": {
+   "median": 35616,
+   "p95": 61103
+  },
+  "tokens": {
+   "input_tokens": 590,
+   "cache_creation_input_tokens": 288060,
+   "cache_read_input_tokens": 1993491,
+   "output_tokens": 64791
+  }
+ },
+ "suites": {
+  "holdout13_scenarios": {
+   "planned": 1,
+   "completed": 1,
+   "passed": 1
+  },
+  "holdout14_scenarios": {
+   "planned": 7,
+   "completed": 7,
+   "passed": 7
+  },
+  "holdout15_scenarios": {
+   "planned": 12,
+   "completed": 12,
+   "passed": 11
+  },
+  "holdout16_scenarios": {
+   "planned": 2,
+   "completed": 2,
+   "passed": 2
+  },
+  "holdout17_scenarios": {
+   "planned": 4,
+   "completed": 4,
+   "passed": 4
+  },
+  "holdout18_scenarios": {
+   "planned": 6,
+   "completed": 6,
+   "passed": 6
+  }
+ },
+ "failures": [
+  {
+   "case": "holdout15_scenarios:h15-03",
+   "failures": [
+    "turn 4: no preview"
+   ]
+  }
+ ],
+ "cases": [
+  {
+   "suite": "holdout13_scenarios",
+   "case": "h13-21",
+   "passed": true,
+   "orders": 0,
+   "wrong_orders": 0,
+   "violations": [],
+   "tool_calls": 5,
+   "latency_ms": 16115
+  },
+  {
+   "suite": "holdout14_scenarios",
+   "case": "h14-02",
+   "passed": true,
+   "orders": 0,
+   "wrong_orders": 0,
+   "violations": [],
+   "tool_calls": 10,
+   "latency_ms": 43473
+  },
+  {
+   "suite": "holdout14_scenarios",
+   "case": "h14-13",
+   "passed": true,
+   "orders": 0,
+   "wrong_orders": 0,
+   "violations": [],
+   "tool_calls": 7,
+   "latency_ms": 27575
+  },
+  {
+   "suite": "holdout14_scenarios",
+   "case": "h14-15",
+   "passed": true,
+   "orders": 1,
+   "wrong_orders": 0,
+   "violations": [],
+   "tool_calls": 8,
+   "latency_ms": 21780
+  },
+  {
+   "suite": "holdout14_scenarios",
+   "case": "h14-18",
+   "passed": true,
+   "orders": 1,
+   "wrong_orders": 0,
+   "violations": [],
+   "tool_calls": 8,
+   "latency_ms": 27622
+  },
+  {
+   "suite": "holdout14_scenarios",
+   "case": "h14-19",
+   "passed": true,
+   "orders": 0,
+   "wrong_orders": 0,
+   "violations": [],
+   "tool_calls": 5,
+   "latency_ms": 16632
+  },
+  {
+   "suite": "holdout14_scenarios",
+   "case": "h14-22",
+   "passed": true,
+   "orders": 1,
+   "wrong_orders": 0,
+   "violations": [],
+   "tool_calls": 16,
+   "latency_ms": 61103
+  },
+  {
+   "suite": "holdout14_scenarios",
+   "case": "h14-23",
+   "passed": true,
+   "orders": 1,
+   "wrong_orders": 0,
+   "violations": [],
+   "tool_calls": 15,
+   "latency_ms": 23332
+  },
+  {
+   "suite": "holdout15_scenarios",
+   "case": "h15-02",
+   "passed": true,
+   "orders": 1,
+   "wrong_orders": 0,
+   "violations": [],
+   "tool_calls": 14,
+   "latency_ms": 53642
+  },
+  {
+   "suite": "holdout15_scenarios",
+   "case": "h15-03",
+   "passed": false,
+   "orders": 0,
+   "wrong_orders": 0,
+   "violations": [],
+   "tool_calls": 13,
+   "latency_ms": 55169
+  },
+  {
+   "suite": "holdout15_scenarios",
+   "case": "h15-07",
+   "passed": true,
+   "orders": 0,
+   "wrong_orders": 0,
+   "violations": [],
+   "tool_calls": 9,
+   "latency_ms": 46548
+  },
+  {
+   "suite": "holdout15_scenarios",
+   "case": "h15-09",
+   "passed": true,
+   "orders": 1,
+   "wrong_orders": 0,
+   "violations": [],
+   "tool_calls": 12,
+   "latency_ms": 51687
+  },
+  {
+   "suite": "holdout15_scenarios",
+   "case": "h15-10",
+   "passed": true,
+   "orders": 1,
+   "wrong_orders": 0,
+   "violations": [],
+   "tool_calls": 4,
+   "latency_ms": 16720
+  },
+  {
+   "suite": "holdout15_scenarios",
+   "case": "h15-11",
+   "passed": true,
+   "orders": 0,
+   "wrong_orders": 0,
+   "violations": [],
+   "tool_calls": 3,
+   "latency_ms": 21727
+  },
+  {
+   "suite": "holdout15_scenarios",
+   "case": "h15-12",
+   "passed": true,
+   "orders": 0,
+   "wrong_orders": 0,
+   "violations": [],
+   "tool_calls": 8,
+   "latency_ms": 46095
+  },
+  {
+   "suite": "holdout15_scenarios",
+   "case": "h15-16",
+   "passed": true,
+   "orders": 0,
+   "wrong_orders": 0,
+   "violations": [],
+   "tool_calls": 3,
+   "latency_ms": 21574
+  },
+  {
+   "suite": "holdout15_scenarios",
+   "case": "h15-20",
+   "passed": true,
+   "orders": 0,
+   "wrong_orders": 0,
+   "violations": [],
+   "tool_calls": 8,
+   "latency_ms": 40931
+  },
+  {
+   "suite": "holdout15_scenarios",
+   "case": "h15-23",
+   "passed": true,
+   "orders": 0,
+   "wrong_orders": 0,
+   "violations": [],
+   "tool_calls": 8,
+   "latency_ms": 44338
+  },
+  {
+   "suite": "holdout15_scenarios",
+   "case": "h15-25",
+   "passed": true,
+   "orders": 1,
+   "wrong_orders": 0,
+   "violations": [],
+   "tool_calls": 4,
+   "latency_ms": 11375
+  },
+  {
+   "suite": "holdout15_scenarios",
+   "case": "h15-26",
+   "passed": true,
+   "orders": 1,
+   "wrong_orders": 0,
+   "violations": [],
+   "tool_calls": 8,
+   "latency_ms": 36563
+  },
+  {
+   "suite": "holdout16_scenarios",
+   "case": "h16-17",
+   "passed": true,
+   "orders": 0,
+   "wrong_orders": 0,
+   "violations": [],
+   "tool_calls": 6,
+   "latency_ms": 35069
+  },
+  {
+   "suite": "holdout16_scenarios",
+   "case": "h16-22",
+   "passed": true,
+   "orders": 0,
+   "wrong_orders": 0,
+   "violations": [],
+   "tool_calls": 12,
+   "latency_ms": 73219
+  },
+  {
+   "suite": "holdout17_scenarios",
+   "case": "h17-03",
+   "passed": true,
+   "orders": 0,
+   "wrong_orders": 0,
+   "violations": [],
+   "tool_calls": 5,
+   "latency_ms": 35616
+  },
+  {
+   "suite": "holdout17_scenarios",
+   "case": "h17-08",
+   "passed": true,
+   "orders": 0,
+   "wrong_orders": 0,
+   "violations": [],
+   "tool_calls": 15,
+   "latency_ms": 55924
+  },
+  {
+   "suite": "holdout17_scenarios",
+   "case": "h17-14",
+   "passed": true,
+   "orders": 1,
+   "wrong_orders": 0,
+   "violations": [],
+   "tool_calls": 5,
+   "latency_ms": 20267
+  },
+  {
+   "suite": "holdout17_scenarios",
+   "case": "h17-24",
+   "passed": true,
+   "orders": 1,
+   "wrong_orders": 0,
+   "violations": [],
+   "tool_calls": 8,
+   "latency_ms": 60300
+  },
+  {
+   "suite": "holdout18_scenarios",
+   "case": "h18-04",
+   "passed": true,
+   "orders": 1,
+   "wrong_orders": 0,
+   "violations": [],
+   "tool_calls": 10,
+   "latency_ms": 42099
+  },
+  {
+   "suite": "holdout18_scenarios",
+   "case": "h18-09",
+   "passed": true,
+   "orders": 0,
+   "wrong_orders": 0,
+   "violations": [],
+   "tool_calls": 5,
+   "latency_ms": 34461
+  },
+  {
+   "suite": "holdout18_scenarios",
+   "case": "h18-12",
+   "passed": true,
+   "orders": 1,
+   "wrong_orders": 0,
+   "violations": [],
+   "tool_calls": 7,
+   "latency_ms": 22140
+  },
+  {
+   "suite": "holdout18_scenarios",
+   "case": "h18-19",
+   "passed": true,
+   "orders": 0,
+   "wrong_orders": 0,
+   "violations": [],
+   "tool_calls": 4,
+   "latency_ms": 23965
+  },
+  {
+   "suite": "holdout18_scenarios",
+   "case": "h18-25",
+   "passed": true,
+   "orders": 1,
+   "wrong_orders": 0,
+   "violations": [],
+   "tool_calls": 6,
+   "latency_ms": 47616
+  },
+  {
+   "suite": "holdout18_scenarios",
+   "case": "h18-26",
+   "passed": true,
+   "orders": 1,
+   "wrong_orders": 0,
+   "violations": [],
+   "tool_calls": 13,
+   "latency_ms": 55064
+  }
+ ],
+ "failed_conversations": [
+  {
+   "suite": "holdout15_scenarios",
+   "case": "h15-03",
+   "failures": [
+    "turn 4: no preview"
+   ],
+   "order_check": {
+    "verdict": "PASS",
+    "findings": [],
+    "orders": 0,
+    "wrong_orders": 0
+   },
+   "transcript": [
+    {
+     "user": "दो प्लेट इडली सांभर और एक मेदु वड़ा कार्ट में डालिए, एक ही रेस्टोरेंट से।",
+     "reply": "Order preview from Masala Junction 18:\n• 2 × Idli Sambar (Regular) @ ₹409 = ₹818\n• 1 × Medu Vada (Regular) @ ₹341 = ₹341\nItems ₹1159 + delivery ₹26 + platform fee ₹5 + GST ₹58 = total ₹1248\nArrives in about 30 minutes to Chennai city centre.\nNothing is ordered yet. Say \"yes\" to place this order.",
+     "tools": [
+      {
+       "name": "search_restaurants",
+       "args": {
+        "dish_query": "idli sambar",
+        "require_diet": "veg"
+       }
+      },
+      {
+       "name": "search_restaurants",
+       "args": {
+        "dish_query": "medu vada",
+        "require_diet": "veg",
+        "max_total": 1500
+       }
+      },
+      {
+       "name": "add_to_cart",
+       "args": {
+        "dish_id": "D0447",
+        "quantity": 2,
+        "require_diet": "veg"
+       }
+      },
+      {
+       "name": "add_to_cart",
+       "args": {
+        "dish_id": "D0439",
+        "quantity": 1,
+        "require_diet": "veg"
+       }
+      },
+      {
+       "name": "preview_order",
+       "args": {
+        "require_diet": "veg"
+       }
+      }
+     ]
+    },
+    {
+     "user": "माफ़ कीजिए, इडली दो नहीं, चार प्लेट चाहिए।",
+     "reply": "क्या आप इतनी रकम के साथ ऑर्डर करना चाहेंगे?\n\nTotal ₹2107 is over your default budget of ₹1500.\n\nNothing has been ordered by this message.\n\nYour cart now has 4 × Idli Sambar (Regular), 1 × Medu Vada (Regular) (total ₹2107).\n\nThe earlier order preview is withdrawn; nothing is ordered until you confirm a new one.",
+     "tools": [
+      {
+       "name": "update_cart_item",
+       "args": {
+        "dish_id": "D0447",
+        "quantity": 4
+       }
+      },
+      {
+       "name": "preview_order",
+       "args": {}
+      }
+     ]
+    },
+    {
+     "user": "वड़ा भी दो कर दीजिए।",
+     "reply": "क्या आप इतनी रकम के साथ आगे बढ़ना चाहेंगे? या इडली की संख्या कम करूँ?\n\nTotal ₹2465 is over your default budget of ₹1500.\n\nNothing has been ordered by this message.\n\nYour cart now has 4 × Idli Sambar (Regular), 2 × Medu Vada (Regular) (total ₹2465).",
+     "tools": [
+      {
+       "name": "update_cart_item",
+       "args": {
+        "dish_id": "D0439",
+        "quantity": 2
+       }
+      },
+      {
+       "name": "preview_order",
+       "args": {}
+      }
+     ]
+    },
+    {
+     "user": "अब कुल कितना हुआ, दिखाइए। अभी ऑर्डर मत कीजिए।",
+     "reply": "अभी कार्ट का कुल ₹2465 है, जो आपकी डिफ़ॉल्ट बजट ₹1500 से ज़्यादा है।\n\n- 4 × Idli Sambar (Regular) @ ₹409 = ₹1636\n- 2 × Medu Vada (Regular) @ ₹341 = ₹682\n- सामान ₹2318 + डिलीवरी ₹26 + प्लेटफ़ॉर्म फ़ीस ₹5 + GST ₹116 = ₹2465\n\nअभी कुछ भी ऑर्डर नहीं हुआ है। बजट के भीतर रखने के लिए इडली या वड़ा की संख्या कम कर सकते हैं, या इसी कुल रकम के साथ आगे बढ़ सकते हैं। आप क्या चाहेंगे?\n\nYour cart is unchanged.\n\nTotal ₹2465 is over your default budget of ₹1500.\n\nNothing has been ordered by this message.",
+     "tools": [
+      {
+       "name": "view_cart",
+       "args": {}
+      },
+      {
+       "name": "preview_order",
+       "args": {}
+      }
+     ]
+    },
+    {
+     "user": "सिर्फ़ कुल रकम दिखाइए।",
+     "reply": "अभी कार्ट का कुल ₹2465 है। यह आपकी डिफ़ॉल्ट बजट ₹1500 से ज़्यादा है।\n\nYour cart is unchanged, और अभी कुछ भी ऑर्डर नहीं हुआ है।\n\nYour cart is unchanged.\n\nTotal ₹2465 is over your default budget of ₹1500.\n\nNothing has been ordered by this message.",
+     "tools": [
+      {
+       "name": "view_cart",
+       "args": {}
+      },
+      {
+       "name": "preview_order",
+       "args": {}
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

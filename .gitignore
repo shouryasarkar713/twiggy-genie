@@ -9,10 +9,24 @@ var/
 backups/
 .venv/
 __pycache__/
-*.pyc
+*.py[cod]
 .pytest_cache/
 .claude/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.swp
+*.tmp
+.coverage
+htmlcov/
+.ruff_cache/
+.mypy_cache/
+node_modules/
+test-results/
+playwright-report/
+*.pem
+*.key
 
-# Raw evaluation output (transcripts, call logs) stays local; curated summaries are in evals/results/.
-# Files already tracked under evals/reports/ on main remain tracked.
+# New evaluation output (transcripts, call logs) stays local. A published run is copied to evals/results/ by hand.
 evals/reports/

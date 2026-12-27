@@ -164,7 +164,7 @@ A model that is missing, rate limited or failing produces an "unavailable" reply
 
 ### NVIDIA NIM
 
-`LLM_PROVIDER=nvidia` uses `https://integrate.api.nvidia.com/v1/chat/completions` with native `tools` / `tool_calls`, a key from `NVIDIA_API_KEY` that is never sent elsewhere, `temperature` 0.1 and `max_tokens` 4096. Streaming chunks are assembled by call index; the last usage figure of a response counts; `429` and `5xx` are retried with `retry-after`; an error chunk, `length` or `content_filter` ends the turn without running anything. Reasoning text is ignored and never shown.
+`LLM_PROVIDER=nvidia` uses `https://integrate.api.nvidia.com/v1/chat/completions` with native `tools` / `tool_calls`, a key from `NVIDIA_API_KEY` that is never sent elsewhere, `temperature` 0.1 and `max_tokens` 16384 (`NVIDIA_MAX_TOKENS`). Streaming chunks are assembled by call index; the last usage figure of a response counts; `429` and `5xx` are retried with `retry-after`; an error chunk, `length` or `content_filter` ends the turn without running anything. Reasoning text is ignored and never shown.
 
 Model selection: `scripts/nim_models.py` lists what a key can call, `scripts/nim_probe.py` sends one identical tool-calling request per model, and `scripts/pilot.py` runs six identical tasks through the real agent.
 
@@ -196,7 +196,7 @@ sequenceDiagram
   Note over O,D: worker died: after the 90 s lease the next one<br/>asks what became of the key, and never runs it blindly
 ```
 
-A preview can be confirmed only by the id that was on the user's screen; an edit in the same message withdraws it. Off, because it has far less live evidence than the default path.
+A preview can be confirmed only by the id that was on the user's screen; an edit in the same message withdraws it. Off, because it has far less live evidence than the default path. Details: [docs/architecture/STATE_MACHINE.md](docs/architecture/STATE_MACHINE.md).
 
 ## What the model says
 
@@ -229,9 +229,9 @@ PLACED → ACCEPTED (1 min) → PREPARING (2 min) → OUT_FOR_DELIVERY (after pr
 
 ## Evaluation
 
-`evals/run.py` and `evals/scenarios.py` start a fresh server, create users through `/api/eval/token`, chat over HTTP and judge carts and orders against the raw dataset with separately written logic. Model and rule-planner reports have different names and are never overwritten.
+`evals/run.py` and `evals/scenarios.py` start a fresh server, create users through `/api/eval/token`, chat over HTTP and judge carts and orders against the raw dataset with separately written logic. Reports are never overwritten. Results: [docs/EVALUATION.md](docs/EVALUATION.md).
 
-Claude Haiku 5.5 is used for evaluation only, through the Claude Code CLI and its own login (`evals/claude_cli.py`, `claude_server.py`, `claude_run.py`). Nothing under `app/` imports these, and the deployed application never starts the CLI. Evaluation results say nothing about the NVIDIA model, and the NVIDIA smoke test says nothing about conversation quality.
+The evaluation of the submitted code used Claude Haiku 5.5 through the Claude Code CLI (`evals/claude_run.py`), with the application's own adapter. A hosted server never starts the CLI. Those results say nothing about the NVIDIA model.
 
 ## Group access
 

@@ -1,6 +1,6 @@
 # Walkthrough
 
-Conversations below are real, from the 2026-12-23 runs with `nvidia/nemotron-3-ultra-550b-a55b` (summaries: `evals/results/nvidia/llm_r8_*.md`), shortened only where marked "...". Sections 5 and 8 say which fixes came after them.
+Answers to the questions the brief announces, with real conversations. Sections 2 to 5 quote runs of 2026-12-23 with Nemotron 3 Ultra, the default model then (`evals/results/nvidia/llm_r8_*.md`), shortened only where marked "..."; today's wording differs. Current results: [docs/EVALUATION.md](docs/EVALUATION.md).
 
 ## 1. Why does the confirmation id live in backend code?
 
@@ -74,6 +74,10 @@ Safe options are listed only after a yes, and one is added only when you ask for
 
 ## 5. Real failures and their corrections
 
+**Replies that did not match the cart (corrected on 2026-12-27).** After a refused or never attempted change the model could still say it was done. A turn that tries to change something now ends with what the record of calls and the saved cart show (`genie/outcomes.py`, `tests/test_truthful_replies.py`). Two of the conversations that failed for this reason, h16-08 and h18-26, pass since.
+
+**A wrong order, still open.** In one of three repeats of a long Hinglish conversation (h14-22) a pani puri was not added and a pav bhaji the user had taken back was. The preview listed exactly that and warned that the pani puri was missing; the scripted user said yes. The guards kept the order identical to the preview; they cannot make the preview match a wish that was misunderstood.
+
 **"No, two is enough" ordered three.** A fresh hold-out showed the guard against unasked removals refusing a smaller number the user stated, after which "yes" ordered the old three (the preview did show 3). Fixed with tests in `tests/test_holdout_fixes.py`.
 
 **"Your order is being placed now."** In a new hold-out conversation, after "order mat karna abhi" (don't order yet) a later "yes" got that reply. Nothing had been placed: the wording slipped past both the reply filter and the scorer, and was found by reading transcripts. Both now recognise it, and the rerun answers with a correction and a fresh preview.
@@ -95,11 +99,11 @@ Nothing was placed. "place order?" is a question, so the old preview was withdra
 
 ## 6. Latency, tokens and cost
 
-Run r8, per task (a whole conversation): median 13 to 17 seconds (28 for the longer regression conversations), 95th percentile up to about 90 seconds. About $0.013 per task at a third-party list price ($2.41 for 180 tasks). On 32 new requests, 30 passed the first time, with no safety violation. Details: [docs/EVALUATION.md](docs/EVALUATION.md).
+Run r8, per task (a whole conversation): median 13 to 17 seconds (28 for the longer regression conversations), 95th percentile up to about 90 seconds. About $0.013 per task at a third-party list price ($2.41 for 180 tasks). On 32 new requests, 30 passed the first time, with no safety violation. The present model takes 19 seconds an intent (median): [docs/EVALUATION.md](docs/EVALUATION.md).
 
 ## 7. How does the remote MCP server authenticate users?
 
-Each request to `/mcp` carries `Authorization: Bearer <JWT>`. The server verifies signature, audience and expiry, takes the user id from the token only, and puts it in the request scope that the tools read. No tool accepts a user id. A missing or forged token gets 401. Test tokens come from `POST /api/eval/token`, which creates a new user each time.
+Each request to `/mcp` carries `Authorization: Bearer <JWT>`. The server verifies signature, issuer, audience and expiry, takes the user id from the token only, and puts it in the request scope that the tools read. No tool accepts a user id. A missing or forged token gets 401. Test tokens come from `POST /api/eval/token`, which creates a new user each time.
 
 ## Live demonstration (about 5 minutes)
 
@@ -149,8 +153,8 @@ These need a person at the keyboard; [docs/MANUAL_TESTING.md](docs/MANUAL_TESTIN
 
 Plain cart instructions are carried out by code, not by the model (`app/genie/cart_commands.py`): set, add to, take from,
 remove a line, empty, and replace. The whole message has to be the instruction; anything more goes to the model, whose
-tool calls pass the same checks as before. Replies below are from a Claude Haiku 5.5 run on 2026-12-23
-(`evals/results/claude_haiku/targeted_2/`), shortened to the lines that matter.
+tool calls pass the same checks as before. Replies below are from a Claude Haiku 5.5 run on 2026-12-23,
+shortened to the lines that matter.
 
 | User | What happened |
 |---|---|

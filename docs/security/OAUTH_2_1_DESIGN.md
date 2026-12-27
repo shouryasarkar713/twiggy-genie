@@ -2,10 +2,7 @@
 
 > **Status, 2026-12-27: deferred, not implemented.** The MCP specification makes authorization optional; over HTTP, a server that supports it should follow its OAuth flow. Twiggy uses its own bearer tokens instead: they are signed, expire, name Twiggy as issuer and audience, and are checked on every request, but there is no authorization server and no protected-resource metadata (RFC 9728), so **Twiggy does not conform to that section**, and clients that offer only OAuth cannot connect (for example hosted "custom connectors"). Clients that can send a header, and any client through the stdio bridge, can: [../MCP_CLIENTS.md](../MCP_CLIENTS.md). The assignment asks for a bearer token, so nothing home-made was built in its place.
 
-> **Status: Design Document Only — NOT Implemented.**
-> This branch preserves existing PyJWT bearer authentication (`Authorization: Bearer <token>`)
-> and the unauthenticated evaluation token endpoint (`POST /api/eval/token`).
-> No production OAuth 2.1 flow is enabled in `feat/stages-1-4-foundation`.
+The rest of this document is the design to follow if OAuth is ever built.
 
 ## 1. Motivation & Target MCP Client Requirements
 
@@ -46,7 +43,7 @@ Recommendation: **Keep Twiggy strictly as a Resource Server first**, delegating 
 | Scope | Permitted Tools / Operations |
 |---|---|
 | `twiggy:read` | `search_restaurants`, `get_menu`, `get_suggestions`, `view_cart`, `track_order`, `get_order_history`, `view_group_order` |
-| `twiggy:cart` | `add_to_cart`, `update_cart_item`, `replace_cart_item`, `clear_cart` (and Stage 0 `apply_cart_changes`) |
+| `twiggy:cart` | `add_to_cart`, `update_cart_item`, `replace_cart_item`, `clear_cart`, `apply_cart_changes` |
 | `twiggy:order` | `preview_order`, `place_order`, `cancel_order` (still strictly requires valid single-use `confirmation_id` and high-value `reconfirmation_id`!) |
 | `twiggy:profile` | Read-only `/api/me` diet/allergen/city metadata for display (never loosens server-enforced restrictions) |
 

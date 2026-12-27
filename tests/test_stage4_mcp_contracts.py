@@ -105,19 +105,8 @@ def test_internal_rest_and_external_mcp_cart_order_parity(make_user):
     assert mcp_tracked["order"]["total"] == preview["cart"]["total"]
 
 
-def test_apply_cart_changes_stage0_dependency_scaffold(make_user):
-    """Non-invasive contract scaffold for Stage 0's planned `apply_cart_changes` MCP tool.
-
-    This branch (677611d) does NOT register `apply_cart_changes` yet; we verify that fact
-    without duplicating it, and validate its future contract once Stage 0 lands.
-    """
+def test_apply_cart_changes_is_registered_beside_the_required_tools(make_user):
     async def list_tools(session):
         return {t.name for t in (await session.list_tools()).tools}
 
-    names = mcp(make_user(), list_tools)
-    if "apply_cart_changes" not in names:
-        # Documented Stage 0 dependency; keep test passing cleanly without altering MCP server.
-        assert REQUIRED_TOOLS.issubset(names)
-        return
-    # Once Stage 0 adds `apply_cart_changes`, verify canonical tool availability here.
-    assert "apply_cart_changes" in names
+    assert mcp(make_user(), list_tools) >= REQUIRED_TOOLS | {"apply_cart_changes"}

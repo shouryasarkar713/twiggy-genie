@@ -36,7 +36,7 @@ def main() -> int:
     values = {"LLM_PROVIDER": "nvidia", "NVIDIA_API_KEY": key, "LLM_BASE_URL": BASE_URL}
     ENV.write_text("\n".join(upsert(old, values)) + "\n", encoding="utf-8")
     print(f"Saved to {ENV}. " + ("" if key.startswith("nvapi-") else "Note: NVIDIA keys usually start with 'nvapi-'."))
-    print("You can close this tab and tell Claude it is done.")
+    print("The key is saved. Start or restart the server to use it.")
     return 0
 
 

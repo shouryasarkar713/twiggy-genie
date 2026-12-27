@@ -1,4 +1,4 @@
-"""Defects found by the fresh hold-out llm_r11_holdout3 (the failed report is kept under evals/reports)."""
+"""Defects found by the fresh hold-out llm_r11_holdout3 (the failed report is kept under evals/results/nvidia)."""
 import uuid
 
 import pytest

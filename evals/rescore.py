@@ -1,7 +1,7 @@
 """Apply the current refusal wording check to a saved report's transcripts, so runs made with an
 older scorer can be compared fairly. Only that one check is recomputed; nothing else changes.
 
-    python -m evals.rescore evals/reports/llm_initial_intents.json
+    python -m evals.rescore evals/reports/NAME.json
     python -m evals.rescore evals/reports/claude_haiku_5_5_medium/full_...   # a run folder: writes rescored_v<N>.json
 
 The original report is never changed."""
