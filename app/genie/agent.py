@@ -260,6 +260,9 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
                         refusal = error.message
                     # every message is heard first: no confirmation path may return before a new restriction is stored
                     known = set(user["allergens"]) | set(state["constraints"].get("allergens", []))
+                    # set by the last turn when what "instead" would stand in for was refused or already taken out
+                    state["instead_of_gone"] = state.pop("instead_next", False)
+                    counting = state.pop("count_question", None)  # "in total, or more?" is good for one reply
                     absorb_constraints(state, parsed, message)
                     state["unrecorded_reaction"] = (
                         parsed.unrecorded_reaction if parsed.unrecorded_reaction
@@ -393,6 +396,8 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
                         done_by_code = None
                         if question and mode != "unresolved":
                             done_by_code = await cart_commands.answer(question, message, tools, state, user, preview_text)
+                        if done_by_code is None and counting and own and mode != "unresolved":
+                            done_by_code = await cart_commands.answer_count(counting, own, tools, state, user, preview_text)
                         several = [] if mode == "unresolved" or command or not own else cart_commands.parts_of(own)
                         if done_by_code is None and several:
                             done_by_code = await cart_commands.execute_all(several, tools, state, preview_text)
@@ -409,6 +414,7 @@ async def run_turn(user: dict, conversation_id: str | None, message: str, addres
                         elif conflict and (doubt := conflicts.unsure(user, state["constraints"], state.get("provisional", []), parsed)):
                             planner, reply = "code", conflicts.question(conflict, doubt)
                         elif conflict:  # never substitute: say why, and ask before showing anything else
+                            state["instead_next"] = True
                             conflict |= {"asked": parsed.text, "quantity": parsed.quantity}
                             state["question"] = None
                             if conflicts.asks_for_alternatives(parsed):

@@ -74,3 +74,41 @@ def test_accepting_another_restaurant_is_one_write(make_user):
     version = client.get("/api/cart")["version"]
     client.chat("yes", chat)
     assert _snapshot(client)[0] == version + 1 and _snapshot(client)[2] == [(home["id"], 2)]
+
+
+@pytest.mark.parametrize("message", [
+    "remove the veg hakka noodles and get me a schezwan fried rice", "remove the veg hakka noodles and order one schezwan fried rice",
+    "remove the veg hakka noodles and i want a schezwan fried rice", "can you remove the noodles and add a schezwan fried rice",
+    "i want you to remove the noodles and add a schezwan fried rice",
+    "get me a schezwan fried rice and remove the veg hakka noodles",
+    "veg hakka noodles hata do aur ek schezwan fried rice bhi"])
+def test_taking_out_and_putting_in_is_never_half_done(make_user, message):
+    client, chat = make_user("veg", [], 5000), uuid.uuid4().hex
+    cart_svc.add(_uid(client), NOODLES, 1)
+    cart_svc.add(_uid(client), CHILLI, 1)
+    before = _snapshot(client)
+    turn = client.chat(message, chat)
+    assert _snapshot(client) == before, turn["text"]
+
+
+@pytest.mark.parametrize("message", [
+    "take the veg hakka noodles out and add a schezwan fried rice",
+    "get rid of the veg hakka noodles and add a schezwan fried rice",
+    "veg hakka noodles 2 kar do aur ek schezwan fried rice bhi",
+    "noodles do kar do aur ek schezwan fried rice bhi"])
+def test_more_ways_of_asking_two_changes_are_not_half_done(make_user, message):
+    client, chat = make_user("veg", [], 5000), uuid.uuid4().hex
+    cart_svc.add(_uid(client), NOODLES, 1)
+    cart_svc.add(_uid(client), CHILLI, 1)
+    before = _snapshot(client)
+    turn = client.chat(message, chat)
+    assert _snapshot(client) == before, turn["text"]
+
+
+@pytest.mark.parametrize("message", ["remove the veg hakka noodles from my order", "please delete the veg hakka noodles from the order"])
+def test_a_plain_removal_from_the_order_is_still_done(make_user, message):
+    client, chat = make_user("veg", [], 5000), uuid.uuid4().hex
+    cart_svc.add(_uid(client), NOODLES, 1)
+    cart_svc.add(_uid(client), CHILLI, 1)
+    client.chat(message, chat)
+    assert _snapshot(client)[2] == [(CHILLI, 1)]

@@ -35,6 +35,7 @@ _PATTERNS = [(kind, re.compile(p)) for kind, p in (
     ("inc", rf"(?:{_N} )?aur (?:add )?(?:kar do|karo|daal do|de do|chahiye|add karo)"),
     ("inc", rf"(?:increase|raise) (?:it|that|the quantity)? ?by {_N}"),
     ("dec", rf"(?:remove|take out|take off) {_N}(?: (?:of )?{_T})?"),
+    ("dec", rf"(?P<drop>drop|scrap) {_N}(?: (?:of )?{_T})?"),  # "drop one noodles" leaves the other one
     ("dec", rf"(?:reduce|decrease|lower) (?:{_T} )?by {_N}"),
     ("dec", rf"(?P<one>one){_PLATE} (?:less|fewer)(?: (?:of )?{_T})?|(?P<one2>ek){_PLATE} kam (?:kar do|karo|kardo|kar dijiye|kar dena|karna)"),
     ("dec", rf"{_N}{_PLATE} (?:less|fewer|kam (?:kar do|karo|kardo|kar dijiye))"),
@@ -109,6 +110,7 @@ class Command:
     last: bool = False
     new: str | None = None         # the dish asked for instead, for change
     was: int | None = None         # the number being corrected ("teen nahi"), which says which line is meant
+    dropped: bool = False          # "drop one": taking the last one out is what was said
 
 
 def _is_dish(words: str | None) -> bool:
@@ -190,7 +192,7 @@ def parse(message: str) -> Command | None:
         old = _CORRECTED.search(nlu.normalise(message))
         was = old and (old["a"] or old["b"])
         was = None if not was else int(was) if was.isdigit() else _NUMBERS.get(was)
-        return Command(kind, n, target, attr, bool(groups.get("last")), new, was)
+        return Command(kind, n, target, attr, bool(groups.get("last")), new, was, bool(groups.get("drop")))
     return None
 
 
@@ -237,13 +239,14 @@ def is_swap_instruction(message: str) -> bool:
     old = rf"(?:it|this|that|this one|that one|{one})"
     mild = rf"something (?:{_MILD}|cheaper|else)"
     lead = r"(?:(?:get me|add|send me|i want|i'?ll have|make it|give me) )?"
-    do = r"(?: (?:do|de do|dedo|lagao|add karo|kar do|chahiye))?"
+    do = r"(?: (?:do|de do|dedo|lagao|add karo|kar do|chahiye|rakho|rakhiye|rakh do|daalo|daalo do))?"
     shapes = (rf"(?:replace|swap|change) {old} (?:with|for) (?:{one}|{mild})",
               rf"{lead}(?:{one}|{mild}) instead(?: of {old})?",
               rf"instead of {old} {lead}{one}",
               rf"(?:iske|is ke|iski|is ki|uske|uski) (?:badle|jagah)(?: mein| me| par)? {one}{do}",
               rf"{one} (?:ke badle|ki jagah)(?: mein| me| par)? {one}{do}",
               rf"(?:remove|delete|take out) {old} (?:(?:and|then|,) )+add {one}",
+              rf"{old} (?:ko )?(?:hata|nikal|nikaal) (?:kar|ke) {one}{do}",
               rf"(?:that|this|it)(?: one)? is too (?:spicy|hot|fiery)(?: for [a-z]+(?: [a-z]+)?)? (?:, )?(?:{mild}|{one}) instead")
     return any(re.fullmatch(shape, text) for shape in shapes)
 
@@ -336,7 +339,7 @@ async def execute(command: Command, tools, state: dict, user: dict, preview_text
         return f"How many {line['name']} should there be? You have {line['quantity']} now. Your cart is unchanged."
     quantity = {"set": command.n, "remove": 0, "inc": line["quantity"] + (command.n or 1),
                 "dec": line["quantity"] - (command.n or 1)}[command.kind]
-    if command.kind == "dec" and quantity <= 0:
+    if command.kind == "dec" and quantity <= 0 and not (command.dropped and quantity == 0):
         return (f"You have {line['quantity']} × {line['name']}. Say \"remove it\" to take it out, or tell me how many "
                 "to keep. Your cart is unchanged.")
     ceiling = tools.limit("max_total")
@@ -350,6 +353,7 @@ async def execute(command: Command, tools, state: dict, user: dict, preview_text
     if not result["ok"]:
         return f"I did not change your cart. {result['error']['message']}"
     if quantity == 0:
+        state["instead_next"] = True  # a following "in its place" means this line, which is gone
         said = f"Removed {line['name']} from your cart."
         if not result["cart"]["items"]:
             return f"{said} Your cart is now empty."
@@ -446,6 +450,39 @@ async def swap(tools, state: dict, line: dict, new_id: str, preview_text) -> str
     said = (f"Replaced {line['name']} (spice {line['spice_level']}/5, ₹{line['unit_price']}) with {new['name']} "
             f"(spice {new['spice_level']}/5, ₹{new['unit_price']}), quantity {new['quantity']}.")
     return f"{said}\n{await _show(tools, state, preview_text)}"
+
+
+# The whole reply has to be one of these. "keep it", "rehne do", "just show the total" are not answers.
+_KAR = r"(?: (?:kar do|kardo|kar dijiye|chahiye|please|pls))*"
+
+
+def _count(name: str) -> str:
+    return rf"(?P<{name}>\d{{1,2}}|one|two|three|four|five|six|seven|eight|nine|ten|ek|do|teen|chaar|char|paanch)(?: (?:plates?|portions?))?"
+
+
+_IN_TOTAL = re.compile(rf"(?:(?:make it|just) )?{_count('a')} (?:hi )?(?:in total|total|altogether|in all){_KAR}|"
+                       rf"total (?:mein |me )?{_count('b')}(?: hi)?{_KAR}|make it {_count('c')}{_KAR}")
+_THAT_MANY_MORE = re.compile(rf"(?:add )?{_count('a')} more{_KAR}|{_count('b')} aur(?: (?:daal do|de do|add karo))?{_KAR}|"
+                             rf"aur {_count('c')}(?: (?:daal do|de do))?{_KAR}")
+
+
+async def answer_count(question: dict, message: str, tools, state: dict, user: dict, preview_text) -> str | None:
+    """The reply to "two in total, or two more?". None: it did not say which, so nothing is done with it here."""
+    text = re.sub(r"\s*,\s*", " ", _answering(message)).strip()
+    if re.search(r"[?？]", message):
+        return None
+    total, more = _IN_TOTAL.fullmatch(text), _THAT_MANY_MORE.fullmatch(text)
+    match = total or more
+    if not match:
+        return None
+    said = next(v for v in match.groupdict().values() if v)
+    if (int(said) if said.isdigit() else _NUMBERS[said]) != question["count"]:
+        return None
+    line = next((i for i in (await tools.peek_cart())["items"] if i["dish_id"] == question["dish_id"]), None)
+    if line is None:
+        return None
+    quantity = question["count"] + (line["quantity"] if more else 0)
+    return await execute(Command("set", quantity, line["name"].lower()), tools, state, user, preview_text)
 
 
 async def answer(question: dict, message: str, tools, state: dict, user: dict, preview_text) -> str | None:

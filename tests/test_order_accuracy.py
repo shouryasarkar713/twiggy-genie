@@ -160,11 +160,13 @@ def test_no_preview_while_a_dish_has_the_wrong_count(make_user, model):
 
 
 def test_a_change_the_model_tried_unasked_does_not_block_the_right_preview(make_user, model):
-    """Live run: the model added two, then tried to make it one, and the correct preview was withheld."""
+    """Live run: the model added two, then tried to make it one, and the correct preview was withheld. The unrequested
+    change now refuses the turn's plan, so the model sends the plan again."""
     item = named("Idli Sambar", highest=400)
     client = make_user("veg", [], 5000)
     model.script = [does("add_to_cart", {"dish_id": item["id"], "quantity": 2}),
-                    does("update_cart_item", {"dish_id": item["id"], "quantity": 0}), does("preview_order", {}), says("")]
+                    does("update_cart_item", {"dish_id": item["id"], "quantity": 0}),
+                    does("add_to_cart", {"dish_id": item["id"], "quantity": 2}), does("preview_order", {}), says("")]
     turn = client.chat("do plate idli sambar chahiye", uuid.uuid4().hex)
     assert cart(client) == {item["id"]: 2} and turn["done"]["awaiting_confirmation"]
 

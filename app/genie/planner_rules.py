@@ -57,6 +57,12 @@ def lines_to(cart: dict, wanted: list[tuple[str, int]]) -> list[dict]:
 
 
 _PUT_IT = re.compile(r"\b(?:add|order|get|want|need|send|give|bring|i'?ll (?:have|take)|chahiye|mangwa\w*|mangao|bhej\w*|lagao|daal\w*|de do|dila\w*|surprise me)\b")
+_TAKE_OUT = re.compile(r"\b(?:remove|delete|drop|hata\w*|nikal\w*|get rid)\b|\btake\b[^.;!,]{0,40}?\bout\b")
+# a verb that puts something in; "i want you to remove it" and "i don't want it" do not
+# "from my order" is the order, not an instruction to order
+_ALSO_PUT_IN = re.compile(r"(?<!n't )(?<!not )(?<!my )(?<!the )(?<!this )(?<!that )"
+                          r"\b(?:add|order|get|want(?! (?:you )?to\b)|need(?! (?:you )?to\b)|send|bring|give)\b(?! rid\b)")
+_SET_A_NUMBER = re.compile(r"\b(?:make|change|keep|kar do|kardo|kar dijiye|rakho)\b")
 
 
 class RulesPlanner:
@@ -90,6 +96,19 @@ class RulesPlanner:
 
     async def view(self) -> dict:
         return (await self.tools.call("view_cart"))["cart"]
+
+    @staticmethod
+    def _a_number_and_another_dish(clauses: list[str]) -> bool:
+        """"noodles do kar do aur ek fried rice bhi": one clause sets a number, another asks for a further dish."""
+        words = {w for n in nlu.dish_vocabulary() for w in n.lower().split()} - {"veg", "coastal", "bowl"}
+        setting = [n for n, c in enumerate(clauses) if _SET_A_NUMBER.search(c)]
+        return bool(setting) and any(words & set(c.split()) for n, c in enumerate(clauses) if n not in setting)
+
+    @staticmethod
+    def _names_two(text: str) -> bool:
+        """Two different dishes of the menu are named."""
+        named = [n.lower() for n in nlu.dish_vocabulary() if re.search(rf"\b{re.escape(n.lower())}s?\b", text)]
+        return len([n for n in named if not any(n != other and n in other for other in named)]) > 1
 
     async def add_and_preview(self, dish: dict, quantity: int, *, explicit: bool, intro: str = "") -> str:
         cart = await self.view()
@@ -133,7 +152,10 @@ class RulesPlanner:
         looking_up = re.search(r"\b(?:fastest|quickest|soonest|jaldi|menu|suggest|recommend)\b", text)  # handled below
         if not looking_up and nlu.is_question(message, text):
             return await self.answer_question(message, p)
-        if sum(bool(_CHANGE_CLAUSE.search(c.strip())) for c in re.split(r"[.;,]| and then | and | aur ", text)) > 1:
+        takes_out = _TAKE_OUT.search(text)
+        clauses = [c.strip() for c in re.split(r"[.;,]| and then | and | aur ", text) if c.strip()]
+        if takes_out and (_ALSO_PUT_IN.search(text) or len(p.dishes) > 1 or self._names_two(text)) \
+                or sum(bool(_CHANGE_CLAUSE.search(c)) for c in clauses) > 1 or self._a_number_and_another_dish(clauses):
             return self.ask("I can make one change at a time here, so I have not changed anything. Tell me the first one.",
                             kind="open")
         if "cancel" in text:

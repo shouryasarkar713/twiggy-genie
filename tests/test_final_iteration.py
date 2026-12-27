@@ -462,8 +462,10 @@ def test_showing_the_total_leaves_something_to_say_yes_to(make_user, model):
 def test_about_to_leave_is_not_a_removal(make_user, model):
     item = dish(veg_type="veg", name=lambda n: n.startswith("Vada Pav"))
     client = make_user("veg", [], 5000)
+    # The unrequested lowering refuses the turn's whole plan, so the model has to send the plan again.
     model.script = [does("add_to_cart", {"dish_id": item["id"], "quantity": 2}),
-                    does("update_cart_item", {"dish_id": item["id"], "quantity": 1}), says("Added.")]
+                    does("update_cart_item", {"dish_id": item["id"], "quantity": 1}),
+                    does("add_to_cart", {"dish_id": item["id"], "quantity": 2}), says("Added.")]
     client.chat("do vada pav mangwa de, office se nikalne wala hoon", uuid.uuid4().hex)
     assert cart(client) == [(item["id"], 2)]
 

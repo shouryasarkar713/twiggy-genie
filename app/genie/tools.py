@@ -35,16 +35,20 @@ PRIMITIVES = {"add_to_cart", "update_cart_item"}
 CHANGE_CART = {
     "name": "change_cart",
     "description": "Change the cart. Put EVERY change the user's message asks for into ONE call: all of them happen, or none. "
-                   "action add: add `quantity` of `dish_id`. set: make a dish already in the cart `quantity`. remove: take a "
-                   "dish out. replace: put `new_dish_id` in place of `dish_id`. A dish may appear once. Restrictions and "
-                   "limits are checked for the whole call; if any part is refused, nothing changes.",
+                   "action add: put `quantity_to_add` MORE of `dish_id` (only when the user asks for more, extra, another, or "
+                   "a dish not in the cart). set_total: make a dish already in the cart end with `total_quantity` (make it two, "
+                   "do kar do, two is enough, one less than now). remove: take a dish out. replace: put `new_dish_id` in place "
+                   "of `dish_id`. A dish may appear once. Restrictions and limits are checked for the whole call; if any part "
+                   "is refused, nothing changes.",
     "schema": {
         "type": "object",
         "properties": {
             "operations": {"type": "array", "minItems": 1, "maxItems": 12, "items": {
                 "type": "object",
-                "properties": {"action": {"type": "string", "enum": ["add", "set", "remove", "replace"]},
-                               "dish_id": {"type": "string"}, "quantity": {"type": "integer", "minimum": 1, "maximum": 20},
+                "properties": {"action": {"type": "string", "enum": ["add", "set_total", "remove", "replace"]},
+                               "dish_id": {"type": "string"},
+                               "quantity_to_add": {"type": "integer", "minimum": 1, "maximum": 20, "description": "add only"},
+                               "total_quantity": {"type": "integer", "minimum": 1, "maximum": 20, "description": "set_total only"},
                                "new_dish_id": {"type": "string"}},
                 "required": ["action", "dish_id"]}},
             "replace_other_restaurant": {"type": "boolean", "description": "Only when the user agreed to drop another restaurant's cart"},

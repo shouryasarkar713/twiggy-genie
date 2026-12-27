@@ -44,6 +44,13 @@ DEVANAGARI = {
     "कर दो": "kar do", "करना": "karna", "करो": "karo", "दिखाओ": "dikhao", "दीजिए": "do", "चाहिए": "chahiye", "खाता": "khata",
     "खाती": "khati", "खा सकता": "kha sakta", "खा सकती": "kha sakti", "पसंद": "pasand", "मुझे": "mujhe", "से": "se", "कम": "kam",
     "एक": "ek", "दो": "do", "तीन": "teen", "और": "aur", "लेकिन": "lekin", "है": "hai",
+    "मेदू": "medu", "मेदु": "medu", "कड़ाही": "kadai", "कढ़ाई": "kadai", "कड़ाई": "kadai", "मखनी": "makhani",
+    "खिचड़ी": "khichdi", "मिलेट": "millet", "उपमा": "upma", "रवा": "rava", "नूडल्स": "noodles", "मंचूरियन": "manchurian",
+    "मन्चूरियन": "manchurian", "चिल्ली": "chilli", "हक्का": "hakka", "शेज़वान": "schezwan", "सेज़वान": "schezwan",
+    "फ्राइड": "fried", "पराठा": "paratha", "पराठे": "paratha", "आलू": "aloo", "नान": "naan", "कोरमा": "korma",
+    "दाबेली": "dabeli", "चाट": "chaat", "स्प्राउट्स": "sprouts", "सलाद": "salad", "टिक्का": "tikka", "रोगन": "rogan",
+    "जोश": "josh", "करी": "curry", "प्रॉन": "prawn", "हैदराबादी": "hyderabadi", "मैसूर": "mysore",
+    "भी": "bhi", "हटाकर": "hata kar", "निकालकर": "nikaal kar", "डाल": "daalo", "डालिए": "daalo", "डालिये": "daalo", "दोनों": "dono",
 }
 _DEVANAGARI_DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")
 
@@ -750,7 +757,7 @@ _PRICE_ASKED = re.compile(r"\b(?:tell|batao|bata|bataiye|check\w*|know|how much|
 
 
 def is_price_question(text: str) -> bool:
-    if asks_for_a_bill_of(text):  # "do plate medu vada, total batao" is the order
+    if asks_for_a_bill_of(text) or orders_and_asks_total(text):  # "do plate medu vada, total batao" is the order
         return False
     return bool(_PRICE_WORD.search(text) and _PRICE_ASKED.search(text)) \
         and not _PUT_IT_IN.search(_WANTS_WORDS_ONLY.sub(" ", re.sub(r"\b(?:tell|give|send) me\b|\b(?:want|need) to know\b", " ", text))) \
@@ -769,6 +776,7 @@ def is_story(text: str) -> bool:
 
 def is_remark(text: str) -> bool:
     """"Kuch sweet khane ka mann hai": worth answering with options, not with a change to the cart."""
+    text = re.sub(r"^(?:(?:namaste|namaskar|hi|hello|hey)\b[ !,.]*)+", "", text)  # a greeting does not hide a question
     if _ASKS.search(text) and not _POLITE.search(text):
         return True
     if is_story(text) or is_price_question(text):
@@ -973,6 +981,69 @@ _ONLY_A_PREFERENCE = re.compile(r"\bi (?:(?:generally|usually|mostly|would|'d) )
                                 r"\bi'd prefer(?: eating| having)? (jain|veg|vegetarian|eggetarian)(?: food| meals?| options?)?\b")
 
 
+_A_COUNT = r"(?:\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|ek|do|teen|chaar|char|paanch)"
+_COUNT_REFUSED = re.compile(rf"\b{_A_COUNT} (?:plates? )?(?:(?:(?:is|are|would be) )?(?:way )?too (?:many|much)|"
+                          r"(?:bahut )?(?:zyada|jyada) (?:ho (?:jayega|jayenge|jaega|jaenge|raha)|hai|hain|hote hain))\b")
+
+# --- "add two" is not "make it two" -----------------------------------------------------------------------------------
+_ADDS_MORE = re.compile(rf"\b(?:more|extra|another|additional|increase\w*|badha\w*|add|daal(?!\s+(?:makhani|tadka|fry)\b)\w*|dal do|mangwa\w*|mangao|bhej\w*)\b|"
+                        rf"\b{_A_COUNT} aur\b|\baur {_A_COUNT}\b")
+_SETS_TOTAL = re.compile(rf"\b(?:make|change|set|keep|total|totals|altogether|in all|of each|each|only|just|sirf|bas|instead|nahi|nahin|"
+                         rf"kar do|kardo|kar dijiye|rakh\w*|rehne do)\b|\b{_A_COUNT} (?:plates? )?hi\b")
+
+
+def count_reading(message: str) -> str | None:
+    """Does a number for a dish already held say how many MORE ("more"), or how many in all ("total")? None: the words
+    do not say, and the user should be asked rather than guessed for."""
+    text = _COUNT_REFUSED.sub(" ", normalise(message))
+    if _ADDS_MORE.search(text):
+        return "more"
+    return "total" if _SETS_TOTAL.search(text) else None
+
+
+_ALSO = re.compile(r"\b(?:bhi|also|as well|too(?! (?:much|many|spicy|hot|big|little)\b))\b")  # "too much" adds nothing
+
+
+def count_unclear(message: str) -> bool:
+    """Is there a positive reason to think a number for a held dish could mean either? "pani puri bhi do plate": two
+    of it as well, or it as well, two plates. A bare "2 masala dosa", or a sentence that says what to do with the number
+    ("one will do"), asks for that many."""
+    return count_reading(message) is None and bool(_ALSO.search(_COUNT_REFUSED.sub(" ", normalise(message))))
+
+
+# --- "two vada pav, and show me the total" asks for them; "how much are two vada pav?" does not ------------------------
+_ADD_COUNT = re.compile(rf"\b(?:add|line up)\b[^.;!?,]{{0,10}}?\b(?:a|an|{_A_COUNT})\b")
+_ASKS_TOTAL = re.compile(r"\b(?:show|tell|give|let me see|dikha\w*|batao|bataiye)\b[^.;!?]{0,20}\b(?:total|bill|price|cost)\b|"
+                         r"\bwhat(?:'s| is) the (?:total|bill)\b|\bwhat it comes to\b|\b(?:total|bill) (?:batao|bataiye|dikhao|dikha do)\b")
+_ABOUT_A_PRICE_ONLY = re.compile(r"\bhow much\b|\bprice of\b|\bkitn\w*|\bbefore (?:i )?(?:add|decid)|\bif\b|\bwould\b|\bwill\b|"
+                                 r"\bgoing to\b|\boptions?\b|\bmenu\b|[?？](?=.*\b(?:tell|show|what|add|line up)\b)")
+_A_TOTAL = re.compile(r"\b(?:total|bill|comes to)\b")
+
+
+def orders_a_count(text: str) -> bool:
+    """A clause that is itself an order: a number of a menu dish, standing alone ("two gulab jamun", "a pani puri then",
+    "add three vada pav", "hyderabadi chicken, a single plate")."""
+    words = sorted({w for n in dish_vocabulary() for w in re.findall(r"[a-z]+", n.lower())} | {"veg"}, key=len, reverse=True)
+    dish = rf"(?:{'|'.join(words)})(?:e?s)?"
+    lead = r"(?:(?:ok|okay|fine|then|so|and|also|please|yes|haan|accha) )*"
+    verb = r"(?:(?:add|line up|get me|give me|send me|make it|put in|i'?ll (?:have|take)) )?"
+    count = rf"(?:a|an|{_A_COUNT})(?: (?:single )?(?:plates?|portions?)(?: of)?)?"
+    tail = r"(?: (?:plates?|portions?|then|instead|too|as well|please|also))*"
+    order = re.compile(rf"{lead}{verb}{count} (?:{dish} ){{0,3}}{dish}{tail}")
+    plates = re.compile(rf"{lead}(?:a |an |{_A_COUNT} )(?:single )?(?:plates?|portions?){tail}")
+    clauses = [c.strip() for c in re.split(r"[.!?;,]| and | aur ", text) if c.strip()]
+    if _ADD_COUNT.search(text) or any(order.fullmatch(c) for c in clauses):
+        return True
+    return any(plates.fullmatch(c) for c in clauses[1:]) and bool(match_dishes(clauses[0])[0])
+
+
+def orders_and_asks_total(text: str) -> bool:
+    """An order with the total asked for in the same breath: the cart is built and previewed, which orders nothing."""
+    # "tell me the price" is a question; only an explicit "add" or "line up" makes it part of an order
+    return bool(_ASKS_TOTAL.search(text) and (_A_TOTAL.search(text) or _ADD_COUNT.search(text))) and orders_a_count(text) \
+        and not _ABOUT_A_PRICE_ONLY.search(text) and not _FORBIDS_ADDING.search(text)
+
+
 def parse(message: str) -> Parsed:
     text = _digits(normalise(message))
     p = Parsed(text=text)
@@ -1064,6 +1135,7 @@ def parse(message: str) -> Parsed:
         rest = rest.replace(name, " ")
     if left := money_left(rest):  # the money is not a number of plates
         rest = rest[:left.start()] + " " + rest[left.end():]
+    rest = _COUNT_REFUSED.sub(" ", rest)  # "three is too many, keep two": three is not asked for
     p.unsure_quantity = bool(_EITHER_NUMBER.search(rest))  # "ek do pani puri": one or two?
     rest = _NOT_PORTIONS.sub(" ", rest)  # "at least 4 on spice" is a spice level, not four of anything
     rest = _TWO.sub("2", rest)
@@ -1431,10 +1503,12 @@ def only_looking(message: str) -> bool:
     """The user wants to see, not to change the cart. An explicit "don't add" always wins; otherwise a request
     to add outranks words like "show"."""
     text = _cart_words(message)
-    if _ADD_TO_CART.search(text) and not _FORBIDS_ADDING.search(text):
+    if (_ADD_TO_CART.search(text) or _ADD_COUNT.search(text)) and not _FORBIDS_ADDING.search(text):
         text = _NOT_YET_ORDERING.sub(" ", text)  # "add it but don't order yet": only the ordering is refused
     if _DONT_ADD.search(text) or _FORBIDS_ADDING.search(text):
         return True
+    if orders_and_asks_total(text):
+        return False
     # "do plate kar do, phir se total dikhao" changes the number; the total is what to show afterwards
     if re.search(r"\b(?:\d|one|two|three|four|five|ek|do|teen|char|chaar|paanch) (?:plates?|portions?) (?:kar do|kardo|kar dijiye)\b", text) \
             and not re.search(r"[?？]", message) \

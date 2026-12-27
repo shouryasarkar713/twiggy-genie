@@ -26,6 +26,9 @@ _NOUNS = ("biryani", "curry", "roll", "fried rice", "rice", "noodles", "dosa", "
 
 def _negated(word: str, text: str) -> bool:
     w = re.escape(word)
+    if re.search(rf"\b{w}s?(?: [a-z]+){{0,2}}? (?:rehne (?:do|de|dijiye)|chhod\w*(?: do)?|jaane do)\b|"
+                 rf"\b(?:forget|leave out|drop) (?:the )?{w}", text):  # "pav bhaji rehne do": it is being let go
+        return True
     return bool(re.search(rf"\b(?:no|not|without|avoid|skip|bina|never|instead of|rather than|don'?t (?:want|like|eat|add|order|give)(?: me)?)\b"
                           rf"(?: (?:any|the|a))? {w}", text)
                 or re.search(rf"\b{w}s?(?: (?:biryani|curry|roll|fried|rice|noodles|dosa|thali|salad|wala|wali|bilkul|to|toh|bhi|mujhe))* (?:nahi|nahin|mat|free)\b", text))

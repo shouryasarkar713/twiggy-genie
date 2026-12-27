@@ -129,3 +129,55 @@ def test_a_failed_model_call_leaves_no_successful_change_in_the_record(make_user
     turn = client.chat("add one veg hakka noodles", chat)
     assert _snapshot(client) == (0, None, [])
     assert not any(e["ok"] for e in turn["done"]["ledger"] if e["name"] == "add_to_cart")
+
+
+# --- found by the independent review of this change ----------------------------------------------------------------
+def test_restating_the_refused_line_at_its_old_number_does_not_save_the_rest(make_user, model):
+    client, chat = _dairy_chat(make_user, model, BOTH)
+    before = _snapshot(client)
+    model.script = [[_batch(_op("set", NOODLES, 2), _op("set", CHILLI, 2))],
+                    [_batch(_op("set", NOODLES, 2), _op("set", CHILLI, 1))], [PREVIEW], "Done, I updated your cart."]
+    turn = client.chat(BOTH_UP, chat)
+    _nothing_happened(client, chat, turn, before)
+
+
+@pytest.mark.parametrize("steps", [
+    [[_batch(_op("add", CHILLI, 1), _op("add", RICE, 1))], [_add(RICE)], [PREVIEW]],
+    [[_add(CHILLI)], [_add(RICE)], [PREVIEW]],
+], ids=["one-call", "two-rounds"])
+def test_two_picked_options_are_not_reduced_to_the_safe_one(make_user, model, steps):
+    client, chat = _dairy_chat(make_user, model, [])
+    before = _snapshot(client)
+    model.script = [*steps, "Done."]
+    turn = client.chat("add the first and the third one", chat)
+    _nothing_happened(client, chat, turn, before)
+
+
+def test_there_is_one_reattempt_in_a_turn_even_when_it_goes_through(make_user, model):
+    client, chat = make_user("veg", [], 5000), uuid.uuid4().hex
+    cart_svc.add(_uid(client), NOODLES, 1)
+    cart_svc.add(_uid(client), CHILLI, 1)
+    before = _snapshot(client)
+    model.script = [[_batch(_op("remove", NOODLES))], [_add(RICE)], [_batch(_op("remove", CHILLI))], [_add(RICE)],
+                    [PREVIEW], "Done."]
+    turn = client.chat("add one schezwan fried rice", chat)
+    _nothing_happened(client, chat, turn, before)
+
+
+def test_a_wrong_id_cannot_be_stood_in_for_by_doing_nothing(make_user, model):
+    client, chat = _dairy_chat(make_user, model, BOTH)
+    before = _snapshot(client)
+    model.script = [[_batch(_op("set", NOODLES, 2), _op("set", "D999999", 2))],
+                    [_batch(_op("set", NOODLES, 2), _op("set", CHILLI, 1))], [PREVIEW], "Done."]
+    turn = client.chat(BOTH_UP, chat)
+    _nothing_happened(client, chat, turn, before)
+
+
+@pytest.mark.parametrize("message", ["add the first one, the last one too", "add the first one, also the last one",
+                                     "add the first one, the last one"])
+def test_two_picks_without_and_are_not_reduced_to_one(make_user, model, message):
+    client, chat = _dairy_chat(make_user, model, [])
+    before = _snapshot(client)
+    model.script = [[_add(CHILLI)], [_add(RICE)], [PREVIEW], "Done."]
+    turn = client.chat(message, chat)
+    _nothing_happened(client, chat, turn, before)

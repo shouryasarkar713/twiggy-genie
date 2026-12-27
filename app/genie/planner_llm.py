@@ -37,7 +37,9 @@ the items of another restaurant. Never guess an allergy away.
 
 After you list options, "the first one" or "the second one" is a choice: add that dish, do not ask again.
 Follow-ups: "make it two", "something cheaper", "less spicy", "remove the last one" refer to the current cart below. Change it
-with change_cart and then preview again. "Remove the last item" means delete that whole cart line (action remove),
+with change_cart and then preview again. "Make it two" or "do kar do" is set_total 2; "two more" or "aur do" is add with
+quantity_to_add 2. A request for the bill or total of a counted dish ("show me the bill for two X") asks you to add it and
+preview; that orders nothing. "Remove the last item" means delete that whole cart line (action remove),
 whatever its quantity; the lines below are in the order they were added. To swap a dish, remove the old one and add the new one
 in the same change_cart call. If change_cart is refused, nothing changed: say why, and do not retry only part of it.
 
@@ -139,6 +141,8 @@ _UNREQUESTED = ("HOW_MANY", "TOO_VAGUE", "ONLY_LOOKING", "NOT_REQUESTED", "SUBST
 _CANNOT_BE_HAD = ("UNSAFE_DISH", "RESTAURANT_CLOSED", "OUT_OF_CITY", "DIFFERENT_RESTAURANT", "AVOIDED_FOOD", "OVER_BUDGET",
                   "SUBSTITUTE_NEEDS_CONSENT", "HARMS_USER", "DIFFERENT_DISH", *_SLIPS)
 _SEVERAL = re.compile(r"\b(?:both|dono|donon|each|as well as|(?:two|three|2|3) (?:different )?(?:dishes|items|things))\b|दोनों")
+# two things joined: then one refused dish is never silently traded for the other
+_JOINED = re.compile(r"\b(?:and|aur|plus|also|too|bhi)\b|&|\b(?:first|second|third|last|1st|2nd|3rd)\b.*\b(?:first|second|third|last|1st|2nd|3rd)\b")
 
 
 def without_success_claims(text: str) -> str:
@@ -197,7 +201,15 @@ _POINTING = r"it|that|them|those|the quantity|quantity|that one|the first one|th
 _CHANGE_VERB = r"make|keep|reduce|decrease|change|set|lower|bring|drop|cut|settle on|go with|stick to|stick with|stay with|back"
 _AFTER = (r"hi|only|then|please|pls|yaar|now|instead|in total|total|altogether|down|plates?|portions?|for me|is (?:enough|fine|plenty)|"
           r"are (?:enough|plenty)|will do|would do|enough|kar do|kar|kardo|karo|kar dijiye|rakho|rakhna|rakh do|rehne do|kaafi hain?|bahut hain?|"
-          r"chahiye|if (?:that|it) fits")
+          r"chahiye|if (?:that|it) fits|rakh|after all|actually|for now|of each|each")
+
+# someone not coming explains a lower number; it is not the user saying "don't"
+_ABSENCE = re.compile(r"[^.;!?,]*\b(?:can'?t|cannot|won'?t|will not) (?:make it|come|join\w*|be (?:there|coming))\b|"
+                      r"[^.;!?,]*\b(?:nahi|nahin) (?:aa|a) (?:rah\w*|sak\w*|pay\w*)(?: (?:woh|wo|hai|hain))?\b")
+_THEN_THE_BILL = re.compile(r"\b(?:aur|and) (?:phir )?(?:the )?(?:bill|total)\b[^.;!,]*")
+# "instead" or "in its place", when what it stands in for is already gone or was refused
+_IN_PLACE_OF_WHAT_IS_GONE = re.compile(r"\binstead\b(?! of)|\b(?:us|uss|uski|uske|iski|iske) (?:ki )?(?:jagah|badle)(?: (?:mein|me|par))?\b|"
+                                       r"\bin its place\b")
 
 
 def _dish_words(name: str) -> str:
@@ -295,12 +307,18 @@ def _operations(calls: list[llm.Call]) -> list[tuple[str, dict]] | None:
         for item in listed:
             if not isinstance(item, dict) or not item.get("dish_id"):
                 return None
-            action, dish_id, quantity = item.get("action"), str(item["dish_id"]), item.get("quantity")
+            action, dish_id = item.get("action"), str(item["dish_id"])
+            # each action has its own field for the number, so "add" cannot be read as "set the total"
+            own_field, other = ("total_quantity", "quantity_to_add") if action in ("set", "set_total") \
+                else ("quantity_to_add", "total_quantity")
+            if item.get(other) is not None:
+                return None
+            quantity = item.get(own_field, item.get("quantity"))
             own = {**common, **{k: item[k] for k in ("require_diet", "exclude_allergens") if k in item}}
             if action == "add":
                 flag = {"replace_other_restaurant": True} if call.args.get("replace_other_restaurant") in (True, "true") else {}
                 ops.append(("add_to_cart", {"dish_id": dish_id, "quantity": 1 if quantity is None else quantity, **flag, **own}))
-            elif action == "set" and quantity is not None:
+            elif action in ("set", "set_total") and quantity is not None:
                 ops.append(("update_cart_item", {"dish_id": dish_id, "quantity": quantity, **own}))
             elif action == "remove":
                 ops.append(("update_cart_item", {"dish_id": dish_id, "quantity": 0, **own}))
@@ -318,14 +336,16 @@ class Part:
     dish: str
     new: str | None = None
     code: str | None = None  # None: it passed every check
+    quantity: int | None = None
 
 
 def _part(name: str, args: dict) -> Part:
     if name == "replace_cart_item":
         return Part("replace", str(args.get("old_dish_id")), str(args.get("new_dish_id")))
     if name == "add_to_cart":
-        return Part("add", str(args.get("dish_id")))
-    return Part("remove" if _whole(args.get("quantity")) == 0 else "set", str(args.get("dish_id")))
+        return Part("add", str(args.get("dish_id")), quantity=_whole(args.get("quantity", 1)))
+    quantity = _whole(args.get("quantity"))
+    return Part("remove" if quantity == 0 else "set", str(args.get("dish_id")), quantity=quantity)
 
 
 def _dish_name(dish_id: str) -> str:
@@ -402,6 +422,10 @@ class LLMPlanner:
     async def run(self, message: str) -> str:
         self.state["default_budget"] = self.user["default_budget"]
         self.parsed = nlu.parse(message)
+        self.swap_words = message
+        if self.state.get("instead_of_gone"):  # "X instead" after X was refused, or a line just taken out
+            self.parsed.text = _IN_PLACE_OF_WHAT_IS_GONE.sub(" ", self.parsed.text)
+            self.swap_words = _IN_PLACE_OF_WHAT_IS_GONE.sub(" ", nlu.normalise(message))
         self.order_before = self.state.get("last_order_id")
         self.cart_before = {i["dish_id"]: i["quantity"] for i in (await self.tools.peek_cart())["items"]}
         # Showing an over-budget preview is allowed when the user named or picked the food; ordering it still takes two yeses.
@@ -414,9 +438,10 @@ class LLMPlanner:
         # The turn's cart changes are one plan. A refused part drops the whole plan; the model may then send the whole
         # of it once more (`awaiting` is what that plan must account for), and after that nothing is changed.
         # `owed` is how many parts a corrected call must hold when the refused one could not be read.
+        self.count_question: str | None = None
         self.plan: list[Part] = []
         self.awaiting: list[Part] | None = None
-        self.closed, self.owed, self.blocked_preview = False, 0, False
+        self.closed, self.owed, self.replans, self.blocked_preview = False, 0, 0, False
         self.batch_failed, self.asked_part_refused = False, False
         self.unrequested_whys: set[str] = set()
         cart = await self.tools.peek_cart()
@@ -516,7 +541,10 @@ class LLMPlanner:
                 await say("I could not finish that, so your cart is unchanged. Please try asking in a simpler way.")
             await stream.flush()
             if self.tools.staged:  # everything the model changed, written now in one transaction
+                only_removals = all(o["op"] == "set" and not o["quantity"] for o in self.tools.staged)
                 committed = await self.tools.commit()
+                if committed["ok"] and only_removals:
+                    self.state["instead_next"] = True
                 previewed = False  # what the model saw was not a preview: the real one is made below, from the saved cart
                 if not committed["ok"]:
                     changed = self.changed_cart = False
@@ -574,6 +602,8 @@ class LLMPlanner:
                                                   "print it for you to confirm."])
             from_model.clear()
             await self.emit({"type": "replace", "text": reply})
+        if self.count_question:  # "two" could be two in all or two more: ask, rather than guess
+            await say(self.count_question)
         # What was refused is said by code, from the tool results, whatever the model wrote.
         succeeded = any(e["ok"] and e["name"] in (*_CHANGES, "clear_cart") for e in self.tools.ledger)
         if not succeeded:
@@ -665,13 +695,15 @@ class LLMPlanner:
         if call.name == "cancel_order" and not nlu.wants_cancel(message):
             return refused("NOT_REQUESTED", "The user has not clearly asked to cancel. To cancel, they need to say \"cancel my order\".")
         if call.name == "replace_cart_item" and call.id == "":  # change_cart's replace: only on the user's own words
-            if not cart_commands.is_swap_instruction(message):
+            if not cart_commands.is_swap_instruction(self.swap_words):
                 return refused("REPLACE_OR_ADD", "It is not clear that the user wants one dish put in place of another.")
             new = str(call.args.get("new_dish_id"))
             return await self._add_instead({"dish_id": new, **{k: v for k, v in call.args.items() if k in ("require_diet", "exclude_allergens")}},
                                            message, old=str(call.args.get("old_dish_id")))
         if call.name not in self.tools.names:
             return refused("UNKNOWN_TOOL", "No such tool.")
+        if call.name in PRIMITIVE_CALLS and (why := self._unclear_count(str(call.args.get("dish_id")), message)):
+            return refused("AMBIGUOUS_COUNT", why)
         adds = call.name == "add_to_cart" or (call.name == "update_cart_item" and call.args.get("quantity") != 0)
         if adds and call.name == "update_cart_item":  # fewer of a line is not adding; _unasked judges a lowering
             held = next((i["quantity"] for i in (await self.tools.peek_cart())["items"]
@@ -680,7 +712,8 @@ class LLMPlanner:
                 adds = not 0 < float(call.args.get("quantity")) < held
             except (TypeError, ValueError):
                 pass
-        if not adds and call.name == "update_cart_item" and await self._only_cancelling(str(call.args.get("dish_id"))):
+        if not adds and call.name == "update_cart_item" and _whole(call.args.get("quantity")) == 0 \
+                and await self._only_cancelling(str(call.args.get("dish_id"))):
             return refused("NOT_REQUESTED", "Cancelling is not removing: nothing was taken out of the cart. Ask which dish to remove.")
         if adds and self.parsed.unsure_quantity:
             return refused("HOW_MANY", "The user gave two possible numbers. Ask how many they want and add nothing yet.")
@@ -744,7 +777,7 @@ class LLMPlanner:
         if call.name == "add_to_cart" and self.cart_before:
             held = [i["name"] for i in (await self.tools.peek_cart())["items"]]
             removing = any(o["op"] == "set" and o["quantity"] == 0 for o in self.tools.staged)  # the swap is already whole
-            if cart_commands.is_swap_instruction(message) and not removing:
+            if cart_commands.is_swap_instruction(self.swap_words) and not removing:
                 return await self._add_instead(args, message)
             if _SWAP_TALK.search(self.parsed.text) and held and not removing:
                 return refused("REPLACE_OR_ADD", "It is not clear whether the user wants this added or put in place of "
@@ -770,6 +803,7 @@ class LLMPlanner:
         ops = _operations(calls)
         size = len(ops) if ops is not None else _listed(calls)
         again = self.awaiting is not None  # this is the one reattempt
+        self.replans += again
         if again and (size < self.owed or (ops is not None and self._unaccounted([_part(*op) for op in ops]))):
             self.closed = True
             result, _ = failed("INCOMPLETE_CHANGE", "That is not the whole of what was asked. No further change is made for "
@@ -784,13 +818,19 @@ class LLMPlanner:
             self.batch_failed = True
             if code in _SLIPS or code == "INCOMPLETE_CHANGE":
                 self.owed = max(self.owed, len(self.plan), size)
-            if again:
+            if again or self.replans:  # one reattempt in a turn, even if it went through
                 self.closed = True
+                result["error"]["message"] += " No further change is made for this message: tell the user."
             else:
                 self.awaiting = list(self.plan)
+                result["error"]["message"] += (" If part of what you sent was not asked for, or was mistaken, send the whole "
+                                               "of what the user asked for once more in one change_cart call. Otherwise "
+                                               "tell the user.")
             self.blocked_preview = self.blocked_preview or several or code not in _GUARDS
             if code in _UNREQUESTED and why:
                 self.unrequested_whys.add(why)
+            if code == "AMBIGUOUS_COUNT":
+                self.closed, why = True, None  # the question is asked once the turn ends
             if code not in _UNREQUESTED or several:
                 self.asked_part_refused = True
             return result, why
@@ -860,24 +900,46 @@ class LLMPlanner:
     def _unaccounted(self, replan: list[Part]) -> list[Part]:
         """The parts of the refused plan that the new plan leaves out. A plan that leaves any out is only the safe part of
         what was asked, and is not saved."""
-        keys = {(part.action, part.dish) for part in replan}
         required: dict[tuple, Part] = {}
+        quantities: dict[tuple, set] = {}  # the numbers proposed for each part; a corrected plan may not invent another
+        for part in self.awaiting or []:
+            if part.action != "unreadable":
+                quantities.setdefault((part.action, part.dish), set()).add(part.quantity)
+        accepted: dict[tuple, int] = {}
+        for part in self.awaiting or []:
+            if part.action == "add" and part.code is None and part.quantity:
+                accepted[(part.action, part.dish)] = accepted.get((part.action, part.dish), 0) + part.quantity
+        for key, summed in accepted.items():  # "add one" twice over may come back as "add two"
+            quantities[key].add(summed)
+
+        def covers(new: Part, old: Part) -> bool:
+            if new.action == "set" and new.quantity == self.cart_before.get(new.dish):
+                return False  # restating what the cart holds does nothing that was asked
+            # a number the user never said may be put right; the checks on the new call hold it to their words
+            return old.code in ("NOT_REQUESTED", "HOW_MANY") or new.quantity in quantities[(old.action, old.dish)]
+
+        replanned = {(part.action, part.dish): part for part in replan}
+        passed = {part.dish for part in self.awaiting or [] if part.code is None}
         for part in self.awaiting or []:
             if part.action == "unreadable":
                 continue  # `owed` counts those
+            if part.code == "NOT_REQUESTED" and part.dish in passed:
+                continue  # the model revising a change of its own that did pass: that change stands for this line
             if part.code in (*_UNREQUESTED, "NOT_TRIED") and not self._asked_for(part):
                 continue  # the user never asked for it: it may be left out
             required.setdefault((part.action, part.dish), part)
-        missing = [part for key, part in required.items() if key not in keys]
+        missing = [part for key, part in required.items() if key not in replanned or not covers(replanned[key], part)]
         spare = [part for part in replan if (part.action, part.dish) not in required]
         for part in list(missing):  # a wrong id is corrected, not dropped: the same action on another line stands for it
             if part.code in (*_SLIPS, "NOT_IN_CART"):
-                if other := next((x for x in spare if x.action == part.action), None):
+                if other := next((x for x in spare if x.action == part.action and covers(x, part)), None):
                     spare.remove(other)
                     missing.remove(part)
         # One dish the model picked by itself may give way to another, when the whole plan was that one dish.
-        if len(missing) == 1 == len(required) == len(replan) and missing[0].action == "add" == replan[0].action \
-                and missing[0].code in _CANNOT_BE_HAD and not self._asks_for_several() and not self._named(missing[0].dish):
+        proposed = {(part.action, part.dish) for part in self.awaiting or []}
+        if len(missing) == 1 == len(required) == len(replan) == len(proposed) and missing[0].action == "add" == replan[0].action \
+                and missing[0].code in _CANNOT_BE_HAD and not self._asks_for_several() and not _JOINED.search(self.parsed.text) \
+                and not self._named(missing[0].dish):
             return []
         return missing
 
@@ -892,10 +954,19 @@ class LLMPlanner:
         named = cart_commands._words(_dish_name(part.dish)) & cart_commands._words(text)
         if part.action == "add":
             return self._named(part.dish)
-        takes_away = bool(_REMOVING.search(_NOT_TAKING.sub(" ", text)))
+        takes_away = bool(_REMOVING.search(_NOT_TAKING.sub(" ", text))) or self._skips(part.dish)
         if part.action == "set":
             return takes_away or bool(named)
         return takes_away and (bool(named) or not self._names_a_line())
+
+    def _skips(self, dish_id: str) -> bool:
+        """"skip the vada": only the dish that is named is skipped; "skip the preview" skips no dish."""
+        words = cart_commands._words(_dish_name(dish_id))
+        for match in re.finditer(r"(?<!not )(?<!n't )(?<!never )\bskip (?:the |that |my )?([a-z]+(?: [a-z]+){0,3})", self.parsed.text):
+            named = re.split(r"\b(?:too|as well|please|then|also|for|and|aur|from|only|just)\b", match.group(1))[0]
+            if (skipped := cart_commands._words(named)) and skipped <= words:  # every word of it is this dish's
+                return True
+        return False
 
     def _names_a_line(self) -> bool:
         words = cart_commands._words(self.parsed.text)
@@ -989,6 +1060,7 @@ class LLMPlanner:
     def _remember_quantity(self, message: str) -> None:
         """"Teen vada pav", then a question: the three still stand when the dish is finally added."""
         parsed = self.parsed
+        count = parsed.quantity if parsed.quantity and parsed.quantity <= 20 else None  # "not 80" is money, not plates
         wanted = self.state.get("wanted")
         asked = nlu._NOT_YET_ORDERING.sub(" ", parsed.text)  # "add two, don't order yet" still asks for two
         # judged clause by clause: "do plate idli sambar, aur dairy nahi" refuses dairy, not the two plates
@@ -998,9 +1070,9 @@ class LLMPlanner:
                  if not any(re.search(rf"\b{re.escape(d)}", c) for c in refused)}
         # a price question or a story asks for nothing
         ordering = not re.search(r"[?？]", message) and not _PRICE.search(asked) and not nlu.is_price_question(parsed.text)
-        if not parsed.quantities and ordering and parsed.quantity and parsed.quantity > 1 and parsed.dish_phrase \
+        if not parsed.quantities and ordering and count and count > 1 and parsed.dish_phrase \
                 and not refused and not re.search(r"\b(?:and|aur|plus)\b", parsed.text):
-            items = {parsed.dish_phrase: parsed.quantity}
+            items = {parsed.dish_phrase: count}
         recount = wanted and len(wanted.get("items", {})) == 1 and _ONLY_A_COUNT.fullmatch(nlu._bare(self.message_now))
         if ordering and items:
             self.state["wanted"] = {"items": items, "turns": 4}
@@ -1008,7 +1080,7 @@ class LLMPlanner:
             number = recount["n"]
             self.state["wanted"] = {"items": {d: int(number) if number.isdigit() else nlu.NUMBER_WORDS[number] for d in wanted["items"]},
                                     "turns": 4}
-        elif wanted and (parsed.quantity or (parsed.dishes and not parsed.quantities and not any(_covers(d, x) for d in wanted.get("items", {})
+        elif wanted and (count or (parsed.dishes and not parsed.quantities and not any(_covers(d, x) for d in wanted.get("items", {})
                                                                        for x in parsed.dishes)) or wanted["turns"] < 1):
             self.state.pop("wanted", None)  # it answers the next two messages at most
         elif wanted:
@@ -1052,6 +1124,24 @@ class LLMPlanner:
             return sum(line["quantity"] for line in lines) != next(iter(items.values()))
         return any(counts[d] != n for d, n in items.items())
 
+    def _unclear_count(self, dish_id: str, message: str) -> str | None:
+        """A number for a dish already in the cart, with nothing saying whether it is the total or how many more."""
+        held, name = self.cart_before.get(dish_id), _dish_name(dish_id)
+        if not held or not name or not nlu.count_unclear(message):
+            return None
+        words = cart_commands._words(nlu.base_name(name))
+        if not words <= cart_commands._words(self.parsed.text):
+            return None
+        count = next((n for d, n in self.parsed.quantities.items() if cart_commands._words(d) <= words), None) \
+            or (self.parsed.quantity if len(self.parsed.dishes) <= 1 else None)
+        if not count or count == held or count > 20:
+            return None
+        self.state["count_question"] = {"dish_id": dish_id, "name": name, "count": count}
+        self.count_question = (f"You already have {held} × {name}. Do you want {count} in total, or {count} more "
+                               f"({held + count} altogether)? Say \"{count} in total\" or \"{count} more\". "
+                               "Your cart is unchanged.")
+        return self.count_question
+
     async def _unasked(self, name: str, args: dict, message: str) -> str | None:
         """Lowering or removing a line, raising a quantity and which order to cancel need the user's own words."""
         text = self.parsed.text
@@ -1085,9 +1175,9 @@ class LLMPlanner:
             said.add(2)
         if name == "update_cart_item" and quantity < current:
             # "remove the dosa and add a vada" asks for both, so the word "add" alone does not forbid the removal
-            if _ADDING.search(text) and not cart_commands.is_swap_instruction(message) and not _TOLD_TO_REMOVE.search(_NOT_TAKING.sub(" ", text)):
+            if _ADDING.search(text) and not cart_commands.is_swap_instruction(self.swap_words) and not _TOLD_TO_REMOVE.search(_NOT_TAKING.sub(" ", text)):
                 return "The user asked to add, not to take anything away. Keep what is in the cart."
-            refusal = _NO_LONGER_NEEDED.sub(" ", text)
+            refusal = _ABSENCE.sub(" ", _NO_LONGER_NEEDED.sub(" ", text))
             if _NOT_TAKING.search(text) or (_NEGATION.search(refusal) and not re.search(r"\bdon'?t want (?:the|this|that|it)\b|^(?:no|nahi)\b", refusal)):
                 return "The user said not to do something. Change nothing and ask what they want."
             if self.parsed.unsure_quantity or re.search(r"\b(?:one|two|ek|do|\d) or (?:one|two|three|do|teen|\d)\b", text):
@@ -1099,7 +1189,8 @@ class LLMPlanner:
                 return "The user asked a question. Answer it and change nothing."
             lowered = quantity > 0 and self._states_the_new_number(quantity, counts, message, args, cart)
             limits_gone = re.sub(r"\b(?:less than|under|below) (?:rs\.? ?)?\d+", " ", _NOT_TAKING.sub(" ", text))
-            return None if lowered or _REMOVING.search(limits_gone) else "The user did not ask to remove anything."
+            return None if lowered or _REMOVING.search(limits_gone) or self._skips(str(args.get("dish_id"))) \
+                else "The user did not ask to remove anything."
         total = current + quantity if name == "add_to_cart" else quantity
         if total <= before or (not before and total == 1):
             return None
@@ -1118,6 +1209,7 @@ class LLMPlanner:
         """"one rice will do", "keep it to two", "do hi kar do": the user gave the lower number themselves, as a
         quantity. A number about anything else (an address, a rating, a table) is not one."""
         text = self.parsed.text
+        counts = _THEN_THE_BILL.sub(" ", counts)  # "... rakho aur bill dikhao": that "aur" is "and", not "more"
         if re.search(r"[?？]", message) or _ADD_MORE.search(counts) or _NOT_AN_INSTRUCTION.search(text) \
                 or nlu.is_story(text) or nlu.is_price_question(text):
             return False
@@ -1136,7 +1228,7 @@ class LLMPlanner:
         dish = rf"(?:(?:{'|'.join(words)})(?:s|es)?(?: (?:{'|'.join(words)})(?:s|es)?)*)" if words else r"(?!)"
         dish = rf"(?:(?:veg|{_dish_words(line['name'])}) )*{dish}"
         before = rf"(?:(?:{_FILLER}|(?:the |those |that )?{dish}(?: ko)?|{_POINTING}) )*"
-        stated = re.compile(rf"{before}(?:(?:{_CHANGE_VERB}) {before})?(?:(?:up|down) )?(?:to )?(?P<n>{number})(?: {dish})?(?: (?:{_AFTER}))*")
+        stated = re.compile(rf"{before}(?:(?:{_CHANGE_VERB}) {before})?(?:(?:up|down) )?(?:to )?(?P<n>{number})(?: hi)?(?: {dish})?(?: (?:{_AFTER}))*")
         clauses = [c.strip() for c in re.split(r"[.;!,]| and | but | aur ", numbers) if c.strip()]
         for clause in clauses:
             if not (match := stated.fullmatch(clause)):
@@ -1180,6 +1272,7 @@ class LLMPlanner:
         if not self.changed_cart and await self.tools.reshow_preview():  # no second confirmation for the same cart
             return {"ok": True, "preview": self.tools.preview}
         result = await self.tools.call("preview_order", **args)
-        if not result["ok"] and result["error"]["code"] == "OVER_DEFAULT_BUDGET" and self.may_preview_over_budget:
+        if not result["ok"] and result["error"]["code"] == "OVER_DEFAULT_BUDGET" \
+                and (self.may_preview_over_budget or (not self.changed_cart and self._asks_for_the_figures())):
             result = await self.tools.call("preview_order", **{**args, "accept_over_budget": True})
         return result
