@@ -1,11 +1,8 @@
-"""Stage 1 shadow-mode IntentFrame interpreter.
+"""Reading a message into an IntentFrame, and comparing that reading with the rules in use.
 
-Runs strictly read-only beside the authoritative legacy turn path:
-- Never executes MCP tools or modifies carts, orders, confirmations, constraints, or budgets.
-- Bounded by `settings.intent_shadow_timeout_seconds`.
-- Disabled by default (`GENIE_INTENT_SHADOW=0`).
-- Failures are caught and recorded safely without ever failing the user's request.
-"""
+`extract_intent` is what the state machine asks (GENIE_FSM_ENABLED). `run_shadow` only compares and records. No chat turn
+runs it: a second model call beside every turn would cost the user time and money. Agreement is measured on a fixed set of
+messages instead, by `python -m evals.shadow_run`. Nothing here calls a tool or changes a cart, an order or a limit."""
 from __future__ import annotations
 
 import asyncio
@@ -22,6 +19,7 @@ from ..config import settings
 from . import nlu, structured, telemetry
 from .intent_frame import INTENT_FRAME_SCHEMA_VERSION, IntentFrame
 from .model_config import ModelConfig
+from .providers import capability_for
 
 log = logging.getLogger("twiggy.genie.shadow")
 
@@ -35,16 +33,30 @@ Rules:
 - Map the primary goal to `intent` (search_restaurants, get_menu, get_suggestions, cart_edit, view_cart,
   preview_order, confirm_order, decline_order, postpone_order, track_order, cancel_order, get_order_history,
   set_constraint, question, clarification, or unknown).
-- Put every requested cart change into `cart_operations` (add, remove, set, replace, clear).
-  If quantity is omitted for an add, set `quantity: null` and `quantity_missing: true`.
-  If a dish or reference is ambiguous (e.g. "the second one", "remove that"), populate `references` and mark `is_ambiguous: true` when unclear.
+- Put every requested cart change into `cart_operations` (add, remove, set, replace, clear). `quantity` is the number to
+  add or to take out; for `set` it is the final number. Copy dish names from the message; never invent a dish, a number or an id.
+%FIELDS%
 - Distinguish allergy/diet restrictions (`kind: "allergy"` or `"diet_restriction"`) from ingredient questions (`kind: "ingredient_question"`).
   An ingredient question like "does it contain peanuts?" is NOT an allergy declaration.
 - Distinguish budget changes (`set_limit`, `set_ceiling`, `change_limit`, `lift_limit`) from budget refusals (`refuse_amount`, e.g. "I can't spend 900").
 - Flag `contains_quoted_text: true` if the message quotes or reports someone else's words.
 - Flag `is_negated: true` if the core action is negated (e.g. "don't remove it", "mat add karo").
 - Set `needs_clarification: true` whenever intent, dish identity, or quantity is genuinely ambiguous.
-- Output ONLY valid JSON conforming strictly to the IntentFrame schema (schema_version "1.0.0")."""
+- Output ONLY valid JSON conforming strictly to the schema."""
+_FULL_FIELDS = """  If quantity is omitted for an add, set `quantity: null` and `quantity_missing: true`.
+  If a dish or reference is unclear ("the second one", "remove that"), put it in `references` and set `is_ambiguous: true`.
+  Use `restaurant_query`, `cuisine` and `search_query` for what is searched for. `schema_version` is "1.0.0"."""
+_WIRE_FIELDS = """  `target` is the dish in the message and `replacement` the dish that takes its place; leave either "" when not said.
+  If quantity is omitted for an add, set `quantity: null`. If a dish or reference is unclear ("the second one", "remove
+  that"), put those words in `target` and set `is_ambiguous: true`.
+  `query` is what is searched for: a restaurant, cuisine or dish."""
+
+
+def system_prompt(config: ModelConfig | None) -> str:
+    """The rules, naming only fields the schema sent to this provider has."""
+    capability = capability_for(config.provider) if config else None
+    wire = capability is not None and capability.transport in ("anthropic", "claude_cli")
+    return INTENT_SYSTEM_PROMPT.replace("%FIELDS%", _WIRE_FIELDS if wire else _FULL_FIELDS)
 
 
 @dataclass(frozen=True)
@@ -57,6 +69,8 @@ class ShadowExtraction:
     repair_attempted: bool = False
     latency_ms: int = 0
     error_code: str | None = None
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
 
 
 def _hash_user(user_id: str) -> str:
@@ -111,7 +125,7 @@ async def extract_intent(
         result = await asyncio.wait_for(
             structured.structured_call(
                 config,
-                system_prompt=INTENT_SYSTEM_PROMPT,
+                system_prompt=system_prompt(config),
                 user_prompt=prompt,
                 model_cls=IntentFrame,
                 schema_name="intent_frame",
@@ -151,6 +165,8 @@ async def extract_intent(
             structured_mode=result.structured_mode,
             repair_attempted=result.repair_attempted,
             latency_ms=result.latency_ms,
+            prompt_tokens=result.prompt_tokens,
+            completion_tokens=result.completion_tokens,
         )
 
     frame = IntentFrame.fail_closed(
@@ -166,6 +182,8 @@ async def extract_intent(
         structured_mode=result.structured_mode,
         repair_attempted=result.repair_attempted,
         latency_ms=result.latency_ms,
+        prompt_tokens=result.prompt_tokens,
+        completion_tokens=result.completion_tokens,
         error_code=result.error_code or "EXTRACTION_FAILED",
     )
 
@@ -195,8 +213,8 @@ def compare_with_legacy(
     return {
         "schema_version": frame.schema_version,
         "intent": frame.intent,
-        "legacy_planner": legacy_planner,
-        "legacy_tool_names": sorted(set(legacy_tools)),
+        "legacy_planner": telemetry.one_of(legacy_planner, telemetry.PLANNERS),
+        "legacy_tool_names": sorted(set(legacy_tools) & telemetry.TOOLS),
         "awaiting_confirmation": awaiting_confirmation,
         "allergy_match": frame_allergies == legacy_allergies,
         "frame_allergy_count": len(frame_allergies),
@@ -229,7 +247,7 @@ def _persist_shadow_log(
                 ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (
                     "shd_" + uuid.uuid4().hex[:16],
-                    conversation_id,
+                    telemetry.chat_ref(conversation_id),
                     _hash_user(user_id),
                     INTENT_FRAME_SCHEMA_VERSION,
                     extraction.frame.intent,
@@ -237,13 +255,13 @@ def _persist_shadow_log(
                     extraction.frame.confidence,
                     1 if extraction.frame.needs_clarification else 0,
                     0 if extraction.ok else 1,
-                    extraction.error_code,
+                    telemetry.one_of(extraction.error_code, telemetry.CODES),
                     extraction.provider,
-                    extraction.model,
+                    telemetry.model_name(extraction.model),
                     extraction.structured_mode,
                     1 if extraction.repair_attempted else 0,
                     extraction.latency_ms,
-                    legacy_planner,
+                    telemetry.one_of(legacy_planner, telemetry.PLANNERS),
                     json.dumps(comparison, ensure_ascii=False),
                     time.time(),
                 ),

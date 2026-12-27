@@ -2,12 +2,13 @@
 
 No template engine and no LLM calls. Every success response, rupee amount, quantity, ETA,
 order ID, and status MUST come strictly from an authoritative handler result.
-Feature flag: `settings.replies_enabled` (`GENIE_REPLIES_ENABLED=0` by default).
+Used by the state machine path (`orchestrator.py`). The default path words its results in `outcomes.py` and `agent.py`.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
 
+from ..errors import REFUSALS
 from .structured import redact_secrets
 
 
@@ -41,6 +42,11 @@ _UNKNOWN_OUTCOME_CODES = frozenset({
     "INVALID_EFFECT_RESULT",
     "MISSING_OK_FIELD",
 })
+
+
+def _unproven(code: str) -> bool:
+    """Only a code the shop is known to refuse with shows that nothing happened. Any other may hide a write that went through."""
+    return code in _UNKNOWN_OUTCOME_CODES or code not in REFUSALS
 
 
 def _is_missing_or_invalid_ok(result: object) -> bool:
@@ -146,18 +152,26 @@ def cart_change_result(
     cart_result: dict,
     *,
     change_description: str = "",
-    require_applied_flag: bool = False,
+    staged_unless_applied: bool = False,
 ) -> ReplyResult:
     if _is_missing_or_invalid_ok(cart_result):
         return unknown_outcome("cart", reason="missing status from backend")
     if cart_result["ok"] is False:
         code, message, details = _error_parts(cart_result)
-        if code in _UNKNOWN_OUTCOME_CODES:
+        if _unproven(code):
             return unknown_outcome("cart", reason=message)
         if code in ("UNSAFE_DISH", "AVOIDED_FOOD"):
             return restriction_refusal({"code": code, "message": message, "details": details})
         if code in ("OVER_BUDGET", "OVER_DEFAULT_BUDGET"):
             return budget_refusal({"code": code, "message": message, "details": details})
+        if code == "CART_CHANGED":  # it may be this very request, saved the first time and asked for again after a lost reply
+            return ReplyResult(
+                kind="cart_change_refused",
+                text=f"This request was not applied, because your cart is no longer as it was: {message} An earlier request may already "
+                     "have been saved, so please check your cart first.",
+                grounded=True,
+                action_succeeded=False,
+            )
         return ReplyResult(
             kind="cart_change_refused",
             text=f"Nothing was changed: {message}",
@@ -175,7 +189,7 @@ def cart_change_result(
             grounded=True,
             action_succeeded=None,
         )
-    if cart_result.get("staged") is True or (require_applied_flag and applied is not True):
+    if cart_result.get("staged") is True or (staged_unless_applied and applied is not True):
         return ReplyResult(
             kind="cart_staged",
             text="These cart changes are staged and have NOT been saved yet.\n" + summary.text,
@@ -282,7 +296,7 @@ def order_placed(order_result: dict) -> ReplyResult:
         return unknown_outcome("order", reason="missing status from backend")
     if order_result["ok"] is False:
         code, message, details = _error_parts(order_result)
-        if code in _UNKNOWN_OUTCOME_CODES:
+        if _unproven(code):
             return unknown_outcome("order", reason=message)
         if code == "RECONFIRMATION_REQUIRED":
             reasons = " and ".join(str(r) for r in (details.get("reasons") or ["additional confirmation is required"]))
@@ -316,9 +330,9 @@ def order_placed(order_result: dict) -> ReplyResult:
     ):
         return ReplyResult(
             kind="order_status_unavailable",
-            text="Order placement response was incomplete; please check your order history before retrying.",
+            text="I could not read the answer to your order. It may have been placed: please check your order history before retrying.",
             grounded=False,
-            action_succeeded=False,
+            action_succeeded=False if str((order or {}).get("status")).upper() == "CANCELLED" else None,
         )
     text = (
         f"Order placed! {order['id']} from {order['restaurant_name']}, "
@@ -332,7 +346,7 @@ def order_cancelled(order_result: dict) -> ReplyResult:
         return unknown_outcome("cancel", reason="missing status from backend")
     if order_result["ok"] is False:
         code, message, _ = _error_parts(order_result)
-        if code in _UNKNOWN_OUTCOME_CODES:
+        if _unproven(code):
             return unknown_outcome("cancel", reason=message)
         return ReplyResult(
             kind="cancel_refused",
@@ -341,6 +355,13 @@ def order_cancelled(order_result: dict) -> ReplyResult:
             action_succeeded=False,
         )
     order = order_result.get("order")
+    if isinstance(order, dict) and order.get("id") and order.get("status") in ("CANCELLING", "CANCEL_REQUESTED"):
+        return ReplyResult(
+            kind="cancel_in_progress",
+            text=f"Order {order['id']} is being cancelled. It is not cancelled yet; ask me again in a moment.",
+            grounded=True,
+            action_succeeded=None,
+        )
     if (
         not isinstance(order, dict)
         or order.get("status") != "CANCELLED"
@@ -349,7 +370,7 @@ def order_cancelled(order_result: dict) -> ReplyResult:
     ):
         return ReplyResult(
             kind="cancel_unconfirmed",
-            text="The backend did not confirm cancellation of the order.",
+            text="I could not confirm that the order was cancelled. Please check its status before trying again.",
             grounded=False,
             action_succeeded=False,
         )
@@ -416,27 +437,34 @@ def budget_refusal(error: dict) -> ReplyResult:
     limit = details.get("limit") if code == "OVER_BUDGET" else details.get("default_budget")
     if isinstance(total, int) and isinstance(limit, int):
         label = "stated limit" if code == "OVER_BUDGET" else "default budget"
-        text = f"Total {money(total)} is above your {label} of {money(limit)}. Nothing was ordered."
+        text = f"Total {money(total)} is above your {label} of {money(limit)}. Nothing was changed or ordered."
     else:
         text = str(error.get("message") or "This total exceeds your budget limit. Nothing was ordered.")
     return ReplyResult(kind="budget_refusal", text=text, grounded=True, action_succeeded=False)
 
 
-def provider_error(reason: str) -> ReplyResult:
+def _what_was_written(wrote: bool | None) -> str:
+    """`wrote`: whether this message changed anything, from the record. None: the caller does not know, so neither do we."""
+    if wrote is False:
+        return "Nothing was changed or ordered by this message."
+    return "Part of this message was already carried out." if wrote else "Please check your cart and your orders before trying again."
+
+
+def provider_error(reason: str, *, wrote: bool | None = None) -> ReplyResult:
     safe_reason = redact_secrets(reason or "the model provider is unavailable")
     return ReplyResult(
         kind="provider_error",
-        text=f"The AI assistant is temporarily unavailable ({safe_reason}). Nothing was ordered.",
+        text=f"The AI assistant is temporarily unavailable ({safe_reason}). {_what_was_written(wrote)}",
         grounded=True,
         action_succeeded=False,
     )
 
 
-def recoverable_failure(message: str | None = None) -> ReplyResult:
+def recoverable_failure(message: str | None = None, *, wrote: bool | None = None) -> ReplyResult:
     safe = redact_secrets(message) if message else "Something went wrong."
     return ReplyResult(
         kind="recoverable_failure",
-        text=f"{safe} No order was placed by this message.",
+        text=f"{safe} {_what_was_written(wrote)}",
         grounded=True,
         action_succeeded=False,
     )
@@ -451,11 +479,12 @@ def from_tool_result(tool_name: str, result: dict) -> ReplyResult:
             return unknown_outcome("cancel", reason="missing or unexpected response")
         if tool_name in ("apply_cart_changes", "change_cart", "add_to_cart", "update_cart_item", "replace_cart_item", "clear_cart"):
             return unknown_outcome("cart", reason="missing or unexpected response")
-        return recoverable_failure("Unexpected tool response.")
+        return recoverable_failure("I could not read the answer.", wrote=False)  # a tool that only reads
     if tool_name == "view_cart":
         return cart_summary(result)
     if tool_name in ("apply_cart_changes", "change_cart"):
-        return cart_change_result(result, require_applied_flag=True)
+        # a planner's change_cart is only checked until it is committed; the batch tool itself has saved unless it says otherwise
+        return cart_change_result(result, staged_unless_applied=tool_name == "change_cart")
     if tool_name in ("add_to_cart", "update_cart_item", "replace_cart_item", "clear_cart"):
         return cart_change_result(result)
     if tool_name == "preview_order":
@@ -468,13 +497,9 @@ def from_tool_result(tool_name: str, result: dict) -> ReplyResult:
         return order_tracking(result)
     if result["ok"] is False:
         code, message, details = _error_parts(result)
-        if code in _UNKNOWN_OUTCOME_CODES:
-            return unknown_outcome("cart", reason=message)
         if code in ("UNSAFE_DISH", "AVOIDED_FOOD"):
             return restriction_refusal({"code": code, "message": message, "details": details})
-        if code in ("OVER_BUDGET", "OVER_DEFAULT_BUDGET"):
-            return budget_refusal({"code": code, "message": message, "details": details})
-        return recoverable_failure(f"{code}: {message}")
+        return recoverable_failure(message, wrote=False)  # only tools that read come this far
     if result.get("applied") is False:
         return ReplyResult(
             kind="dry_run",

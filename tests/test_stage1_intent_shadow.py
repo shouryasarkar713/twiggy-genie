@@ -11,7 +11,7 @@ from pydantic import ValidationError
 
 from app import db
 from app.config import settings
-from app.genie import intent_frame, nlu, shadow, structured
+from app.genie import intent_frame, nlu, shadow, structured, telemetry
 from app.genie.intent_frame import (
     INTENT_FRAME_SCHEMA_VERSION,
     BudgetConstraint,
@@ -431,6 +431,7 @@ def test_shadow_mode_cannot_mutate_cart_or_orders(make_user, monkeypatch):
 
     # Force shadow mode ON with a mock frame trying to confirm an order
     monkeypatch.setenv("GENIE_INTENT_SHADOW", "1")
+    monkeypatch.setenv("TELEMETRY_HMAC_SECRET", "a-telemetry-key-for-tests")
     convo = uuid.uuid4().hex
     res = asyncio.run(
         shadow.run_shadow(
@@ -462,7 +463,7 @@ def test_shadow_mode_cannot_mutate_cart_or_orders(make_user, monkeypatch):
     # Verify shadow comparison row was logged without storing raw secrets
     with db.read() as conn:
         row = conn.execute(
-            "SELECT * FROM intent_shadow_logs WHERE conversation_id = ?", (convo,)
+            "SELECT * FROM intent_shadow_logs WHERE conversation_id = ?", (telemetry.chat_ref(convo),)
         ).fetchone()
     assert row is not None
     assert row["intent_category"] == "confirm_order"

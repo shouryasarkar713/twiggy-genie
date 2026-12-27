@@ -77,7 +77,6 @@ def test_r1_planner_prompt_distinguishes_tool_args_and_context():
 def test_r1_all_four_reported_examples_and_behavioral_effects(server, monkeypatch):
     monkeypatch.setenv("GENIE_FSM_ENABLED", "0")
     monkeypatch.setenv("GENIE_INTENT_SHADOW", "0")
-    monkeypatch.setenv("GENIE_REPLIES_ENABLED", "0")
     monkeypatch.setenv("GENIE_TELEMETRY_ENABLED", "0")
 
     user = _make_user(budget=2000)
