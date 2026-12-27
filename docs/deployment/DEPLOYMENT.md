@@ -40,7 +40,7 @@ python -m app.preflight
 | API pages `/docs`, `/openapi.json` off | |
 | `GENIE_FSM_ENABLED`, `GENIE_TELEMETRY_ENABLED` off | the first is experimental; the second stores one row of categories per chat turn, never text |
 
-`render.yaml` is set up for **grading**: it turns the evaluation token on and the key requirement off. Delete those two entries for any other public server.
+`render.yaml` describes a **free demo without a disk**: its database is lost at every restart, redeploy and idle sleep. For anything else use a paid plan and its `disk` section. It is also set up for **grading**: it turns the evaluation token on and the key requirement off. Delete those two entries for any other public server.
 
 ## Starting
 

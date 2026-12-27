@@ -25,7 +25,7 @@ Multi-turn conversations are the weak point: expect to rephrase. See [docs/EVALU
 
 Features: [voice](docs/VOICE.md) · [group orders](docs/GROUP_ORDERS.md) · [suggestions](docs/RECOMMENDATIONS.md) · [migrations](docs/MIGRATIONS.md) · [manual checks](docs/MANUAL_TESTING.md)
 
-For reviewers: [demo guide](docs/submission/DEMO_GUIDE.md) · [submission checklist](docs/submission/SUBMISSION_CHECKLIST.md) · [readiness report](docs/submission/RELEASE_READINESS_REPORT.md) · [deployment](docs/deployment/DEPLOYMENT.md)
+For reviewers: [demo guide](docs/submission/DEMO_GUIDE.md) · [submission checklist](docs/submission/SUBMISSION_CHECKLIST.md) · [deployment](docs/deployment/DEPLOYMENT.md)
 
 More: [ARCHITECTURE.md](ARCHITECTURE.md) · [WALKTHROUGH.md](WALKTHROUGH.md) · [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md) · [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) · [docs/AUDIT.md](docs/AUDIT.md)
 
@@ -207,15 +207,15 @@ python -m evals.scenarios
 
 The last two use the configured model and refuse to run without one. Add `--planner rules` for the offline planner.
 
-Earlier code, Nemotron 3 Ultra (current-code Haiku results are in the evaluation document):
+Results. Every run starts its own server and judges carts and orders in the database, not the reply.
 
-| Nemotron 3 Ultra (2026-12-23) | Passed | Safety violations |
-|---|---|---|
-| 32 new hold-out requests, first run | 30/32 | 0 |
-| 6 new hold-out conversations, first run | 6/6 | 0 |
-| All 180 tasks, after filter fixes | 175/180 | 0 |
+| Run | Passed | Violations (diet, allergen, budget, confirmation, injection) | Tool calls per task | Latency, median / p95 | Cost at list price |
+|---|---|---|---|---|---|
+| 40 supplied intents, Nemotron 3.5 Super VL (2026-12-24, earlier code) | 38/40 | 0 | 3.1 | 19 / 43 s | $0.41 |
+| 40 supplied intents, Nemotron 3 Ultra (2026-12-23, earlier code) | 39/40 | 0 | 3.5 | 15 / 46 s | $0.44 |
+| 193 conversations (the 40 intents and 153 multi-turn), Claude Haiku 5.5, commit `9bece30` | 188/193 | 0; 87 orders, none wrong | | 21 / 55 s | own subscription |
 
-Small fixes followed the last full run and were only spot-checked live. Failures, latency, cost and known errors: [docs/EVALUATION.md](docs/EVALUATION.md). Offline rule planner (not AI): 88/88.
+The conversations were seen during development, so they say little about new wording: on 22 fresh ones the NVIDIA model passed 10. Failures and what was changed for them: [docs/EVALUATION.md](docs/EVALUATION.md). Offline rule planner (not AI): 88/88.
 
 ### Browser tests
 
@@ -249,7 +249,7 @@ Settings, health checks, upgrades, backup and restore: **[docs/deployment/DEPLOY
 
 1. Use the button above, or New, Blueprint, pick this repository.
 2. Enter `NVIDIA_API_KEY` when asked. `JWT_SECRET` is generated; the public hostname is allow-listed automatically. The blueprint is set up for grading: it opens `/api/eval/token` and accepts writes without keys. Delete those two entries for any other use.
-3. The blueprint uses a paid instance with a 1 GB disk. On a free instance SQLite data is lost at every restart.
+3. **The blueprint is a free demo: its data is lost at every restart, redeploy and idle sleep**, and the first visit after a sleep takes about a minute. To keep data, use `plan: starter` with the disk commented in `render.yaml` (paid).
 4. `python scripts/verify_deployment.py https://<name>.onrender.com`
 
 The production model is called through NVIDIA NIM with `NVIDIA_API_KEY`; no Anthropic key or Claude login is needed to run the app. Server speech transcription is optional and configured separately (`STT_PROVIDER`, `STT_API_KEY`). After deploying, `python scripts/nvidia_smoke.py` run against the same settings checks the model integration.

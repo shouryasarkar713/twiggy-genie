@@ -1,16 +1,16 @@
-# Render blueprint. Persistent disks need a paid instance; without one, SQLite data is lost on every
-# restart. Set secrets in the dashboard, never in this file.
+# Render blueprint for the FREE demo. A free service has no disk: accounts, carts and orders are lost at every restart, redeploy
+# and idle sleep. To keep data, set `plan: starter` and uncomment `disk` (both are paid). Secrets go in the dashboard, never here.
 services:
   - type: web
     name: twiggy-genie
     runtime: docker
-    plan: starter
+    plan: free
     numInstances: 1          # one process owns the database
     healthCheckPath: /ready
-    disk:
-      name: twiggy-data
-      mountPath: /srv/var
-      sizeGB: 1
+    # disk:
+    #   name: twiggy-data
+    #   mountPath: /srv/var
+    #   sizeGB: 1
     envVars:
       - key: TRUSTED_PROXY_HOPS
         value: "1"
