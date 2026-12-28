@@ -168,7 +168,7 @@ Every run starts its own server and judges the carts and orders in the database,
 | 193 conversations, these 40 among them, same model and code | **190/193** | 0 | 0 of 88 | | 22 / 59 s | subscription |
 | the 32 hardest, three more times | 31, 30, 28 | 0 | **1 of 45** | | | subscription |
 
-The 193 conversations were seen during development, so they say little about new wording. All results by model, the method, every failure, and how far to trust them: [docs/EVALUATION.md](docs/EVALUATION.md).
+The 193 conversations were seen during development. All results by model, the method, every failure, and how far to trust them: [docs/EVALUATION.md](docs/EVALUATION.md).
 
 ```powershell
 python -m evals.run --planner rules
