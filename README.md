@@ -167,10 +167,8 @@ Every run starts its own server and judges the carts and orders in the database,
 | 40 supplied intents, Claude Haiku 5.5, submitted code | **40/40** | 0 | 0 | 3.2 | 11 / 14 s | subscription |
 | 193 conversations, these 40 among them, same model and code | **190/193** | 0 | 0 of 88 | | 22 / 59 s | subscription |
 | the 32 hardest, three more times | 31, 30, 28 | 0 | **1 of 45** | | | subscription |
-| 40 supplied intents, **NVIDIA model of the demo**, earlier code | 38/40 | 0 | none seen | 3.1 | 19 / 43 s | about $0.41 |
-| 22 conversations never seen before, NVIDIA model, earlier code | **10/22** | 0 | none seen | 5.0 | 96 / 271 s | about $0.83 |
 
-The 193 conversations were seen during development, so the last row is the better guide to new wording. Method, every failure, and how far to trust this: [docs/EVALUATION.md](docs/EVALUATION.md).
+The 193 conversations were seen during development, so they say little about new wording. The NVIDIA model that answers on the live demo has not been evaluated on the submitted code; its earlier results, the method, every failure, and how far to trust all this: [docs/EVALUATION.md](docs/EVALUATION.md).
 
 ```powershell
 python -m evals.run --planner rules
